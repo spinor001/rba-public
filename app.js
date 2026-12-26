@@ -23,7 +23,7 @@ const seconds = t => (Number.isFinite(t) ? +t.toFixed(3)+' 秒' : '—')
 const angle = t => (Number.isFinite(t) ? +t.toFixed(2)+'°' : '—')
 const origin = 'https://rba.spinor4d.com/'
 const datasets = {full:{data:[],src:''},legacy:{data:[],src:''}}
-let mode = 'full', current = 0, speed = 1, chosen = false, downloadURLs = []
+let mode = 'full', current = 0, speed = 2, chosen = false, downloadURLs = []
 
 function deltaText(delta,unit,lowerBetter=false){
  if(delta == null)return '<span class="meta">本模式首轮</span>'
