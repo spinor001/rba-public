@@ -167,7 +167,7 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:12px" id="pickupChoice">
 <label class="meta">站距　<select id="widthPick" style="border:1px solid #ccd4dc;border-radius:6px;padding:7px"><option value="small">23 厘米 · 圈内</option><option value="wide">89 厘米 · 对照</option></select></label>
 <div style="display:flex;flex-wrap:wrap;gap:6px">
-<button data-pick="endurance" aria-pressed="true">连续 5 分钟</button><button data-pick="circle" aria-pressed="false">50 拍</button><button data-pick="support" aria-pressed="false">单独取球</button>
+<button data-pick="endurance" aria-pressed="true">连续 5 分钟</button><button data-pick="circle" aria-pressed="false">50 拍</button><button data-pick="support" aria-pressed="false">单独取球</button><button data-pick="vision" aria-pressed="false">看球捡球</button>
 <button hidden data-pick="long" aria-pressed="false">连续 5 分钟</button><button hidden data-pick="link" aria-pressed="false">50 拍</button><button hidden data-pick="lift" aria-pressed="false">单独取球</button>
 </div></div>
 <div class="grid" style="margin-top:12px"><div>
@@ -176,6 +176,12 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <span class="meta" id="pickState" aria-live="off">准备取球</span><a download id="downloadGround">下载视频</a></div>
 </div>
 <div>
+<div id="visionFacts" hidden>
+<strong style="font-size:22px;color:#006e69">单目识别 · 按画面取球</strong>
+<p class="meta" style="margin-top:6px">这是动作开始前的模拟相机输入。只用彩色图像、已知球径和相机标定估计球位，控制器不读取真实球坐标。</p>
+<img id="sensorPreview" alt="机器人前方下视相机的原始彩色画面" width="640" height="480" style="display:block;width:100%;height:auto;border-radius:10px;margin:12px 0">
+<p id="sensorOffset" class="meta"></p>
+</div>
 <div id="tightLong">
 <strong style="font-size:25px;color:#006e69">圈内取球 · 582 个循环</strong>
 <p>双脚在直径 50 厘米的白圈内，弯腰捡起同一颗球。从首次下拍计时，300 秒内共下拍 583 次，扣除首拍后完成 582 个手、地、手循环。</p>
@@ -209,6 +215,14 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <p>仅驱动关节，双脚支撑，双手夹起地面静止球。回放中球心由 11 厘米升至 111.5 厘米，起立后持稳约 1.5 秒。</p>
 <p class="meta" style="margin-top:12px">球位横纵各偏移最多 25 毫米，测量误差各不超过 1 毫米。复测最大脚漂 0.81 毫米以内，峰值力矩 72.39 N·m。双脚间距 89 厘米，弯腰前倾约 92°。双脚已就位，未测试视觉找球、走近和实机平衡。</p></div>
 <p class="meta" id="groundMethod" style="margin-top:10px"></p></div></div>
+<div id="cameraStudy" hidden style="margin-top:18px">
+<h3>标定偏差下的配对试验</h3>
+<p class="meta">每行 100 个球位。两个方案读取同一幅图像，使用同一个抓取控制器。先按球的轮廓估计位置，再由神经网络根据场地标线和站位圈边缘修正。误差列为水平定位误差的中位数。</p>
+<div class="scroll" style="margin:12px 0"><table><thead><tr><th>标定偏差</th><th>取球通过数<br>修正前 → 后</th><th>定位误差<br>修正前 → 后</th></tr></thead><tbody id="rgbTable"></tbody></table></div>
+<details><summary>查看测试条件</summary>
+<p class="meta">相机为 640 × 480，下视角距竖直方向 10°，垂直视场角 63°。轻微与较大偏差的相机位置误差每轴分别不超过 1 和 2 毫米，俯仰与横滚分别不超过 0.18° 和 0.45°，偏航不超过对应的两倍。各组都加入亮度、颜色、噪声、球面旋转和模糊变化。训练、校验与测试分开。三种条件采用同样的球位序列，不能合并视作 300 个独立位置。</p>
+<p class="meta">为仿真设置的安装位姿，未确认原机相机的安装范围。未测试不同场地、物体遮挡或实机。双脚事先就位，俯身约 103°。</p></details>
+</div>
 <details style="margin-top:15px"><summary>宽站距复核与早期对照</summary>
 <p class="meta">对同一初始状态只重放 17,420 步关节力矩，最大位置状态差为 0。独立复测检查双脚承重、双手持续接触、关节限位及力矩截断。完整上篮还需验证步态衔接。</p>
 <a href="ground.json" download>早期指定姿态的取球测试</a></details></section>
@@ -311,7 +325,7 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <p>采用 RBA 9 月 29 日发布稿。场地 15 × 12 米，篮圈高度 2.60 米，5 号球。俯视图用于示意场地分区，取球设施、投篮位置和部分标线依据示意图估算。</p>
 <p>模型由七轴版骨架几何估算关节位置，惯量、驱动、手掌与接触面采用近似值。控制器读取仿真状态，未计入实机感知误差、网络延时和电机发热。单机成绩不代表正式比赛排名。花式组合预演单独展示，成绩仅按实际完成的仿真记录统计。</p>
 <p>成绩区展示最近一次实测。分段训练通过率与完整赛程分数分开统计。</p></details>
-<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=14.0"></script>
+<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=14.1"></script>
 
 
 

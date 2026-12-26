@@ -236,21 +236,23 @@ function updateHands(){
  }
 }
 const pickPref=new URLSearchParams(location.search).get('pick')
-const narrowKeys=['endurance','circle','support'],wideKeys=['long','link','lift']
+const narrowKeys=['endurance','circle','support','vision'],wideKeys=['long','link','lift']
 let pickMode=[...narrowKeys,...wideKeys].includes(pickPref)?pickPref:'endurance'
 $('#widthPick').onchange=()=>{
  const k=Math.max(wideKeys.indexOf(pickMode),narrowKeys.indexOf(pickMode))
- pickMode=($('#widthPick').value==='small'?narrowKeys:wideKeys)[k]
+ pickMode=($('#widthPick').value==='small'?narrowKeys:wideKeys)[Math.min(k,2)]
  choosePickup();$('#groundClip').play().catch(()=>{})
 }
 const pickLogs={}
 $('#groundRate').onchange=()=>{$('#groundClip').playbackRate=Number($('#groundRate').value)}
 function choosePickup(){
- const ground=$('#groundClip'),combo=!['lift','support'].includes(pickMode)
+ const ground=$('#groundClip'),vision=pickMode==='vision',combo=!['lift','support','vision'].includes(pickMode)
+ $('#visionFacts').hidden=$('#cameraStudy').hidden=!vision
+ if(vision)loadCameraStudy()
  const circle=narrowKeys.includes(pickMode),single=pickMode==='support'
  $('#widthPick').value=circle?'small':'wide'
  for(const b of document.querySelectorAll('[data-pick]'))b.hidden=narrowKeys.includes(b.dataset.pick)!==circle
- const clip={circle:'ground-circle',support:'circle-pickup',endurance:'circle-long',long:'ground-endurance',link:'ground-dribble',lift:'ground-free'}[pickMode]
+ const clip={vision:'vision',circle:'ground-circle',support:'circle-pickup',endurance:'circle-long',long:'ground-endurance',link:'ground-dribble',lift:'ground-free'}[pickMode]
  const root=location.hostname.endsWith('.chatgpt.site')?origin:''
  if(ground.dataset.key!==clip){
     ground.dataset.key=clip
@@ -269,6 +271,7 @@ function choosePickup(){
  ground.ontimeupdate=()=>{
     const t=ground.currentTime
     let info=t<.3?'准备取球':t<(single?4.9115:circle?4.627:4.486)?'屈髋俯身':t<(single?5.1045:circle?4.844:4.7005)?'双手合拢':t<(single?7.786:circle?7.47:7.21)?'起身抬球':'保持平衡'
+    if(vision)info=t<.4?'相机定位':t<4.905?'屈髋俯身':t<5.098?'双手合拢':t<7.786?'起身抬球':'保持平衡'
     if(combo&&t>=(circle?9.7055:9.445)){
         const linkLog=pickLogs[clip]
         const n=linkLog?countAt(linkLog,t):0
@@ -815,3 +818,28 @@ for(const btn of document.querySelectorAll('[data-compare]'))btn.onclick=()=>{
     }catch(e){$('#loadRows').innerHTML='<tr><td colspan="5">未能加载同一回放的记录，请刷新页面。</td></tr>'}
  }
 })()
+
+async function loadCameraStudy(){
+ const img=$('#sensorPreview')
+ if(img.dataset.loaded)return
+ img.src='vision-input.png'
+ try{
+    const r=await fetch('vision.json',{cache:'no-store'})
+    if(!r.ok)throw Error('vision')
+    const a=await r.json()
+    const t=a.demo
+    const fmt=x=>x.toFixed(2)
+    $('#sensorOffset').textContent='本段取自较大偏差组第一例。修正前误差 '+fmt(t.raw.error_mm)+' 毫米，修正后 '+fmt(t.corrected.error_mm)+' 毫米。机器人将球心抬升至 '+a.clip.end_height.toFixed(3)+' 米。'
+    $('#rgbTable').replaceChildren()
+    const names={aligned:'无偏移',nominal:'轻微',shifted:'较大'}
+    for(const p of a.profiles){
+        const tr=document.createElement('tr')
+        for(const val of [names[p.profile],p.baseline.ok+' → '+p.revised.ok,fmt(p.baseline.error_mm[1])+' → '+fmt(p.revised.error_mm[1])+' mm']){
+           const td=document.createElement('td')
+           td.style.padding='8px 5px';td.textContent=val;tr.append(td)
+        }
+        $('#rgbTable').append(tr)
+    }
+    img.dataset.loaded='1'
+ }catch(e){$('#sensorOffset').textContent='配对记录暂时无法加载。'}
+}
