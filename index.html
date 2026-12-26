@@ -163,9 +163,19 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <div class="grid" hidden><article class="stage"><div class="screen"><div id="withdrawn" role="status" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><path d="M8 8l24 24"/></svg><strong>旧成绩已撤销</strong><span></span></div><video muted loop playsinline preload="metadata"></video><img hidden alt="训练场俯视图"><span class="badge"></span><span class="msg" hidden>视频暂时无法加载，请稍后重试</span></div><div class="ctrl"><button id="play" aria-label="播放或暂停">▶</button><span id="clock">0:00</span><input type="range" value="0" min="0" step=".01" max="1" aria-label="回放进度"><select id="rate" aria-label="播放倍速"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select><button id="view">场地俯视</button><button id="fs" aria-label="全屏">全屏</button></div></article>
 <article class="metrics" aria-live="polite"></article></div>
 <section class="panel" id="ground" hidden>
-<div class="row" style="flex-wrap:wrap"><h2>地面取球 · 无杆专项</h2><a href="ground.json" download>下载记录</a></div>
-<div class="grid" style="margin-top:12px"><video id="groundClip" controls muted loop playsinline preload="none" poster="ground.jpg" style="height:auto;aspect-ratio:16/9;border-radius:10px"></video>
-<div><p>双脚就位后弯腰屈膝，双手夹起地面静止球。球心由 11 厘米升至 108.3 厘米，起立后持球 1.32 秒。</p><p class="meta">48 组控制参数中 7 组通过。球由 MuJoCo 自由积分，机器人按逆运动学轨迹运动。已知球位，未验证动态平衡和后续完整赛程。</p><p class="meta" id="groundMethod"></p></div></div></section>
+<div class="row" style="flex-wrap:wrap"><h2>无杆取球 · 全身平衡</h2><a download href="ground-free.json">下载复测记录</a></div>
+<div class="grid" style="margin-top:12px"><div>
+<video id="groundClip" controls muted loop playsinline preload="none" poster="ground-free.jpg" style="height:auto;aspect-ratio:16/9;border-radius:10px"></video>
+<div class="row" style="margin-top:10px;flex-wrap:wrap"><span class="meta" id="pickState" aria-live="off">准备取球</span><a download id="downloadGround">下载视频</a></div>
+</div>
+<div>
+<div class="row" style="gap:8px;flex-wrap:wrap"><strong style="font-size:27px;color:#006e69">50 / 50 组</strong><span class="meta">独立复测通过</span></div>
+<p>仅驱动关节，双脚支撑，双手夹起地面静止球。回放中球心由 11 厘米升至 111.5 厘米，起立后持稳约 1.5 秒。</p>
+<p class="meta" style="margin-top:12px">球位横纵各偏移最多 25 毫米，测量误差各不超过 1 毫米。复测最大脚漂 0.81 毫米以内，峰值力矩 72.39 N·m。双脚间距 89 厘米，弯腰前倾约 92°。双脚已就位，未测试视觉找球、走近和实机平衡。</p>
+<p class="meta" id="groundMethod" style="margin-top:10px"></p></div></div>
+<details style="margin-top:15px"><summary>动作复核与早期对照</summary>
+<p class="meta">对同一初始状态只重放 17,420 步关节力矩，最大位置状态差为 0。独立复测检查双脚承重、双手持续接触、关节限位及力矩截断。完整上篮还需验证步态衔接。</p>
+<a href="ground.json" download>早期指定姿态的取球测试</a></details></section>
 <section class="panel" id="training" hidden>
 <h2 id="currentResults">当前成绩</h2><div id="latestCards" class="steps"></div></section>
 <section class="panel" id="boost" hidden><div class="row" style="flex-wrap:wrap"><h2>5 分钟提速实验</h2><a download href="hands.json">下载测试指标</a></div>
@@ -244,8 +254,8 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <p>采用 RBA 9 月 29 日发布稿。场地 15 × 12 米，篮圈高度 2.60 米，5 号球。俯视图用于示意场地分区，取球设施、投篮位置和部分标线依据示意图估算。</p>
 <p>模型由七轴版骨架几何估算关节位置，惯量、驱动、手掌与接触面采用近似值。控制器读取仿真状态，未计入实机感知误差、网络延时和电机发热。单机成绩不代表正式比赛排名。花式组合预演单独展示，成绩仅按实际完成的仿真记录统计。</p>
 <p>成绩区展示最近一次实测。分段训练通过率与完整赛程分数分开统计。</p></details>
-<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=13.1"></script>
+<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=13.2"></script>
 
 
 
-<script src="dunk.js?v=11.5"></script><script src="monitor.js?v=12.0"></script></html>
+<script src="dunk.js?v=11.5"></script><script src="monitor.js?v=13.2"></script></html>

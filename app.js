@@ -215,6 +215,7 @@ function updateHands(){
         detail.dataset.file=path;detail.poster=path+'.jpg';detail.src=path+'.mp4'
     }
     $('#sprintCheck').textContent='本段含 '+best.inspect.touches+' 次触掌。同批全程测试 '+best.counts.join('、')+' 次。复跑逐拍记录一致，实测球底最低回弹 '+(best.min_rebound_m*100).toFixed(1)+' 厘米。'
+    if(best.perturbations?.length)$('#sprintCheck').textContent+='开场球位前后各 1 厘米及侧向 1 厘米复测，分别为 '+best.perturbations.map(x=>x.count+' 次').join('、')+'。'
  }
  $('#boost').hidden=!visible||!full||!handSet?.fast
  if(!$('#boost').hidden){
@@ -240,7 +241,12 @@ function show(i){
  const ground=$('#groundClip')
  $('#ground').hidden=!full||![2,4].includes(i)
  if(!$('#ground').hidden){
-    if(!ground.src)ground.src=(location.hostname.endsWith('.chatgpt.site')?origin:'')+'ground.mp4'
+    if(!ground.src)ground.src=(location.hostname.endsWith('.chatgpt.site')?origin:'')+'ground-free.mp4'
+    $('#downloadGround').href=ground.src
+    ground.ontimeupdate=()=>{
+        const t=ground.currentTime
+        $('#pickState').textContent=t.toFixed(2)+' 秒　'+(t<.3?'准备取球':t<4.486?'屈髋俯身':t<4.7005?'双手合拢':t<7.21?'起身抬球':'保持平衡')
+    }
     $('#groundMethod').textContent=i===4?'上方历史赛程采用假设的 1 米供球台。本专项采用取球区中心地面球，尚未计入赛程成绩。':'上方原地运球的开场托球杆是模拟供球装置。此处单独演示无需供球装置的取球动作。'
     if(location.hash==='#ground'&&!ground.dataset.visited){
        ground.dataset.visited='1'
