@@ -30,6 +30,12 @@
 <a id="videoDownload" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>下载视频</span></a></div>
 <p class="sub" id="videoError" role="status" hidden>视频未能载入，请尝试下载或切换用手方式。</p>
 <p class="sub">魔方由手掌托住，拇指与小指相对夹持，食指拨层，中指和无名指辅助翻面。换握时掌面短暂让开，由手指继续支撑。视频为慢放仿真，手指连杆与外壳为示意。</p>
+<div id="stress" hidden>
+<h3 class="reviewTitle">新打乱与握持偏差 · 每种手型 100 组</h3>
+<p id="stressNote"></p>
+<div class="scroll"><table><thead><tr><th>手型</th><th>复原组数</th><th>转层误差</th><th>平均用时</th></tr></thead><tbody id="palmStats"></tbody></table></div>
+<p class="sub">表内按原方案 → 新方案排列。两次均复原的组才比较每次转层的平均绝对角度误差和用时。测试加入水平位置各轴 ±1.5 毫米、偏航 ±3°、质量 72–96 克、摩擦系数 0.75–1.25 和内部阻力变化。仅代表本组仿真条件。上方回放和下方逐步校验保留原十组样本。</p>
+<a download href="palm-stress.json">下载配对复测记录</a></div>
 <h3 class="reviewTitle">六面贴纸校验　·　10 组测试</h3>
 <p>每组随机打乱 20 步。前 50 组的前四次转层用于筛选夹持和拨层参数，另外 10 组可在下方逐步校验。切换测试组仅改变展开图，上方视频固定展示测试 1。</p>
 <div class="grid"><div class="net" id="net" aria-label="魔方六面展开图"></div><div>
@@ -44,4 +50,4 @@
 <div class="row"><select id="task" aria-label="任务"><option value="dribble">单手拍球</option><option value="one">单手传球</option><option value="pair">双手传球</option></select><select id="noise" aria-label="扰动"><option value="verify">入围复测 · 500 次</option><option value="stress">较大扰动 · 200 次</option><option value="results">常规扰动 · 120 次</option></select></div>
 <p id="summary"></p><div class="scroll" id="ranking"><table><thead><tr><th>接触部位</th><th>成功</th><th>平均偏差</th><th>平均用时</th><th>重复触球</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p id="method" class="sub"></p><p class="sub">手腕按给定轨迹运动，指腹与掌面为弹性接触点，按组合重新对中。未建模全部手指的自碰撞和电机极限。常规位置扰动最大 4 毫米，较大扰动最大 9 毫米。单次测试不能换算为 300 秒拍球次数或传接球得分。</p><a href="contact_results.json" download>下载全部组合记录</a></section></main>
-<script src="dex.js?v=palm2"></script></html>
+<script src="dex.js?v=palm3"></script></html>

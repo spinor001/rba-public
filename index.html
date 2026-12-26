@@ -169,7 +169,17 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <section class="panel" id="training" hidden>
 <h2 id="currentResults">当前成绩</h2><div id="latestCards" class="steps"></div></section>
 <section class="panel" id="boost" hidden><div class="row" style="flex-wrap:wrap"><h2>5 分钟提速实验</h2><a download href="hands.json">下载测试指标</a></div>
-<p id="boostStats" style="margin:12px 0"></p><p class="meta">上方可切换提速回放。起始双脚在直径 50 厘米的圆内，逐次检查落地、回弹和再拍。球底回弹至少 20 厘米，另设屈膝不超过 70° 的训练限制。单机全程试验，未计多机排名。手臂存在软限位超调，尚未验证电机能力。</p></section>
+<p id="boostStats" style="margin:12px 0"></p>
+<div id="detailStage" hidden>
+  <div class="grid" style="margin:14px 0">
+    <video id="palmDetail" controls playsinline muted loop preload="none" style="aspect-ratio:16/9;height:auto;border-radius:10px"></video>
+    <div><h3 style="margin:0 0 10px">左手触球慢动作</h3>
+    <p class="meta">截取计时第 10 至 18 秒。每秒 250 个原始采样点，以 50 帧播放，放慢到 1/5。请观察手掌下压、离球、反弹与下一次接触。</p>
+    <p class="meta" id="sprintCheck"></p>
+    <a href="dribble-audit.json" download>下载逐拍记录</a></div>
+  </div>
+</div>
+<p class="meta">起始双脚在直径 50 厘米的圆内，开场托球工具让开后独立拍球。首拍不计，复核触地、球底反弹至少 20 厘米及再拍。训练另设屈膝不超过 70° 的限制。单机实验不计多机排名，电机峰速、温升和实机平衡尚未验证。</p></section>
 <section class="panel" id="spacing" hidden><div class="row" style="flex-wrap:wrap"><h2>站距与运球跨度</h2><a download href="widths.json">下载测试记录</a></div>
 <p style="margin-top:12px">起始站距为双脚中心间距，手部跨度是相邻两次左右拍球的横向目标距离。50 组合各实测 10 秒，长测根据球的位置修正下一拍。短测通过不代表能坚持全程。</p>
 <div class="row" style="flex-wrap:wrap;margin:16px 0"><label>初始站距 <select id="stance" style="padding:7px;font-size:16px"></select></label><label>换手跨度 <select id="spread" style="padding:7px;font-size:16px"></select></label></div>
@@ -234,7 +244,7 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <p>采用 RBA 9 月 29 日发布稿。场地 15 × 12 米，篮圈高度 2.60 米，5 号球。俯视图用于示意场地分区，取球设施、投篮位置和部分标线依据示意图估算。</p>
 <p>模型由七轴版骨架几何估算关节位置，惯量、驱动、手掌与接触面采用近似值。控制器读取仿真状态，未计入实机感知误差、网络延时和电机发热。单机成绩不代表正式比赛排名。花式组合预演单独展示，成绩仅按实际完成的仿真记录统计。</p>
 <p>成绩区展示最近一次实测。分段训练通过率与完整赛程分数分开统计。</p></details>
-<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=12.3"></script>
+<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=13.1"></script>
 
 
 

@@ -71,6 +71,18 @@
  }
  select()
  const row=a=>'<tr>'+a.map(x=>'<td>'+x+'</td>').join('')+'</tr>'
+ fetch('palm-stress.json',{cache:'no-store'}).then(r=>r.json()).then(({stats})=>{
+   const labels={left:'左手',right:'右手',both:'双手'}
+   $('palmStats').innerHTML=Object.entries(labels).map(([key,label])=>{
+     const {original:a,revised:b}=stats[key]
+     return row([label,a.success+' → '+b.success,a.angle.toFixed(2)+'° → '+b.angle.toFixed(2)+'°',a.time.toFixed(1)+' → '+b.time.toFixed(1)+' 秒'])
+   }).join('')
+   function describe(){
+     const s=stats[mode.value],a=s.original,b=s.revised
+     $('stressNote').textContent=labels[mode.value]+'复原 '+b.success+' / 100 组。在两次均复原的 '+s.n+' 组里，平均转层误差下降 '+(100*(1-b.angle/a.angle)).toFixed(1)+'%，平均'+(a.time>b.time?'快':'慢')+' '+Math.abs(a.time-b.time).toFixed(2)+' 秒。'
+   }
+   mode.addEventListener('change',describe);describe();$('stress').hidden=false
+ }).catch(()=>{$('stress').hidden=true})
  $('transfer').innerHTML=cube.ball.map((r,i)=>row([i?'魔方补偿':'原单指控制',r.fixed.success+' / 200',r.tuned.success+' / 200<br>'+r.tuned.delay_ms+' ms'])).join('')
  $('decision').textContent=cube.ball[1].tuned.success>cube.ball[0].tuned.success?'单指测试出现改善，需全身复核。':'本轮补偿未提升下拍成功率，篮球赛程保留原控制器。'
  function rank(){
