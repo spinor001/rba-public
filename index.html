@@ -151,6 +151,13 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <div id="notice" role="status" hidden></div>
 <div class="grid" hidden><article class="stage"><div class="screen"><div id="withdrawn" role="status" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><path d="M8 8l24 24"/></svg><strong>旧成绩已撤销</strong><span></span></div><video muted loop playsinline preload="metadata"></video><img hidden alt="训练场俯视图"><span class="badge"></span><span class="msg" hidden>视频暂时无法加载，请稍后重试</span></div><div class="ctrl"><button id="play" aria-label="播放或暂停">▶</button><span id="clock">0:00</span><input type="range" value="0" min="0" step=".01" max="1" aria-label="回放进度"><select id="rate" aria-label="播放倍速"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select><button id="view">场地俯视</button><button id="fs" aria-label="全屏">全屏</button></div></article>
 <article class="metrics" aria-live="polite"></article></div>
+<section class="panel" id="training" hidden>
+<h2 id="currentResults">当前成绩</h2><div id="latestCards" class="steps"></div><details><summary>参数搜索历史 · <span id="round"></span></summary><div class="row"><p class="meta">对照不同控制参数，包含失败记录</p><a id="trainfile" download="RBA-training.json">下载训练记录</a></div>
+<div class="track"><i id="trainbar"></i></div>
+<p class="meta" id="trainsummary"></p>
+<div class="steps trials"></div><aside id="cuda" hidden style="margin-top:20px;padding:18px;background:#f1f5f8;border-radius:10px"><div class="row"><b>RTX 5070　·　CUDA 策略训练</b><span class="meta" id="epoch"></span></div><svg id="loss" viewBox="0 0 800 76" style="width:100%;display:block" aria-label="逐轮训练损失"></svg><div class="meta" id="lossnote"></div></aside>
+<div class="scroll"><table><thead></thead><tbody></tbody></table></div></details>
+</section>
 <section id="styleBox" class="panel" hidden><div class="row" style="flex-wrap:wrap"><h2>罚球动作对照</h2><select aria-label="切换罚球动作" id="formChoice" style="font-size:16px;color:#18324b;background:#eef2f6;padding:9px;border-radius:8px;border:0"><option value="2">屈膝借力</option><option value="0">连贯上举</option><option value="1">高位定型</option><option value="3">紧凑送球</option></select></div>
 <div class="grid" style="margin-top:14px"><video id="formVideo" controls loop muted playsinline preload="metadata" style="height:auto;aspect-ratio:16/9;border-radius:10px"></video><div>
 <p id="styleText"></p><p class="meta" style="margin:10px 0">同一篮高、球重与起点，各取首球近景。四组均使用仿真状态前瞻。双手加速送球，离手后右手压腕，左手退开。仅借鉴投篮要点，未复刻球员动作。</p><label>观看速度 <select id="formRate"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1">1×</option><option selected value="2">2×</option><option value="4">4×</option></select></label></div></div></section>
@@ -189,20 +196,13 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 </details>
 <section id="athlete" hidden class="panel">
  <div class="row" style="flex-wrap:wrap"><h2>步态提速实验</h2><strong id="gaitround"></strong></div>
- <p style="margin-top:12px"><b>V6 罚球步态实验</b>　含起停均速 0.582 m/s，峰值 1.414 m/s。原 54.002 秒的接近阶段缩短至 9.382 秒。全场采用经复核的起始方案，以下为独立搜索记录。</p>
+ <p style="margin-top:12px"><b>罚球接近阶段 · 基准实验</b>　含起停均速 0.582 m/s，峰值 1.414 m/s。早期基准用时 54.002 秒，快走测试用时 9.382 秒。以下为独立搜索记录。</p>
  <p id="gaitstats" style="margin:12px 0"></p>
  <div class="track"><i style="background:#098278" id="speedmeter"></i></div>
  <div id="gaitdetail" class="meta" style="margin-top:12px"></div>
  <details style="margin-top:10px"><summary>速度目标与测量方法</summary>
  <p>参考<a href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0229212" style="padding:0;border:0">篮球比赛负荷系统综述</a>中的进攻均速约 2 米/秒，以及<a href="https://bleacherreport.com/articles/2773904-is-steph-curry-really-back" style="padding:0;border:0">库里对阵波特兰系列赛的追踪报道</a>中约 2.33 米/秒的进攻均速。两项指标作为优化参考，比赛均速和单段起停均速不能直接等同。</p>
  <p>5.45 米通道，每轮 32 组。RTX 5070 采样与更新参数，MuJoCo 评估足底接触、位移与偏差。显示每轮候选优胜者中，跑完、误差小于 8 厘米且末段速度低于 0.1 米/秒的最快结果。计入准备及停稳时间。筛选阶段仍需回到整场复核。未使用 NBA 球员的原始骨骼轨迹。</p></details></section>
-<section class="panel" id="training" hidden>
-<div class="row"><h2>分段训练　<span id="round"></span></h2><a id="trainfile" download="RBA-training.json">下载训练记录</a></div>
-<div class="track"><i id="trainbar"></i></div>
-<p class="meta" id="trainsummary"></p>
-<div class="steps"></div><aside id="cuda" hidden style="margin-top:20px;padding:18px;background:#f1f5f8;border-radius:10px"><div class="row"><b>RTX 5070　·　CUDA 策略训练</b><span class="meta" id="epoch"></span></div><svg id="loss" viewBox="0 0 800 76" style="width:100%;display:block" aria-label="逐轮训练损失"></svg><div class="meta" id="lossnote"></div></aside>
-<details><summary>逐轮通过情况</summary><div class="scroll"><table><thead></thead><tbody></tbody></table></div></details>
-</section>
 <section class="panel" id="history" hidden><div class="row"><h2 id="historytitle">迭代记录</h2><a id="export" download="RBA-results.json">下载数据</a></div><div class="meta" id="hint"></div><div class="scroll"><table><thead><tr><th>版本</th><th>完成时间</th><th>接稳率</th><th>命中率</th><th>有效拍球</th><th>拍球时长</th></tr></thead><tbody></tbody></table></div></section>
 <details class="panel" id="legacyinfo" hidden open><summary>固定脚位测试条件</summary>
 <p>专项台架测试保留真实重力和手球碰撞。接球须双掌同时稳住至少 1 秒且不得触胸，罚球面向篮筐、双手取球后出手，运球按单手触球、落地反弹、另一只手触球计数。</p>

@@ -161,6 +161,13 @@ function show(i){
     $('#'+key).disabled=!datasets[key].data.length
  }
  if(!d)return
+ $('#currentResults').textContent=(full?'全身赛程':'固定脚位')+' · 当前成绩'
+ $('#latestCards').innerHTML=keys.flatMap((k,j)=>{
+    const a=d[k];if(!a)return []
+    const value=a.invalid?'已撤销':j===2?a.n+' 次':j===4?(a.score?seconds(a.score):'未完赛'):j===5?a.n+' / '+a.total+' 段':full?a.score+' 分':a.n+' / '+a.total+' 球'
+    const label=a.invalid?'不计分':j===2?seconds(a.t)+(a.failures?.length?' · 有淘汰':''):j===4?'完赛 '+a.n+' / '+a.total+' 轮':j===5?'未计裁判分':full?a.n+' / '+a.total+' 球':'独立扰动测试'
+    return '<div><span>'+titles[j]+'</span><b class="'+(a.invalid||j===4&&a.n<a.total?'alert':'ok')+'">'+value+'</b><i>'+label+'</i></div>'
+ }).join('')
  $('#date').textContent=time(d)+' 更新'
  $('#version').textContent='迭代 '+ver(d.version)
  $('.grid').hidden=$('#history').hidden=false
@@ -314,8 +321,8 @@ async function loadTraining(src=''){
   $('#training').hidden=false
   $('#round').textContent=last.round+' 轮'
   $('#trainbar').style.width=Math.min(100,last.round*2)+'%'
-  $('#trainsummary').textContent='本轮通过 '+keys.filter(key=>last[key]?.ok===true&&(key!=='layup'||last[key].dribbleVerified)).length+' / 6 项。下列结果来自分段参数测试，完整赛程单独统计。'
-  $('#training .steps').innerHTML=keys.map((key,i)=>'<div><span>'+titles[i]+'</span>'+(key==='layup'&&!last[key]?.dribbleVerified?'旧动作作废':trainingStatus(last[key]))+'<i>累计通过 '+data.filter(o=>o[key]?.ok===true&&(key!=='layup'||o[key].dribbleVerified)).length+' 轮</i></div>').join('')
+  $('#trainsummary').textContent='第 '+last.round+' 组候选通过 '+keys.filter(key=>last[key]?.ok===true&&(key!=='layup'||last[key].dribbleVerified)).length+' / 6 项。下列结果来自分段参数测试，完整赛程单独统计。'
+  $('#training .trials').innerHTML=keys.map((key,i)=>'<div><span>'+titles[i]+'</span>'+(key==='layup'&&!last[key]?.dribbleVerified?'旧动作作废':trainingStatus(last[key]))+'<i>累计通过 '+data.filter(o=>o[key]?.ok===true&&(key!=='layup'||o[key].dribbleVerified)).length+' 轮</i></div>').join('')
   $('#training thead').innerHTML='<tr><th>轮次</th>'+titles.map(t=>'<th>'+t+'</th>').join('')+'</tr>'
   $('#training tbody').innerHTML=data.slice().reverse().map(o=>'<tr><td>'+o.round+'</td>'+keys.map(key=>'<td>'+(key==='layup'&&!o[key]?.dribbleVerified?'作废':trainingStatus(o[key]))+'</td>').join('')+'</tr>').join('')
   if(trainingLink)URL.revokeObjectURL(trainingLink)
