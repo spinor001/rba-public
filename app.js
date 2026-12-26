@@ -728,3 +728,24 @@ async function loadFifty(){
  rate50();position50()
 }
 $('#height50').onchange=loadFifty
+
+;(()=>{
+ const load=$('#loadDetail')
+ load.ontoggle=async()=>{
+    if(!load.open||load.dataset.ready)return
+    try{
+        const response=await fetch('dribble-load.json',{cache:'no-store'})
+        const audit=await response.json()
+        if(!audit.contact_match||audit.n!==handSet?.fast?.fastLeft?.n)throw Error('different run')
+        const tbody=$('#loadRows');tbody.replaceChildren()
+        for(const part of audit.sections){
+            const tr=document.createElement('tr')
+            for(const val of [part.begin+'–'+(part.begin+10)+' 秒',part.n+' 次',part.limit_percent.toFixed(2)+'%',part.foot_unloaded_ms+' ms',part.peak_hand_N.toFixed(0)+' N']){
+                const cell=document.createElement('td');cell.textContent=val;tr.append(cell)
+            }
+            tbody.append(tr)
+        }
+        load.dataset.ready='1'
+    }catch(e){$('#loadRows').innerHTML='<tr><td colspan="5">未能加载同一回放的记录，请刷新页面。</td></tr>'}
+ }
+})()

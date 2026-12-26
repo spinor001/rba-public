@@ -187,6 +187,14 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <section class="panel" id="boost" hidden><div class="row" style="flex-wrap:wrap"><h2>5 分钟提速实验</h2><a download href="hands.json">下载测试指标</a></div>
 <p id="boostStats" style="margin:12px 0"></p>
 <div id="detailStage" hidden>
+  <aside style="padding:14px 16px;margin:12px 0;border-left:4px solid #cf671d;background:#fff5ed;border-radius:7px">
+    <strong>高速试验 · 负载提示</strong>
+    <p style="margin:6px 0">复跑中，17.19% 的仿真步至少有一个关节达到力矩上限。单脚卸载累计约 0.419 秒，最长一次 3 毫秒，双脚没有同时离地。模拟手球接触力峰值约 1,879 N。尚未验证硬件承载能力。</p>
+    <details id="loadDetail"><summary>逐段查看拍球和负载</summary>
+      <p class="meta">按 2,000 Hz 记录，每行 10 秒。卸载指一只脚的地面法向支撑力为零。峰值为接触法向力，受软接触模型影响。</p>
+      <div class="scroll" style="max-height:260px"><table><thead><tr><th>时段</th><th>有效拍球</th><th>达到力矩上限</th><th>单脚卸载</th><th>接触力峰值</th></tr></thead><tbody id="loadRows"></tbody></table></div><a href="dribble-load.json" download>下载负载记录</a>
+    </details>
+  </aside>
   <div class="grid" style="margin:14px 0">
     <video id="palmDetail" controls playsinline muted loop preload="none" style="aspect-ratio:16/9;height:auto;border-radius:10px"></video>
     <div><h3 style="margin:0 0 10px">左手触球慢动作</h3>
@@ -260,7 +268,7 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <p>采用 RBA 9 月 29 日发布稿。场地 15 × 12 米，篮圈高度 2.60 米，5 号球。俯视图用于示意场地分区，取球设施、投篮位置和部分标线依据示意图估算。</p>
 <p>模型由七轴版骨架几何估算关节位置，惯量、驱动、手掌与接触面采用近似值。控制器读取仿真状态，未计入实机感知误差、网络延时和电机发热。单机成绩不代表正式比赛排名。花式组合预演单独展示，成绩仅按实际完成的仿真记录统计。</p>
 <p>成绩区展示最近一次实测。分段训练通过率与完整赛程分数分开统计。</p></details>
-<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=13.3"></script>
+<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=13.4"></script>
 
 
 
