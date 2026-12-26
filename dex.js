@@ -14,10 +14,10 @@
    $('videoError').hidden=true
    const file='cube-'+key
    video.setAttribute('aria-label','测试 1 · '+label+'复原三阶魔方仿真回放')
-   video.poster=host+file+'.jpg?v=palm2'
-   video.src=host+file+'.mp4?v=palm2'
+   video.poster=host+file+'.jpg?v=feedback2'
+   video.src=host+file+'.mp4?v=feedback2'
    download.href=video.src
-   download.download=file+'.mp4?v=palm2'
+   download.download=file+'.mp4?v=feedback2'
    download.querySelector('span').textContent='下载'+label+'视频'
    setRate()
    video.play().catch(()=>{}) // Native controls remain available when autoplay is blocked.
@@ -35,7 +35,7 @@
  const choice=new URLSearchParams(location.search).get('hand')
  if(['both','left','right'].includes(choice))mode.value=choice
  switchVideo()
- const [cube,tests,palm]=await Promise.all(['cube_eval','contact_results','palm_eval'].map(async name=>{
+ const [cube,tests,palm]=await Promise.all(['cube_eval','contact_results','palm-feedback'].map(async name=>{
    const response=await fetch(name+'.json',{cache:'no-store'})
    return response.json()
  }))
@@ -71,7 +71,7 @@
  }
  select()
  const row=a=>'<tr>'+a.map(x=>'<td>'+x+'</td>').join('')+'</tr>'
- fetch('palm-stress.json',{cache:'no-store'}).then(r=>r.json()).then(({stats})=>{
+ Promise.resolve(palm).then(({stats})=>{
    const labels={left:'左手',right:'右手',both:'双手'}
    $('palmStats').innerHTML=Object.entries(labels).map(([key,label])=>{
      const {original:a,revised:b}=stats[key]
@@ -80,6 +80,9 @@
    function describe(){
      const s=stats[mode.value],a=s.original,b=s.revised
      $('stressNote').textContent=labels[mode.value]+'复原 '+b.success+' / 100 组。在两次均复原的 '+s.n+' 组里，平均转层误差下降 '+(100*(1-b.angle/a.angle)).toFixed(1)+'%，平均'+(a.time>b.time?'快':'慢')+' '+Math.abs(a.time-b.time).toFixed(2)+' 秒。'
+     $('activeDuration').textContent='计时 '+b.time.toFixed(2)+' 秒'
+     $('activeChange').textContent='比上一版节省 '+(100*(1-b.time/a.time)).toFixed(1)+'% 的时间'
+     $('activeAngle').textContent=b.angle.toFixed(3)+'°'
    }
    mode.addEventListener('change',describe);describe();$('stress').hidden=false
  }).catch(()=>{$('stress').hidden=true})

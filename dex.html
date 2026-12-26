@@ -29,20 +29,24 @@
 <div class="row filmControls"><label>播放速度<select id="videoRate"><option value="0.5">0.5×</option><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></label>
 <a id="videoDownload" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>下载视频</span></a></div>
 <p class="sub" id="videoError" role="status" hidden>视频未能载入，请尝试下载或切换用手方式。</p>
-<p class="sub">魔方由手掌托住，拇指与小指相对夹持，食指拨层，中指和无名指辅助翻面。换握时掌面短暂让开，由手指继续支撑。视频为慢放仿真，手指连杆与外壳为示意。</p>
+<p class="sub">魔方由手掌托住，拇指与小指相对夹持，食指拨层，中指和无名指辅助翻面。换握时掌面短暂让开，由手指继续支撑。视频按每秒 40 帧记录，片头、片尾的静止画面不计入用时。手指连杆与外壳为示意。</p>
 <div id="stress" hidden>
-<h3 class="reviewTitle">新打乱与握持偏差 · 每种手型 100 组</h3>
+<h3 class="reviewTitle">指尖反馈 · 每种手型 100 组新测试</h3>
+<div class="row" style="background:#eaf6f3;border-radius:12px;padding:15px;margin-top:10px">
+<div><small>平均复原用时</small><br><strong style="font-size:22px;color:#006e69" id="activeDuration"></strong><br><span class="sub" id="activeChange"></span></div>
+<div><small>平均转层误差</small><br><strong id="activeAngle" style="font-size:22px;color:#006e69"></strong></div>
+</div>
 <p id="stressNote"></p>
 <div class="scroll"><table><thead><tr><th>手型</th><th>复原组数</th><th>转层误差</th><th>平均用时</th></tr></thead><tbody id="palmStats"></tbody></table></div>
-<p class="sub">表内按原方案 → 新方案排列。两次均复原的组才比较每次转层的平均绝对角度误差和用时。测试加入水平位置各轴 ±1.5 毫米、偏航 ±3°、质量 72–96 克、摩擦系数 0.75–1.25 和内部阻力变化。仅代表本组仿真条件。上方回放和下方逐步校验保留原十组样本。</p>
-<a download href="palm-stress.json">下载配对复测记录</a></div>
+<p class="sub">本轮每 4 毫秒读取一次仿真转角，修正食指动作。表内按上一版 → 指尖反馈版排列。两次均复原的组才比较每次转层的平均绝对角度误差和用时。测试加入水平位置各轴 ±1.5 毫米、偏航 ±3°、质量 72–96 克、摩擦系数 0.75–1.25 和内部阻力变化。仅代表本组仿真条件。上方视频另用原测试 1，按指尖反馈版重跑。</p>
+<a download href="palm-feedback.json">下载本轮复测</a>　<a download href="palm-stress.json">上一轮记录</a></div>
 <h3 class="reviewTitle">六面贴纸校验　·　10 组测试</h3>
-<p>每组随机打乱 20 步。前 50 组的前四次转层用于筛选夹持和拨层参数，另外 10 组可在下方逐步校验。切换测试组仅改变展开图，上方视频固定展示测试 1。</p>
+<p>每组随机打乱 20 步。用 50 组训练打乱筛选夹持、拨层和反馈参数。下方可逐步核对原 10 组复测。切换测试组仅改变展开图，上方视频固定展示测试 1。</p>
 <div class="grid"><div class="net" id="net" aria-label="魔方六面展开图"></div><div>
 <div class="row"><select id="mode" aria-label="用手"><option value="both">双手</option><option value="left">左手</option><option value="right">右手</option></select><select id="case" aria-label="测试组"></select></div>
 <p id="accuracy"></p><input type="range" min="0" value="0" id="slider" aria-label="转层进度"><p id="step"></p>
 <div class="row"><button id="prev">上一步</button><button id="auto">播放</button><button id="next">下一步</button></div></div></div>
-<p class="sub">Kociemba 算法规划解法，MuJoCo 模拟重力、掌面和指腹摩擦。魔方可自由移动和转动，每次仅模拟一个活动外层，偏差在 ±3° 内才按卡位对齐。仿真从掌中持方开始，未验证实机指节行程、自碰撞、视觉识别或掉落恢复。</p><a href="palm_eval.json" download>下载无台架测试数据</a></section>
+<p class="sub">Kociemba 算法规划解法，MuJoCo 模拟重力、掌面和指腹摩擦。魔方可自由移动和转动，每次仅模拟一个活动外层，偏差在 ±3° 内才按卡位对齐。仿真从掌中持方开始，未验证实机指节行程、自碰撞、视觉识别或掉落恢复。</p><a href="palm-feedback.json" download>下载角度与复原记录</a></section>
 <section><h2>02　魔方补偿能否用于下拍？</h2><p>此处沿用早期夹具辅助训练的补偿对照，无台架训练尚未迁移到拍球。使用同一批 200 次来球。单指只接触一次，分离时球向下才计成功。各自用额外 50 次来球选择收指时机。</p>
 <div class="scroll"><table><thead><tr><th>控制器</th><th>固定 153 ms</th><th>调整收指后</th></tr></thead><tbody id="transfer"></tbody></table></div>
 <p id="decision"></p></section>
@@ -50,4 +54,4 @@
 <div class="row"><select id="task" aria-label="任务"><option value="dribble">单手拍球</option><option value="one">单手传球</option><option value="pair">双手传球</option></select><select id="noise" aria-label="扰动"><option value="verify">入围复测 · 500 次</option><option value="stress">较大扰动 · 200 次</option><option value="results">常规扰动 · 120 次</option></select></div>
 <p id="summary"></p><div class="scroll" id="ranking"><table><thead><tr><th>接触部位</th><th>成功</th><th>平均偏差</th><th>平均用时</th><th>重复触球</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p id="method" class="sub"></p><p class="sub">手腕按给定轨迹运动，指腹与掌面为弹性接触点，按组合重新对中。未建模全部手指的自碰撞和电机极限。常规位置扰动最大 4 毫米，较大扰动最大 9 毫米。单次测试不能换算为 300 秒拍球次数或传接球得分。</p><a href="contact_results.json" download>下载全部组合记录</a></section></main>
-<script src="dex.js?v=palm3"></script></html>
+<script src="dex.js?v=feedback2"></script></html>
