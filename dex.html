@@ -57,9 +57,25 @@
 #gpuAdvantage{background:#eff7f6;padding:12px 16px;border-radius:8px;color:#215750}
 #seriesTable td:not(:first-child),#seriesTable th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:560px){#seriesTable th,#seriesTable td{font-size:12px;padding:8px 4px;white-space:normal}#seriesTable td:not(:first-child){white-space:nowrap}}
+#continuous{scroll-margin-top:14px}
+#continuous summary{cursor:pointer}
+.cycleControls{margin:14px 0}
+.cycleControls button{white-space:nowrap}
+.cyclePreview{display:grid;grid-template-columns:minmax(0,1.52fr) minmax(0,1fr);gap:18px}
+#cycleMovie{width:100%;display:block;background:#122735;aspect-ratio:16/9;border-radius:10px}
+.cycleInfo{background:#f0f7f7;border-radius:13px;padding:16px}
+#cycleCounter{display:block;font-size:24px;line-height:1.5;color:#006e69;font-variant-numeric:tabular-nums}
+#cycleFrame{margin:6px 0;min-height:45px;font-variant-numeric:tabular-nums}
+#cycleGraph{width:100%;height:120px;display:block;cursor:crosshair}
+#cycleChapters button{background:#fff;color:#23514f;flex:1;padding:5px;font-size:14px}
+#continuous .cycleList{max-height:none}
+#continuous tr:first-child td{font-weight:400;color:inherit}
+#cycleTotals tr td:last-child,#continuous #cycleTotals tr:first-child td:last-child{font-weight:650;color:#006b63}
+#cycleFailures td:last-child{white-space:normal}
+@media(max-width:780px){.cyclePreview{grid-template-columns:minmax(0,1fr);gap:4px}.cycleInfo{padding:12px}#cycleFrame{min-height:23px}#continuous .cycleList th,#continuous .cycleList td{padding:7px 4px;font-size:13px}}
 </style>
 <header><div><b>灵锶智能　/　Linxai</b><a href="./">返回篮球队</a></div></header>
-<main><h1>手指灵活度实验</h1><p>RTX 5070 训练与筛选 · MuJoCo 接触仿真 · 独立于比赛成绩　<a href="#touch">看单手下拍对照 ↓</a>　<a href="#palmControl">掌面复测 ↓</a>　<a href="#palmGpuSeries">并行单拍 ↓</a></p>
+<main><h1>手指灵活度实验</h1><p>RTX 5070 训练与筛选 · MuJoCo 接触仿真 · 独立于比赛成绩　<a href="#touch">看单手下拍对照 ↓</a>　<a href="#palmControl">掌面复测 ↓</a>　<a href="#palmGpuSeries">并行单拍 ↓</a>　<a href="#continuous">连续控球 ↓</a></p>
 <div id="status">读取实验数据…</div>
 <section><div class="row filmTitle"><div><h2>01　复原三阶魔方</h2><div class="sub">无台架掌内复原　·　测试 1</div></div>
 <div class="hands" role="group" aria-label="视频用手">
@@ -89,6 +105,34 @@
 <p id="accuracy"></p><input type="range" min="0" value="0" id="slider" aria-label="转层进度"><p id="step"></p>
 <div class="row"><button id="prev">上一步</button><button id="auto">播放</button><button id="next">下一步</button></div></div></div>
 <p class="sub">Kociemba 算法规划解法，MuJoCo 模拟重力、掌面和指腹摩擦。魔方可自由移动和转动，每次仅模拟一个活动外层，偏差在 ±3° 内才按卡位对齐。仿真从掌中持方开始，未验证实机指节行程、自碰撞、视觉识别或掉落恢复。</p><a href="palm-feedback.json" download>下载角度与复原记录</a></section>
+<section id="continuous" hidden>
+<div class="row"><h2>掌面连续控球</h2><a download href="pad-continuous.json">下载批量与逐拍记录</a></div>
+<p class="sub">整段使用同一颗自由球，手腕竖直往复，掌面横向修正。来球从下方上升，每次下拍后都要真实触地反弹。此处只测腕掌控制，不计全身赛程得分。</p>
+<div class="row cycleControls">
+<div class="hands" role="group" aria-label="连续控球用手"><button data-cycle-side="left" aria-pressed="true">左掌</button><button data-cycle-side="right">右掌</button></div>
+<div class="hands" role="group" aria-label="连续控球时长" id="cycleDuration"><button data-length="fifty" aria-pressed="true">连续 50 拍</button><button data-length="five">连续 5 分钟</button></div>
+</div>
+<div class="cyclePreview">
+<div>
+<video id="cycleMovie" controls muted playsinline loop preload="none" aria-label="原始仿真双视角，左为全程，右为同步掌面近景"></video>
+<div class="row filmControls"><label>播放速度<select id="cycleRate"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select></label><a download id="cycleDownload">下载视频</a></div>
+</div>
+<div class="cycleInfo"><b id="cycleName"></b><strong id="cycleCounter"></strong><p id="cycleFrame" class="sub"></p>
+<div class="row"><b>回弹偏差</b><span class="sub" id="maxDrift"></span></div>
+<canvas id="cycleGraph" aria-label="每次回弹到 74 厘米时的水平偏差，可点按定位"></canvas>
+<div class="row" id="cycleChapters"><button data-chapter="0">首拍</button><button data-chapter="0.5">中段</button><button data-chapter="1">末拍</button></div>
+</div></div>
+<p class="sub" id="cycleFacts"></p><p class="sub" id="cycleCompliance"></p>
+<h3 class="reviewTitle">多组连续复测</h3>
+<p class="sub" id="setScope"></p>
+<div class="scroll cycleList"><table><thead><tr id="cycleTitles"></tr></thead><tbody id="cycleTotals"></tbody></table></div>
+<p id="cycleNote" class="sub"></p>
+<details><summary>判定条件与中断原因</summary>
+<p class="sub">每次来球要在上升时从上方接触，下行离掌。相邻两拍之间只触地一次，球心回到 74 厘米时距中心须小于 8 厘米，拍间隔小于 5 秒。5 分钟从第一拍起算，首拍和超时后的收尾动作不计循环。单次试验中发生中断不会补球。</p>
+<div class="scroll cycleList"><table><thead><tr><th>最新参数</th><th>中断原因和组数</th></tr></thead><tbody id="cycleFailures"></tbody></table></div>
+<p class="sub">横向球位按 250 Hz 采样并加入测量误差和 8 毫秒延时。竖向控制读取仿真中的反弹高度和速度。批量结果来自 RTX 5070 上的 MuJoCo Warp。回放取同批第一组来球，用 CPU 单独执行同一控制器后验证逐步施力，长序列可能因接触求解的差异而分化。视频不能代替整批统计。</p>
+</details>
+</section>
 <section id="touch" aria-labelledby="tapHeading">
 <div class="row"><h2 id="tapHeading">02　把魔方的指尖反馈用到拍球</h2><a download href="pad-study.json">下载配对数据</a></div>
 <p class="sub">左右手各测 63 种接触组合。每种组合都用同一批 1,000 次来球比较五种控制方式。这里测的是单次下拍，手腕只沿竖向运动。</p>
@@ -154,4 +198,4 @@
 <div class="row"><select id="task" aria-label="任务"><option value="dribble">单手拍球</option><option value="one">单手传球</option><option value="pair">双手传球</option></select><select id="noise" aria-label="扰动"><option value="verify">入围复测 · 500 次</option><option value="stress">较大扰动 · 200 次</option><option value="results">常规扰动 · 120 次</option></select></div>
 <p id="summary"></p><div class="scroll" id="ranking"><table><thead><tr><th>接触部位</th><th>成功</th><th>平均偏差</th><th>平均用时</th><th>重复触球</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p id="method" class="sub"></p><p class="sub">手腕按给定轨迹运动，指腹与掌面为弹性接触点，按组合重新对中。未建模全部手指的自碰撞和电机极限。常规位置扰动最大 4 毫米，较大扰动最大 9 毫米。单次测试不能换算为 300 秒拍球次数或传接球得分。</p><a href="contact_results.json" download>下载全部组合记录</a></section></main>
-<script src="dex.js?v=16.3"></script></html>
+<script src="dex.js?v=17.0"></script></html>

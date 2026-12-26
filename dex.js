@@ -3,7 +3,7 @@
  const video=$('cubeVideo'),mode=$('mode'),rate=$('videoRate'),download=$('videoDownload')
  const host=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
  const hands=document.querySelectorAll('[data-hand]')
- if(['#touch','#palmControl','#palmGpuSeries'].includes(location.hash))video.autoplay=false
+ if(['#touch','#palmControl','#palmGpuSeries','#continuous'].includes(location.hash))video.autoplay=false
  function setRate(){
    video.defaultPlaybackRate=video.playbackRate=Number(rate.value)
  }
@@ -22,7 +22,7 @@
    download.download=file+'.mp4?v=feedback2'
    download.querySelector('span').textContent='下载'+label+'视频'
    setRate()
-   if(!['#touch','#palmControl','#palmGpuSeries'].includes(location.hash)||document.activeElement?.matches('[data-hand],#mode'))video.play().catch(()=>{})
+   if(!['#touch','#palmControl','#palmGpuSeries','#continuous'].includes(location.hash)||document.activeElement?.matches('[data-hand],#mode'))video.play().catch(()=>{})
  }
  video.muted=true
  video.addEventListener('error',()=>{$('videoError').hidden=false})
@@ -369,3 +369,140 @@
     for(const evt of ['wheel','keydown','touchstart','pointerdown'])window.addEventListener(evt,()=>viewportWatcher.disconnect(),{once:true,passive:true})
   }
 })().catch(e=>console.warn('GPU 复测记录无法载入',e.message))
+
+;(async()=>{
+  const $=id=>document.getElementById(id),box=$('continuous'),film=$('cycleMovie'),plot=$('cycleGraph')
+  const base=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
+  const request=await fetch('pad-continuous.json',{cache:'no-store'})
+  if(!request.ok)return
+  const series=await request.json()
+  let mode='fifty',side='left',clip=null,src='',resource='',filmLoad=null,visible=false,token=0
+  const data=series.phases,latest=data.at(-1)
+  const legends={'bounce repetition':'重复触地','insufficient height':'高度不足','too soon':'回弹过早','touch repetition':'重复触球',descending:'下落中触球','height':'回弹过低','missed bounce':'两拍间未触地','invalid point':'接触位置异常',exit:'离手方向异常',interval:'间隔超时','missed ball':'未接到反弹球','lost laterally':'偏出掌面','return outside':'返回点超界',expired:'超时',contact:'接触异常',order:'时序错误'}
+  const kinds={fifty:'常规 50 拍',hard:'较大扰动 50 拍',five:'5 分钟'}
+  const display=k=>k==='left'?'左掌':'右掌'
+  function table(){
+    const header=$('cycleTitles')
+    for(const title of ['项目','手','初始',...data.map((a,i)=>'第 '+(i+1)+' 版')]){
+       const th=document.createElement('th');th.textContent=title;header.append(th)
+    }
+    for(const task of Object.keys(kinds)){
+      for(const key of ['left','right']){
+        const after=data.map(d=>d.tests[task][key].final)
+        const first=data[0].tests[task][key].initial
+        const row=$('cycleTotals').insertRow()
+        row.insertCell().textContent=kinds[task];row.insertCell().textContent=display(key)
+        for(const rec of [first,...after])row.insertCell().textContent=rec?rec.passed+' / '+rec.n:'未测'
+        const bad=$('cycleFailures').insertRow()
+        bad.insertCell().textContent=display(key)+' · '+kinds[task]
+        bad.insertCell().textContent=Object.entries(after.at(-1).reasons).filter(([k])=>k!=='ok').map(([k,n])=>(legends[k]||k)+' '+n).join('，')||'无'
+      }
+    }
+    $('setScope').textContent=data.map((g,i)=>'第 '+(i+1)+' 版训练 '+g.training.epochs+' 轮').join('，')+'。下表为完整通过组数 / 总组数。各版使用相同来球。'
+    const a=latest.tests.five.left.final,b=latest.tests.five.right.final
+    $('cycleNote').textContent='最新参数跑满 300 秒的组中，左掌循环次数中位数 '+a.middle+'，右掌 '+b.middle+'。通过且全程未触及驱动力上限的组数分别为 '+a.clean+' 和 '+b.clean+'。'
+  }
+  function chart(){
+     if(!clip||!plot.clientWidth)return
+     const c=plot.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1)
+     const w=plot.clientWidth,h=120
+     if(plot.width!==Math.round(w*dpr)||plot.height!==Math.round(h*dpr)){
+       plot.width=Math.round(w*dpr);plot.height=Math.round(h*dpr)
+     }
+     c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h)
+     const list=clip.sequence,until=list[0].t+300
+     const t=film.currentTime||0
+     const index=list.findLastIndex(r=>r.t<=t),n=Math.max(0,index+1)
+     const x=sec=>30+(w-47)*sec/clip.duration
+     const scale=Math.max(40,Math.ceil(clip.lateral_max_mm/10)*10)
+     const y=mm=>h-24-(h-39)*mm/scale
+     c.font='11px system-ui,sans-serif';c.textAlign='right';c.fillStyle='#46646c'
+     c.strokeStyle='#cfdfde';c.lineWidth=1
+     for(const mm of [0,scale/2,scale]){
+       c.beginPath();c.moveTo(30,y(mm));c.lineTo(w-17,y(mm));c.stroke()
+       c.fillText(String(mm),23,y(mm)+3)
+     }
+     c.textAlign='center'
+     for(const sec of mode==='five'?[0,100,200,300]:[0,5,10,15]){
+        if(sec<=clip.duration)c.fillText(sec+' s',x(sec),h-7)
+     }
+     c.beginPath();c.strokeStyle='#027a70';c.lineWidth=1.55
+     list.slice(1).forEach((r,i)=>i?c.lineTo(x(r.t),y(r.return_mm)):c.moveTo(x(r.t),y(r.return_mm)))
+     c.stroke()
+     c.beginPath();c.strokeStyle='#da621c';c.moveTo(x(t),5);c.lineTo(x(t),h-22);c.stroke()
+     $('cycleCounter').textContent=t>until?'计时结束 · '+clip.counted+' 个循环':n+' / '+clip.contacts+' 拍'
+     $('cycleFrame').textContent=t.toFixed(2)+' 秒　'+(n?'上一拍峰值 '+list[index].force_N.toFixed(1)+' N'+(index>0?'，偏差 '+list[index].return_mm.toFixed(1)+' mm':''):'等待首次触球')
+  }
+  async function ready(){
+    if(!filmLoad){
+       const url=src,rev=token
+       filmLoad=fetch(url).then(r=>{if(!r.ok)throw Error('movie');return r.blob()}).then(file=>{
+          if(rev!==token)return false
+          resource=URL.createObjectURL(file)
+          film.src=resource
+          return new Promise((resolve,reject)=>{
+             film.onloadedmetadata=()=>{rate();resolve(true)}
+             film.onerror=()=>reject(Error('video'))
+             film.load()
+          })
+       }).catch(()=>{if(rev===token){film.src=url;film.controls=true};return false})
+    }
+    return filmLoad
+  }
+  function rate(){film.defaultPlaybackRate=film.playbackRate=Number($('cycleRate').value)}
+  async function choose(play){
+    const rev=++token
+    film.pause();filmLoad=null
+    if(resource)URL.revokeObjectURL(resource)
+    const key='cycle-'+mode+'-'+side
+    clip=series.clips[key]
+    const title=display(side)+(mode==='fifty'?' · 50 拍':' · 5 分钟')
+    $('cycleName').textContent=title+' · 第 1 组'
+    for(const b of box.querySelectorAll('[data-cycle-side]'))b.setAttribute('aria-pressed',String(b.dataset.cycleSide===side))
+    for(const b of box.querySelectorAll('[data-length]'))b.setAttribute('aria-pressed',String(b.dataset.length===mode))
+    $('cycleDuration').hidden=!series.has_long_video
+    $('cycleFacts').textContent='左画面为球路，右画面为同一时刻的掌面近景。完整片段 '+clip.duration.toFixed(2)+' 秒，扣除首拍和计时后的动作后共 '+clip.counted+' 个循环。接触高亮只在采样帧触球时出现。'
+    $('cycleCompliance').textContent='掌面接触体横向移动最远 '+clip.lateral_travel_mm.toFixed(1)+' 毫米。软接触模型中球与掌面几何最多重叠 '+clip.max_compliance_mm.toFixed(1)+' 毫米。该值来自仿真近似，未测得真球的形变量。手指外壳只用于显示。'
+    $('maxDrift').textContent='最大 '+clip.lateral_max_mm.toFixed(1)+' mm'
+    src=base+key+'.mp4'
+    $('cycleDownload').href=src
+    film.poster=base+key+'.jpg'
+    film.removeAttribute('src');film.load();chart()
+    if(visible||play){
+       const loaded=await ready()
+       if(play&&rev===token&&loaded)film.play().catch(()=>{})
+    }
+  }
+  async function seek(t){
+     const rev=token
+     if(await ready()&&token===rev){
+       film.pause();film.currentTime=Math.min(film.duration-.045,Math.max(0,t))
+     }
+  }
+  for(const b of box.querySelectorAll('[data-cycle-side]'))b.onclick=()=>{side=b.dataset.cycleSide;choose(true)}
+  for(const b of box.querySelectorAll('[data-length]'))b.onclick=()=>{mode=b.dataset.length;choose(true)}
+  for(const b of box.querySelectorAll('[data-chapter]'))b.onclick=()=>seek(clip.sequence[Math.floor(Number(b.dataset.chapter)*(clip.contacts-1))].t+.005)
+  plot.onclick=e=>seek((e.offsetX-30)*clip.duration/(plot.clientWidth-47))
+  film.ontimeupdate=film.onseeked=chart
+  document.addEventListener('play',e=>{
+     if(e.target===film){document.querySelectorAll('video').forEach(a=>{if(a!==film)a.pause()})}
+     else if(e.target instanceof HTMLVideoElement)film.pause()
+  },true)
+  $('cycleRate').onchange=rate
+  new ResizeObserver(chart).observe(plot)
+  const observer=new IntersectionObserver(rows=>{
+    if(rows.some(x=>x.isIntersecting)){visible=true;ready();observer.disconnect()}
+  },{rootMargin:'100px'})
+  table();box.hidden=false
+  choose(false)
+  observer.observe(film)
+  if(location.hash==='#continuous'){
+     $('cubeVideo').pause()
+     const align=()=>box.scrollIntoView()
+     requestAnimationFrame(align)
+     const track=new ResizeObserver(align)
+     for(const section of document.querySelectorAll('section'))if(section!==box)track.observe(section)
+     for(const evt of ['pointerdown','keydown','wheel','touchstart'])window.addEventListener(evt,()=>track.disconnect(),{once:true,passive:true})
+     setTimeout(()=>track.disconnect(),4500)
+  }
+})().catch(e=>console.warn('连续控球试验暂不可用',e.message))
