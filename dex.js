@@ -3,7 +3,7 @@
  const video=$('cubeVideo'),mode=$('mode'),rate=$('videoRate'),download=$('videoDownload')
  const host=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
  const hands=document.querySelectorAll('[data-hand]')
- if(['#touch','#palmControl','#palmGpuSeries','#continuous','#materialStudy'].includes(location.hash))video.autoplay=false
+ if(['#touch','#palmControl','#palmGpuSeries','#continuous','#materialStudy','#passBench'].includes(location.hash))video.autoplay=false
  function setRate(){
    video.defaultPlaybackRate=video.playbackRate=Number(rate.value)
  }
@@ -22,7 +22,7 @@
    download.download=file+'.mp4?v=feedback2'
    download.querySelector('span').textContent='下载'+label+'视频'
    setRate()
-   if(!['#touch','#palmControl','#palmGpuSeries','#continuous','#materialStudy'].includes(location.hash)||document.activeElement?.matches('[data-hand],#mode'))video.play().catch(()=>{})
+   if(!['#touch','#palmControl','#palmGpuSeries','#continuous','#materialStudy','#passBench'].includes(location.hash)||document.activeElement?.matches('[data-hand],#mode'))video.play().catch(()=>{})
  }
  video.muted=true
  video.addEventListener('error',()=>{$('videoError').hidden=false})
@@ -586,3 +586,155 @@
      for(const evt of ['pointerdown','keydown','wheel','touchstart'])window.addEventListener(evt,()=>align.disconnect(),{once:true,passive:true})
   }
 })().catch(e=>console.warn('换球复测数据暂不可用',e.message))
+
+;(async()=>{
+  const $=id=>document.getElementById(id)
+  const box=$('passBench'),v=$('passVideo'),chart=$('passScatter')
+  const remote=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
+  const res=await fetch('release-study.json',{cache:'no-store'})
+  if(!res.ok)throw Error('传球数据暂不可用')
+  const d=await res.json()
+  let mode='both',latest=0,activeURL,loading,visible=false,reqFrame=0
+  const modes={left:'左手',right:'右手',both:'双手'}
+  const variants={tuned:'预对齐并训练',aligned:'只预对齐',initial:'固定起点'}
+  const captions={wide:'常规',hard:'较大扰动',stress:'加压'}
+  const num=x=>x.toLocaleString('en-US')
+  const unit=x=>x===null?'—':(x*1000).toFixed(1)+' mm'
+  const drawRow=(el,vals,highlight=false)=>{
+    const row=$(el).insertRow()
+    if(highlight)row.className='chosen'
+    for(const val of vals)row.insertCell().textContent=String(val)
+  }
+  function grid(){
+    const a=d.hands[mode]
+    if(!chart.clientWidth)return
+    const key=$('passVariant').value,g=a.suites[$('passNoise').value][key],z=g.data[a.preselected-1]
+    const factor=Math.min(2,devicePixelRatio||1),w=chart.clientWidth,h=202
+    chart.width=Math.round(w*factor);chart.height=Math.round(h*factor)
+    const ctx=chart.getContext('2d')
+    ctx.scale(factor,factor)
+    const scale=(h-20)/440,mid=w/2,cy=h/2
+    ctx.lineWidth=1;ctx.strokeStyle='#ccdeda'
+    for(let j=-4;j<=4;j++){
+       const t=j*50*scale
+       ctx.beginPath();ctx.moveTo(mid-220*scale,cy+t);ctx.lineTo(mid+220*scale,cy+t)
+       ctx.moveTo(mid+t,cy-220*scale);ctx.lineTo(mid+t,cy+220*scale);ctx.stroke()
+    }
+    ctx.beginPath();ctx.arc(mid,cy,150*scale,0,Math.PI*2)
+    ctx.fillStyle='#d9f1e9';ctx.fill();ctx.strokeStyle='#148678';ctx.lineWidth=1.8;ctx.stroke()
+    let cropped=0
+    for(const [i,xy] of g.plane.entries()){
+      if(!xy)continue
+      const ok=(parseInt(z.points.slice(2*(i>>3),2*(i>>3)+2),16)>>(7-i%8))&1
+      const [y,zpos]=xy
+      if(Math.abs(y)>220||Math.abs(zpos)>220){cropped++;continue}
+      ctx.fillStyle=ok?'rgba(0,110,106,.43)':'rgba(199,68,25,.55)'
+      ctx.beginPath();ctx.arc(mid-y*scale,cy-zpos*scale,ok?1.5:1.85,0,Math.PI*2);ctx.fill()
+    }
+    ctx.strokeStyle='#16334b';ctx.lineWidth=1.6
+    ctx.beginPath();ctx.moveTo(mid-6,cy);ctx.lineTo(mid+6,cy);ctx.moveTo(mid,cy-6);ctx.lineTo(mid,cy+6);ctx.stroke()
+    $('passLegend').textContent='绿点通过，橙点未通过。视窗外 '+cropped+' 球，未到目标平面 '+(z.n-z.reached)+' 球。'
+  }
+  function show(){
+    const a=d.hands[mode],mask=a.preselected,tag=$('passVariant').value
+    const r=a.suites[$('passNoise').value],b=r[tag],z=b.data[mask-1]
+    for(const button of box.querySelectorAll('[data-release]'))button.setAttribute('aria-pressed',String(button.dataset.release===mode))
+    $('passLayout').textContent=modes[mode]+' · '+z.name+(mode==='both'?'（每只手）':'')
+    $('passHits').textContent=z.hits+' / '+b.n+' 通过'
+    $('passSummary').textContent='落点偏差 '+unit(z.median_error)+'，峰值反力中位数 '+Math.round(z.force_median)+' N。'
+    $('releaseRows').replaceChildren()
+    for(const k of d.methods){
+       const s=r[k].data[mask-1]
+       drawRow('releaseRows',[variants[k],s.hits,s.clean,unit(s.median_error)],k===tag)
+    }
+    $('releaseRepeat').replaceChildren()
+    for(const [key,label]of Object.entries(captions)){
+       const s=a.validation_new[key].methods[tag]
+       drawRow('releaseRepeat',[label,num(s.hits),num(s.clean),unit(s.median_error)])
+    }
+    const h=a.validation_new.stress.methods[tag]
+    $('passNote').textContent=variants[tag]+'的加压复测有 '+num(h.n-h.hits)+' 次未通过，其中起点已有接触 '+num(h.initial)+' 次。该档的球位、初速度和读数误差范围分别再扩大 35%、50% 和 100%。'
+    $('releaseAll').replaceChildren()
+    for(const k of b.rank){
+       const row=b.data[k-1]
+       drawRow('releaseAll',[row.name,row.hits,row.clean,unit(row.median_error),Math.round(row.force_median)+' N',row.repeated,row.initial],row.mask===mask)
+    }
+    const x=a.replay
+    $('passReplay').textContent=modes[mode]+'传球 · 首次接触 '+x.first_ms.toFixed(1)+' ms，离手 '+x.end_ms.toFixed(1)+' ms。'+(mode==='both'?'两手共同接触 '+x.simultaneous_ms.toFixed(1)+' ms。':'')+'本球落点偏差 '+unit(x.metrics.radial)+'。'
+    grid()
+  }
+  function rate(){
+     v.defaultPlaybackRate=v.playbackRate=Number($('passRate').value)
+  }
+  function update(){
+     const meta=d.hands[mode].replay
+     const i=Math.min(meta.time_ms.length-1,Math.floor((v.currentTime||0)*meta.fps))
+     const ms=meta.time_ms[i]
+     const pressure=meta.signals[i].flat().reduce((p,x)=>p+x,0)
+     $('passClock').textContent=ms.toFixed(1)+' ms　'+(pressure>0?'触球 '+Math.round(pressure)+' N':ms<meta.first_ms?'接近球':'已离手')
+  }
+  function frame(){
+     if(!v.seeking)update()
+     if(v.requestVideoFrameCallback&&!v.paused)reqFrame=v.requestVideoFrameCallback(frame)
+  }
+  async function footage(play=false){
+     const generation=++latest
+     const key='release-'+mode
+     const path=remote+key+'.mp4'
+     v.pause()
+     if(activeURL){URL.revokeObjectURL(activeURL);activeURL=''}
+     v.removeAttribute('src')
+     v.poster=remote+key+'.jpg';$('passDownload').href=path
+     v.load()
+     if(!visible&&!play)return
+     loading=fetch(path).then(r=>{if(!r.ok)throw Error('未加载视频');return r.blob()}).then(blob=>{
+       if(generation!==latest)return false
+       activeURL=URL.createObjectURL(blob)
+       return new Promise((resolve,reject)=>{
+          v.onloadedmetadata=()=>{rate();resolve(true)}
+          v.onerror=()=>reject(Error('视频格式'))
+          v.src=activeURL;v.load()
+       })
+     }).catch(()=>{if(generation===latest)v.src=path;return false})
+     const ready=await loading
+     if(generation===latest&&ready){
+       update()
+       if(play)v.play().catch(()=>{})
+     }
+  }
+  const n=d.checks.reduce((a,b)=>a+b.n,0),changed=d.checks.reduce((a,b)=>a+b.changed,0)
+  $('releaseChecked').textContent='每手有 63 个非空组合。展示的三种手型先通过 32 球校验选定，再进入各批复测。CPU 独立抽查 '+n+' 次，通过判定与显卡不同的有 '+changed+' 次。'
+  for(const b of box.querySelectorAll('[data-release]'))b.onclick=()=>{if(mode===b.dataset.release)return;mode=b.dataset.release;show();footage(true)}
+  for(const b of box.querySelectorAll('[data-event]'))b.onclick=async()=>{
+     if(!loading){visible=true;footage()}
+     const k=latest
+     if(!await loading||latest!==k)return
+     const meta=d.hands[mode].replay,step=b.dataset.event
+     const i=step==='target'?meta.time_ms.length-1:meta.time_ms.findIndex(t=>t>=(step==='first'?meta.first_ms:meta.end_ms))
+     v.pause();v.currentTime=(i+.25)/meta.fps
+  }
+  $('passNoise').onchange=$('passVariant').onchange=show
+  $('passRate').onchange=rate
+  v.addEventListener('timeupdate',()=>{if(!v.seeking)update()});v.addEventListener('seeked',update)
+  document.addEventListener('play',e=>{
+     if(e.target===v){
+       document.querySelectorAll('video').forEach(a=>{if(a!==v)a.pause()})
+       if(v.cancelVideoFrameCallback&&reqFrame)v.cancelVideoFrameCallback(reqFrame)
+       frame()
+     }else if(e.target instanceof HTMLVideoElement)v.pause()
+  },true)
+  new ResizeObserver(grid).observe(chart)
+  box.hidden=false
+  show();footage()
+  const watch=new IntersectionObserver(items=>{if(items.some(x=>x.isIntersecting)){visible=true;footage();watch.disconnect()}},{rootMargin:'140px'})
+  watch.observe(v)
+  if(location.hash==='#passBench'){
+    $('cubeVideo').pause()
+    const align=()=>box.scrollIntoView()
+    requestAnimationFrame(align)
+    const fix=new ResizeObserver(align)
+    for(const s of document.querySelectorAll('section'))if(s!==box)fix.observe(s)
+    for(const e of ['pointerdown','wheel','touchstart','keydown'])window.addEventListener(e,()=>fix.disconnect(),{once:true,passive:true})
+    setTimeout(()=>fix.disconnect(),4000)
+  }
+})().catch(e=>console.warn('传球试验未能加载',e.message))

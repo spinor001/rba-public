@@ -74,9 +74,32 @@
 #cycleFailures td:last-child{white-space:normal}
 @media(max-width:780px){.cyclePreview{grid-template-columns:minmax(0,1fr);gap:4px}.cycleInfo{padding:12px}#cycleFrame{min-height:23px}#continuous .cycleList th,#continuous .cycleList td{padding:7px 4px;font-size:13px}}
 @media(max-width:540px){#continuous .cycleList table{font-size:12px}#continuous #cycleTotals td,#continuous #cycleTitles th{font-size:12px;padding:8px 2px;word-spacing:-1px}#continuous #cycleTotals td:not(:first-child){white-space:nowrap}#continuous #freshRows td:first-child{white-space:normal}}
+#passBench{scroll-margin-top:12px}
+#passBench summary{cursor:pointer;padding:8px 0;border-top:1px solid #e6ebf0}
+.passModes {margin:16px 0}
+#passBench .hands button{min-width:0;white-space:nowrap}
+.releaseBox{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px}
+#passMain{background:#eff7f5;padding:16px;border-radius:10px;min-width:0}
+#passMain p{margin:4px 0}
+#passVideo{width:100%;display:block;aspect-ratio:16/9;border-radius:10px;background:#162e42}
+#passScatter{width:100%;height:202px;display:block}
+#passLayout{display:block;font-size:15px}
+#passHits{font-weight:750;color:#006d63;font-variant-numeric:tabular-nums;font-size:25px}
+#passSummary{font-size:15px}
+#passSeek button{color:#23514f;background:#f0f7f6;flex:1;white-space:nowrap;padding:6px 3px}
+#passBench .passActions{margin-top:14px}
+#passBench td,#passBench th{font-variant-numeric:tabular-nums}
+#passBench .passGrid td,#passBench .passGrid th{text-align:right}
+#passBench .passGrid tr>:first-child{text-align:left}
+#passBench .passGrid tr:first-child td{color:inherit;font-weight:400}
+#passBench .passGrid .chosen td{background:#edf6f4!important;color:#006d63!important;font-weight:650!important}
+@media(max-width:760px){.releaseBox{grid-template-columns:minmax(0,1fr);gap:8px}#passBench .passGrid td,#passBench .passGrid th{font-size:13px;padding:7px 4px}#passBench .passActions label{display:flex;width:100%;justify-content:space-between;align-items:center}#passBench .passActions select{flex:1}#passBench #passSeek button{font-size:14px}}
 </style>
 <header><div><b>灵锶智能　/　Linxai</b><a href="./">返回篮球队</a></div></header>
-<main><h1>手指灵活度实验</h1><p>RTX 5070 训练与筛选 · MuJoCo 接触仿真 · 独立于比赛成绩　<a href="#touch">看单手下拍对照 ↓</a>　<a href="#palmControl">掌面复测 ↓</a>　<a href="#palmGpuSeries">并行单拍 ↓</a>　<a href="#continuous">连续控球 ↓</a>　<a href="#materialStudy">换球复测 ↓</a></p>
+<main><h1>手指灵活度实验</h1>
+<p>RTX 5070 训练与筛选 · MuJoCo 接触仿真 · 独立于比赛成绩</p>
+<nav class="dexLinks" aria-label="专项导航"><a href="#passBench">传球落点</a><a href="#continuous">连续控球</a><a href="#materialStudy">换球复测</a><a href="#touch">63 种下拍</a><a href="#palmControl">掌面复测</a><a href="#palmGpuSeries">并行单拍</a></nav>
+<style>.dexLinks{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.dexLinks a{background:#e5efee;border-radius:8px;text-decoration:none;color:#006159;font-size:14px;padding:7px 12px;font-weight:600}.dexLinks a:hover{background:#d0e6e3}</style>
 <div id="status">读取实验数据…</div>
 <section><div class="row filmTitle"><div><h2>01　复原三阶魔方</h2><div class="sub">无台架掌内复原　·　测试 1</div></div>
 <div class="hands" role="group" aria-label="视频用手">
@@ -106,6 +129,40 @@
 <p id="accuracy"></p><input type="range" min="0" value="0" id="slider" aria-label="转层进度"><p id="step"></p>
 <div class="row"><button id="prev">上一步</button><button id="auto">播放</button><button id="next">下一步</button></div></div></div>
 <p class="sub">Kociemba 算法规划解法，MuJoCo 模拟重力、掌面和指腹摩擦。魔方可自由移动和转动，每次仅模拟一个活动外层，偏差在 ±3° 内才按卡位对齐。仿真从掌中持方开始，未验证实机指节行程、自碰撞、视觉识别或掉落恢复。</p><a href="palm-feedback.json" download>下载角度与复原记录</a></section>
+<section id="passBench" hidden>
+<div class="row"><h2>手指与掌面 · 传球落点</h2><a download href="release-study.json">下载试验记录</a></div>
+<p class="sub">从球在双手或单手前方的瞬间开始。正前方 2.5 米处设接球目标，中心高 1.24 米。绿色圆圈标出球心允许的 15 厘米偏差。它只代表接球位置，未模拟真人接稳。</p>
+<div class="hands passModes" role="group" aria-label="传球方式"><button data-release="both" aria-pressed="true">双手传球</button><button data-release="left">左手传球</button><button data-release="right">右手传球</button></div>
+<div class="releaseBox">
+<div>
+<video id="passVideo" controls muted playsinline loop preload="none" aria-label="预选手型的传球慢动作"></video>
+<div class="row filmControls"><label>倍速<select id="passRate"><option value=".25">0.25×</option><option value="0.5">0.5×</option><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select></label><span id="passClock" class="sub"></span><a id="passDownload" download>下载视频</a></div>
+<div class="row" id="passSeek"><button data-event="first">接触</button><button data-event="last">离手</button><button data-event="target">到达目标</button></div>
+<p class="sub" id="passReplay"></p>
+</div>
+<div id="passMain">
+<b id="passLayout"></b>
+<strong id="passHits"></strong><p id="passSummary"></p>
+<canvas id="passScatter" aria-label="正对目标平面观察本批球心位置"></canvas>
+<p id="passLegend" class="sub"></p>
+</div>
+</div>
+<div class="row passActions"><label>复测来球　<select id="passNoise"><option value="wide" selected>常规 · 500 次</option><option value="hard">较大扰动 · 500 次</option><option value="calm">轻微 · 200 次</option></select></label>
+<label>对照方案　<select id="passVariant"><option value="tuned" selected>预对齐并训练</option><option value="aligned">只预对齐</option><option value="initial">固定起点</option></select></label></div>
+<p class="sub">改变下拉选项可更新落点图和对照表。视频固定展示预对齐并训练后的常规组第一球，按实际触点与球的状态渲染。黄色标识接触点，青色标识发力手指。手指连接件为示意，视频先慢放触球过程，再加快展示飞行。</p>
+<div class="scroll passGrid"><table><thead><tr><th>同一手型</th><th>通过</th><th>通过且未触顶</th><th>偏差</th></tr></thead><tbody id="releaseRows"></tbody></table></div>
+<h3 class="reviewTitle">预选手型 · 每档另测 10,000 球</h3>
+<div class="scroll passGrid"><table><thead><tr><th>分组</th><th>通过</th><th>通过且未触顶</th><th>偏差</th></tr></thead><tbody id="releaseRepeat"></tbody></table></div>
+<p id="passNote" class="sub"></p>
+<details><summary>所有 63 种手型</summary>
+<p class="sub">按上方选中方案的通过数排序。次数相同时，优先考虑接触体重叠、行程偏大与驱动力触顶情况。视频使用训练结束时预先选定的手型，可能与复测中的第一名不同。</p>
+<div class="scroll"><table><thead><tr><th>手指与掌面</th><th>通过</th><th>未触顶通过</th><th>偏差</th><th>峰值反力</th><th>重复触球</th><th>起点接触</th></tr></thead><tbody id="releaseAll"></tbody></table></div></details>
+<details><summary>条件、限幅与复核</summary>
+<p class="sub">左手、右手和双手各搜索 52 轮，RTX 5070 使用 MuJoCo Warp 并行积分。腕部沿三个方向施力，保留全部指掌质量。只预对齐时，按带噪声的位置读数移动腕部起始位置。完整方案同时调整起始间距、速度、角度、发力时间及各触点补偿。预对齐发生在记录开始前，没把寻找球和准备时间计入传球用时。</p>
+<p class="sub">在不改动球的位姿或速度的情况下，要求从无接触开始，只有一次连续触球，向前离手，未碰地、未由非指定部位触球、接触体未互相重叠，球心通过目标平面时离中心严格小于 15 厘米。双手传球还要求两手至少一个积分步同时接触。偏差为飞至目标平面各球的中位数，包含偏出目标的球。没有到达目标的球记作失败。完整机械臂、上身、真实人体及其避碰范围未建模。</p>
+<p class="sub">各腕部单轴上限 350 牛。法向弹性支撑对单个指腹限幅 95 牛、掌面 185 牛，横向控制每轴限幅 12 牛。限幅单独统计。传球目标和限幅是本次局部工程假设，未验证实机电机能力，结果不计入 RBA 传接球得分。</p>
+<p id="releaseChecked" class="sub"></p></details>
+</section>
 <section id="continuous" hidden>
 <div class="row"><h2>掌面连续控球</h2><a download href="pad-continuous.json">下载批量与逐拍记录</a></div>
 <p class="sub">整段使用同一颗自由球，手腕竖直往复，掌面横向修正。来球从下方上升，每次下拍后都要真实触地反弹。此处只测腕掌控制，不计全身赛程得分。</p>
@@ -221,4 +278,4 @@
 <div class="row"><select id="task" aria-label="任务"><option value="dribble">单手拍球</option><option value="one">单手传球</option><option value="pair">双手传球</option></select><select id="noise" aria-label="扰动"><option value="verify">入围复测 · 500 次</option><option value="stress">较大扰动 · 200 次</option><option value="results">常规扰动 · 120 次</option></select></div>
 <p id="summary"></p><div class="scroll" id="ranking"><table><thead><tr><th>接触部位</th><th>成功</th><th>平均偏差</th><th>平均用时</th><th>重复触球</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p id="method" class="sub"></p><p class="sub">手腕按给定轨迹运动，指腹与掌面为弹性接触点，按组合重新对中。未建模全部手指的自碰撞和电机极限。常规位置扰动最大 4 毫米，较大扰动最大 9 毫米。单次测试不能换算为 300 秒拍球次数或传接球得分。</p><a href="contact_results.json" download>下载全部组合记录</a></section></main>
-<script src="dex.js?v=17.4"></script></html>
+<script src="dex.js?v=18.0"></script></html>
