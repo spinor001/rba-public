@@ -411,7 +411,9 @@
      }
      c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h)
      const list=clip.sequence,until=list[0].t+300
-     const t=film.currentTime||0
+     // Frames contain the state at the end of each 20 or 40 ms sampling bin.
+     const fps=mode==='five'?25:50
+     const t=Math.min(clip.duration,(Math.floor((film.currentTime||0)*fps+1e-6)+1)/fps)
      const index=list.findLastIndex(r=>r.t<=t),n=Math.max(0,index+1)
      const x=sec=>30+(w-47)*sec/clip.duration
      const scale=Math.max(40,Math.ceil(clip.lateral_max_mm/10)*10)
@@ -476,7 +478,9 @@
   async function seek(t){
      const rev=token
      if(await ready()&&token===rev){
-       film.pause();film.currentTime=Math.min(film.duration-.045,Math.max(0,t))
+       const fps=mode==='five'?25:50
+       film.pause()
+       film.currentTime=Math.min(film.duration-.002,Math.max(0,(Math.ceil(t*fps)-.75)/fps))
      }
   }
   for(const b of box.querySelectorAll('[data-cycle-side]'))b.onclick=()=>{side=b.dataset.cycleSide;choose(true)}
