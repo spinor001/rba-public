@@ -23,7 +23,7 @@ const seconds = t => (Number.isFinite(t) ? +t.toFixed(3)+' 秒' : '—')
 const angle = t => (Number.isFinite(t) ? +t.toFixed(2)+'°' : '—')
 const origin = 'https://rba.spinor4d.com/'
 const datasets = {full:{data:[],src:''},legacy:{data:[],src:''}}
-let mode = 'full', current = new URLSearchParams(location.search).get('show')==='combo'?5:location.hash==='#ground'?4:new URLSearchParams(location.search).has('drill')?2:0, speed = 2, chosen = false, downloadURLs = []
+let mode = 'full', current = new URLSearchParams(location.search).has('shots')?3:new URLSearchParams(location.search).get('show')==='combo'?5:location.hash==='#ground'?4:new URLSearchParams(location.search).has('drill')?2:0, speed = 2, chosen = false, downloadURLs = []
 
 let showMode='combo'
 const isCombo=()=>mode==='full'&&current===5&&showMode==='combo'
@@ -167,9 +167,10 @@ function updateClock(){
  const prelude=datasets[mode].data[0]?.[keys[current]]?.prelude_s||0;$('#clock').textContent=video.currentTime<prelude?'预备':Math.min(video.currentTime-prelude,datasets[mode].data[0]?.[keys[current]]?.t||Infinity).toFixed(1)+'s'
  $('.badge').textContent=current===2&&selectedHand!=='both'?(handSet?.fast?.[selectedHand]?.label || (selectedHand==='left'?'左手单拍':'右手单拍')):mode==='full'?'全身仿真  /  '+titles[current]:
    ['固定脚位  /  P'+Math.min(4,1+Math.floor(video.currentTime*4/(video.duration||1))),'定点投篮  /  标准动作','固定脚位  /  左右交替'][current]
- if(current===2&&selectedHand==='fastLeft'&&mode==='full'&&handSet?.fast?.fastLeft?.events){
-    const h=handSet.fast.fastLeft,clock=video.currentTime-h.prelude_s
-    $('.badge').textContent=clock<0?'左手提速 · 准备':'有效拍球　'+countAt(h.events,clock)+' / '+h.n
+ const active=selectedHand==='fastLeft'?handSet?.fast?.fastLeft:handSet?.single?.[selectedHand]
+ if(current===2&&mode==='full'&&active?.events){
+    const h=active,clock=video.currentTime-h.prelude_s
+    $('.badge').textContent=clock<0?h.label+' · 准备':'有效拍球　'+countAt(h.events,clock)+' / '+h.n
  }
 }
 function play(){ video.play().catch(()=>{}) }
@@ -226,6 +227,10 @@ function updateHands(){
  }
  if((!full||!handSet?.fast)&&selectedHand.startsWith('fast'))selectedHand='both'
  for(const btn of document.querySelectorAll('[data-side]')){
+    if(['left','right'].includes(btn.dataset.side)){
+        const h=handSet?.single?.[btn.dataset.side]
+        btn.textContent=full&&h?.held?h.label:(btn.dataset.side==='left'?'左手单拍':'右手单拍')
+    }
     btn.hidden=btn.dataset.side.startsWith('fast')&&(!full||!handSet?.fast)
     btn.setAttribute('aria-pressed',String(btn.dataset.side===selectedHand))
  }
@@ -337,15 +342,26 @@ function show(i){
  const fast=single&&selectedHand.startsWith('fast')
  const folder=fast?'fast':full?'single':'fixed_single'
  const mediaBase=location.hostname.endsWith('.chatgpt.site')?origin:src
- const mediaPath=combo?mediaBase+'combo':single?mediaBase+(fast?handSet.fast[selectedHand].file:folder+'-'+selectedHand):mediaBase+(full?'full-':'fixed-')+keys[i], stamp='?v='+encodeURIComponent(d.date)
+ const singleData=single?handSet[folder][selectedHand]:null
+ const mediaPath=combo?mediaBase+'combo':single?mediaBase+(singleData.file||folder+'-'+selectedHand):mediaBase+(full?'full-':'fixed-')+keys[i], stamp='?v='+encodeURIComponent(d.date)
  if(single){
-    const m=handSet[folder][selectedHand],tag=fast?m.label:selectedHand==='left'?'左手':'右手'
+    const m=singleData,tag=(fast||m.held)?m.label:selectedHand==='left'?'左手':'右手'
     if(m.verified_at){$('#version').textContent='专项复测';$('#date').textContent=m.verified_at.slice(0,16).replace('T',' ')+' 更新'}
     $('.metrics').innerHTML='<div><div class="row"><h2>'+tag+(fast?' · 单机测试':' · 单手拍球')+'</h2><span class="meta">300 秒</span></div><div class="big">'+m.n+'<span> 次</span></div><div class="delta">每秒 '+(m.n/300).toFixed(2)+' 次有效拍球</div></div><div class="stats"><div>触球 '+m.total+' 次</div><div>反弹高度下界 '+(m.rebound.minimum_lower_bound_m*100).toFixed(1)+' cm</div><div>躯干最大倾角 '+m.tilt+'°</div></div><p class="note">'+escapeHTML(m.details)+'</p>'
     $('#historytitle').textContent=tag+'专项记录'
     $('#history thead').innerHTML='<tr><th>用手</th><th>有效次数</th><th>比赛时间</th><th>数据</th></tr>'
     $('#history tbody').innerHTML='<tr><td>'+tag+'</td><td>'+m.n+'</td><td>300 秒</td><td><a download="hand.json" href="'+fileURL(m)+'">下载</a></td></tr>'
-    $('#export').href=fileURL(m)
+    $('#export').href=m.held?'held-'+selectedHand+'.json':fileURL(m)
+    if(m.held){
+        const stats=m.info
+        const note=document.createElement('div')
+        note.className='meta'
+        note.style.marginTop='10px'
+        note.textContent='开场双脚在直径 50 厘米的圈内。双手在松开前已经持球，此段不含自主捡球。最大膝屈曲 '+stats.peak_knee.toFixed(1)+'°，脚漂 '+(stats.slip*1000).toFixed(2)+' 毫米。'
+        $('.metrics').append(note)
+        $('#history tbody a').href=$('#export').href
+        $('#groundMethod').textContent='上方从双手持球开始，无辅助杆。下方从双脚预先就位、球在地面开始。'
+    }
     $('#hint').textContent='各模式单独计数。当前成绩总览保留交替运球纪录。'
  }
  video.poster=mediaPath+'.jpg'+stamp
@@ -709,6 +725,8 @@ shots50.ontimeupdate=position50
 async function loadFifty(){
  const h=$('#height50').value,id=++selected50
  const path=(location.hostname.endsWith('.chatgpt.site')?origin:'')+'three-'+h
+ $('#splitNote').textContent=h==='check'?'在筛选参数后更换球位扰动，未针对复测结果调整控制器。第 43 球未命中，可直接点击下方编号查看。':h==='270'?'同环境同扰动复跑，旧策略命中 48 球，新策略命中 50 球。更换扰动独立复测为 49 / 50。仿真前瞻未计计算延迟，训练关节峰速约 66.4 rad/s。':'2.60 米篮筐保留原独立 50 球测试。'
+ shots50.pause()
  const r=await fetch(path+'.json',{cache:'no-store'})
  const data=await r.json()
  if(id!==selected50)return
@@ -727,6 +745,7 @@ async function loadFifty(){
  if(old.startsWith('blob:'))URL.revokeObjectURL(old)
  rate50();position50()
 }
+if(new URLSearchParams(location.search).get('shots')==='check')$('#height50').value='check'
 $('#height50').onchange=loadFifty
 
 ;(()=>{
