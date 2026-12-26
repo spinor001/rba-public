@@ -3,7 +3,7 @@
   const get=id=>document.getElementById(id)
   const panel=get('fullReturn')
   if(!panel)return
-  const query='return-study.json?v=19.0'
+  const query='return-study.json?v=19.1'
   const response=await fetch(query,{cache:'no-cache'})
   if(!response.ok)throw Error('Missing return study')
   const data=await response.json()
@@ -34,7 +34,7 @@
     for(const d of [15,10,5])parts.push('<circle cx="171" cy="118" r="'+(d*6)+'" stroke="'+(d===15?'#12887e':'#ccdae2')+'" fill="'+(d===15?'#b4e4d82d':'none')+'"/>')
     parts.push('<g font-size="12" fill="#566e82" text-anchor="middle"><text x="171" y="18">高 15</text><text x="171" y="225">低 15</text><text x="54" y="122">左 15</text><text x="288" y="122">右 15</text></g>')
     let other=0,none=0,worst=0
-    for(const a of row.rows){
+    for(const a of [...row.rows].sort((a,b)=>Number(b.ok)-Number(a.ok))){
       if(!a.point){none++;continue}
       worst=Math.max(worst,a.error)
       let x=171-600*a.point[1],y=118-600*(a.point[2]-data.aim[2])
@@ -43,7 +43,7 @@
     }
     parts.push('<text x="171" y="249" text-anchor="middle" font-size="12" fill="#576d7f">绿色为全程通过，橙色为未通过</text>')
     map.innerHTML=parts.join('')
-    let note='最大落点偏差 '+(worst*100).toFixed(1)+' 厘米。'
+    let note=(key.startsWith('range')?'来球与回传角度相反，−90° 至 90° 每度一组。':'')+'最大落点偏差 '+(worst*100).toFixed(1)+' 厘米。'
     if(other||none)note+='图外 '+other+' 球，未到目标面 '+none+' 球。'
     if(row.ok!==row.total){
       const reasons=Object.entries(row.failures).map(([k,n])=>(limits[k]||k)+' '+n+' 次')
