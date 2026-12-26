@@ -81,6 +81,15 @@ nav.expanded button{font-size:15px;gap:6px;white-space:nowrap}
 <div id="notice" role="status" hidden></div>
 <div class="grid" hidden><article class="stage"><div class="screen"><video muted loop playsinline preload="metadata"></video><img hidden alt="训练场俯视图"><span class="badge"></span><span class="msg" hidden>视频暂时无法加载，请稍后重试</span></div><div class="ctrl"><button id="play" aria-label="播放或暂停">▶</button><span id="clock">0:00</span><input type="range" value="0" min="0" step=".01" max="1" aria-label="回放进度"><select id="rate" aria-label="播放倍速"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select><button id="view">场地俯视</button><button id="fs" aria-label="全屏">全屏</button></div></article>
 <article class="metrics" aria-live="polite"></article></div>
+<section id="athlete" hidden class="panel">
+ <div class="row" style="flex-wrap:wrap"><h2>步态提速实验</h2><strong id="gaitround"></strong></div>
+ <p style="margin-top:12px"><b>V6 罚球实跑回放</b>　含起停均速 0.582 m/s，峰值 1.414 m/s。原 54.002 秒的接近阶段缩短至 9.382 秒。全场采用经复核的起始方案，以下为独立搜索记录。</p>
+ <p id="gaitstats" style="margin:12px 0"></p>
+ <div class="track"><i style="background:#098278" id="speedmeter"></i></div>
+ <div id="gaitdetail" class="meta" style="margin-top:12px"></div>
+ <details style="margin-top:10px"><summary>速度目标与测量方法</summary>
+ <p>参考<a href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0229212" style="padding:0;border:0">篮球比赛负荷系统综述</a>中的进攻均速约 2 米/秒，以及<a href="https://bleacherreport.com/articles/2773904-is-steph-curry-really-back" style="padding:0;border:0">库里对阵波特兰系列赛的追踪报道</a>中约 2.33 米/秒的进攻均速。两项指标作为优化参考，比赛均速和单段起停均速不能直接等同。</p>
+ <p>5.45 米通道，每轮 32 组。RTX 5070 采样与更新参数，MuJoCo 评估足底接触、位移与偏差。显示每轮候选优胜者中，跑完、误差小于 8 厘米且末段速度低于 0.1 米/秒的最快结果。计入准备及停稳时间。筛选阶段仍需回到整场复核。未使用 NBA 球员的原始骨骼轨迹。</p></details></section>
 <section class="panel" id="training" hidden>
 <div class="row"><h2>分段训练　<span id="round"></span></h2><a id="trainfile" download="RBA-training.json">下载训练记录</a></div>
 <div class="track"><i id="trainbar"></i></div>

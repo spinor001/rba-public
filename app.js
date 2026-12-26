@@ -252,7 +252,7 @@ refresh().then(()=>{if(remote)refresh(remote)})
 setInterval(()=>refresh(remote),60000)
 
 
-let trainingLength=0, gpuCount=0, trainingLink
+let gaitCount=0,trainingLength=0, gpuCount=0, trainingLink
 function trainingStatus(o){
  return o?.ok===true?'<b class="ok">通过</b>':o?.ok===false?'<b class="alert">未通过</b>':'待测'
 }
@@ -261,7 +261,21 @@ async function loadTraining(src=''){
   const response=await fetch(src+'training.json',{cache:'no-store',signal:AbortSignal.timeout(15000)})
   if(!response.ok)return
   const data=await response.json()
-  if(!Array.isArray(data)||(data.length<trainingLength||data.length===trainingLength&&data.filter(o=>o.gpu).length<=gpuCount)||!data.every(o=>Number.isInteger(o.round)))return
+  if(!Array.isArray(data))return
+  const gs=data.map(o=>o.nba).filter(g=>g&&Array.isArray(g.obs)&&g.obs.every(Number.isFinite))
+  if(gs.length>gaitCount){
+    gaitCount=gs.length
+    $('#athlete').hidden=false
+    $('#gaitround').textContent='RTX 5070 · '+gs.length+' / 50 轮'
+    const valid=gs.filter(({obs:o})=>o[7]&&Math.hypot(o[0]-5.45,o[5])<.08&&o[6]<.1).sort((a,b)=>b.obs[0]/b.obs[4]-a.obs[0]/a.obs[4])
+    if(valid.length){
+      const o=valid[0].obs, speed=o[0]/o[4]
+      $('#gaitstats').textContent='筛选均速 '+speed.toFixed(3)+' m/s　 /　目标 2.00 m/s　 ·　同次峰值 '+o[1].toFixed(2)+' m/s'
+      $('#speedmeter').style.width=Math.min(100,50*speed)+'%'
+      $('#gaitdetail').textContent='第 '+valid[0].epoch+' 轮 · 净前进 '+o[0].toFixed(2)+' 米 · 用时 '+o[4].toFixed(2)+' 秒 · 终点偏差 '+(100*Math.hypot(o[0]-5.45,o[5])).toFixed(1)+' 厘米。倍速播放不会改变这些数值。'
+    }else $('#gaitstats').textContent='尚无通过站稳检查的候选'
+  }
+  if((data.length<trainingLength||data.length===trainingLength&&data.filter(o=>o.gpu).length<=gpuCount&&gs.length===0)||!data.every(o=>Number.isInteger(o.round)))return
   const last=data[data.length-1]
   trainingLength=data.length
   const epochs=data.filter(o=>Number.isFinite(o.gpu?.loss)).map(o=>o.gpu)
