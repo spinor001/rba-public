@@ -236,7 +236,7 @@ function updateHands(){
  }
 }
 const pickPref=new URLSearchParams(location.search).get('pick')
-const narrowKeys=['endurance','circle','support','vision'],wideKeys=['long','link','lift']
+const narrowKeys=['endurance','circle','support','vision','vision50'],wideKeys=['long','link','lift']
 let pickMode=[...narrowKeys,...wideKeys].includes(pickPref)?pickPref:'endurance'
 $('#widthPick').onchange=()=>{
  const k=Math.max(wideKeys.indexOf(pickMode),narrowKeys.indexOf(pickMode))
@@ -246,13 +246,14 @@ $('#widthPick').onchange=()=>{
 const pickLogs={}
 $('#groundRate').onchange=()=>{$('#groundClip').playbackRate=Number($('#groundRate').value)}
 function choosePickup(){
- const ground=$('#groundClip'),vision=pickMode==='vision',combo=!['lift','support','vision'].includes(pickMode)
+ const ground=$('#groundClip'),vision=pickMode.startsWith('vision'),combo=!['lift','support','vision'].includes(pickMode)
  $('#visionFacts').hidden=$('#cameraStudy').hidden=!vision
+ $('#visionFlow').hidden=!(vision&&combo)
  if(vision)loadCameraStudy()
  const circle=narrowKeys.includes(pickMode),single=pickMode==='support'
  $('#widthPick').value=circle?'small':'wide'
  for(const b of document.querySelectorAll('[data-pick]'))b.hidden=narrowKeys.includes(b.dataset.pick)!==circle
- const clip={vision:'vision',circle:'ground-circle',support:'circle-pickup',endurance:'circle-long',long:'ground-endurance',link:'ground-dribble',lift:'ground-free'}[pickMode]
+ const clip={vision:'vision',vision50:'vision-50',circle:'ground-circle',support:'circle-pickup',endurance:'circle-long',long:'ground-endurance',link:'ground-dribble',lift:'ground-free'}[pickMode]
  const root=location.hostname.endsWith('.chatgpt.site')?origin:''
  if(ground.dataset.key!==clip){
     ground.dataset.key=clip
@@ -263,7 +264,21 @@ function choosePickup(){
     $('#groundReport').href=clip+'.json'
     $('#groundReport').textContent=combo?'下载逐拍记录':'下载复测记录'
  }
- if(combo&&!pickLogs[clip])fetch(clip+'.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{pickLogs[clip]=d.sequence.map(x=>x.t)}).catch(()=>{})
+ if(combo){
+    const present=d=>{
+       if(ground.dataset.key!==clip||!vision)return
+       $('#visionFlowTitle').textContent=d.done+' 拍 · '+d.cycles300+' 个循环'
+       $('#visionFlowStats').textContent='第 '+d.release.toFixed(2)+' 秒松手，首拍在 '+d.sequence[0].t.toFixed(2)+' 秒。最大脚底漂移 '+(d.drift_m*1000).toFixed(2)+' 毫米，最小反弹高度 '+(d.min_height*100).toFixed(1)+' 厘米。'
+    }
+    if(pickLogs[clip])present(pickLogs[clip].data)
+    else{
+       if(vision){$('#visionFlowTitle').textContent='读取逐拍记录中';$('#visionFlowStats').textContent=''}
+       fetch(clip+'.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{
+          pickLogs[clip]={times:d.sequence.map(x=>x.t),data:d}
+          present(d)
+       }).catch(()=>{if(vision&&ground.dataset.key===clip)$('#visionFlowTitle').textContent='逐拍记录暂时无法加载'})
+    }
+ }
  $('#tightLong').hidden=pickMode!=='endurance';$('#tightPickup').hidden=pickMode!=='support'
  $('#circleFacts').hidden=pickMode!=='circle'
  $('#linkedFacts').hidden=pickMode!=='link';$('#freeEndurance').hidden=pickMode!=='long';$('#liftFacts').hidden=pickMode!=='lift'
@@ -272,8 +287,8 @@ function choosePickup(){
     const t=ground.currentTime
     let info=t<.3?'准备取球':t<(single?4.9115:circle?4.627:4.486)?'屈髋俯身':t<(single?5.1045:circle?4.844:4.7005)?'双手合拢':t<(single?7.786:circle?7.47:7.21)?'起身抬球':'保持平衡'
     if(vision)info=t<.4?'相机定位':t<4.905?'屈髋俯身':t<5.098?'双手合拢':t<7.786?'起身抬球':'保持平衡'
-    if(combo&&t>=(circle?9.7055:9.445)){
-        const linkLog=pickLogs[clip]
+    if(combo&&t>=(pickLogs[clip]?.data.release??(vision?10.027:circle?9.7055:9.445))){
+        const linkLog=pickLogs[clip]?.times
         const n=linkLog?countAt(linkLog,t):0
         info=!linkLog?'左右交替':!n?'松手落球':(n%2?'左手':'右手')+' · '+n+' / '+linkLog.length
     }
@@ -841,5 +856,30 @@ async function loadCameraStudy(){
         $('#rgbTable').append(tr)
     }
     img.dataset.loaded='1'
+    loadSizeStudy()
  }catch(e){$('#sensorOffset').textContent='配对记录暂时无法加载。'}
+}
+
+async function loadSizeStudy(){
+ const blurb=$('#stressDescription')
+ try{
+   const res=await fetch('vision-size.json',{cache:'no-store'})
+   if(!res.ok)throw Error('weight')
+   const {matrix}=await res.json()
+   const total=matrix.reduce((a,b)=>a+b.n,0)
+   const passed=matrix.reduce((a,b)=>a+b.passed,0)
+   const forces=matrix.map(x=>x.grip_max_N)
+   blurb.textContent='在较大标定偏差下，9 种球共通过 '+passed+' / '+total+' 次取球。各组合双手接触法向力之和的峰值为 '+Math.min(...forces).toFixed(1)+' 至 '+Math.max(...forces).toFixed(1)+' 牛。'
+   const body=$('#weightTable')
+   body.replaceChildren()
+   for(const cm of [69,70,71]){
+      const row=body.insertRow()
+      for(const value of [cm+' 厘米',...[470,485,500].map(g=>{
+          const t=matrix.find(x=>x.cm===cm&&x.grams===g)
+          return t.passed+' / '+t.n
+      })]){
+          const cell=row.insertCell();cell.style.padding='8px 5px';cell.textContent=value
+      }
+   }
+ }catch(e){blurb.textContent='球规格测试记录暂时无法加载。'}
 }
