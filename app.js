@@ -33,6 +33,15 @@ function deltaText(delta,unit,lowerBetter=false){
 function fullStats(i){
  const [d,last] = datasets.full.data
  const key = keys[i], a = d[key], previous=last?.[key]
+ if(a.invalid){
+    $('.metrics').innerHTML=`<div class="row"><h2>本局成绩</h2><span class="meta">${ver(d.version)}</span></div>
+      <div class="big small alert">已撤销</div>
+      <p class="note"><strong class="alert">${escapeHTML(a.reason)}</strong>${escapeHTML(a.details)}</p>`
+    $('#rules').textContent=rules[i]
+    $('#limits').textContent=d.limitations||''
+    $('#limits').hidden=!d.limitations
+    return
+ }
  const dribble=key==='dribble', layup=key==='layup', showtime=key==='show'
  let title='本局得分', value=a.score, unit='分'
  let progress=a.t, maximum=limits[i], label='赛程计时', progressUnit='秒'
@@ -116,6 +125,7 @@ function historyTable(i){
  $('#history tbody').innerHTML=data.map((d,k)=>{
    const a=d[keys[i]], v=ver(full?d.version:data.length-k)
    if(full&&!a)return ''
+   if(full&&a.invalid)return '<tr><td>'+v+'</td><td>'+time(d)+'</td><td class="alert" colspan="4">已撤销，不计成绩</td><td><details><summary>'+escapeHTML(a.reason)+'</summary><p>'+escapeHTML(a.details)+'</p></details></td><td><a class="download" href="'+fileURL(d)+'" download="RBA-'+v+'.json" aria-label="下载 '+v+'">JSON</a></td></tr>'
    const aggregate=i===2?a.n+' 次':i===4?(a.score>0?seconds(a.score):'未完赛'):i===5?a.n+' / '+a.total:a.score+' 分'
    const secondary=i===2?a.total+' 次':i===5?(a.t>=120&&a.t<=180?'符合要求':'超出范围'):a.n+' / '+a.total
    const values=full?[aggregate,secondary,seconds(a.t),angle(a.tilt),
@@ -165,17 +175,24 @@ function show(i){
  $('#fullinfo').hidden=!full
  if(full)fullStats(i);else legacyStats(i)
  historyTable(i)
- if(full&&i===4&&d.layup.invalid){
-    video.pause();video.removeAttribute('src');video.removeAttribute('poster');video.load()
-    $('.badge').textContent='旧成绩已撤销';$('.msg').textContent='旧回放抱球走步，已下架。';$('.msg').hidden=false
-    $('#view').hidden=true;return
+ const a=d[keys[i]], invalid=Boolean(full&&a.invalid)
+ $('#withdrawn').hidden=!invalid
+ $('.ctrl').hidden=invalid
+ if(invalid){
+    video.pause()
+    video.hidden=img.hidden=$('.badge').hidden=$('.msg').hidden=true
+    video.removeAttribute('src')
+    video.removeAttribute('poster')
+    video.load()
+    $('#withdrawn span').textContent=(i===4?'抱球走步，原回放已下架。':'原回放已下架。')
+    $('#hint').textContent='已撤销的回合不参与成绩比较。点开结束原因查看详情。'
+    return
  }
- $('.msg').textContent='视频暂时无法加载，请稍后重试'
- const path=src+(full?'full-':'')+keys[i], stamp='?v='+encodeURIComponent(d.date)
- video.poster=path+'.jpg'+stamp
+ const mediaPath=src+(full?'full-':'')+keys[i], stamp='?v='+encodeURIComponent(d.date)
+ video.poster=mediaPath+'.jpg'+stamp
  $('#view').hidden=i>=3
  if(i<3)img.src=keys[i]+'-court.jpg'
- video.src=path+'.mp4'+stamp
+ video.src=mediaPath+'.mp4'+stamp
  video.setAttribute('aria-label',titles[i]+'仿真回放')
  updateClock()
  viewCourt(false)
@@ -236,7 +253,10 @@ async function load(type,src=''){
   const rows=await response.json()
   if(!Array.isArray(rows)||!rows.length||!rows.every(d=>valid(d,type)))return
   const prior=datasets[type].data[0]
-  if(prior&&Date.parse(rows[0].date)<=Date.parse(prior.date))return
+  if(prior&&Date.parse(rows[0].date)<=Date.parse(prior.date)){
+    const revoked=type==='full'&&rows[0].date===prior.date&&keys.some(k=>rows[0][k]?.invalid&&!prior[k]?.invalid)
+    if(!revoked)return
+  }
   datasets[type]={data:rows,src}
   $('#'+type).disabled=false
   if(!chosen&&type==='full'){mode='full'}
@@ -309,3 +329,61 @@ async function loadTraining(src=''){
 loadTraining()
 if(remote)loadTraining(remote)
 setInterval(()=>loadTraining(remote),30000)
+
+// Intentionally local to this deployment. The field set is the current simulation
+// baseline, never inferred backwards from an old replay or from competition rules.
+let configURL,configText
+async function readPhysics(){
+ try{
+   const response=await fetch('physics.json',{cache:'no-store',signal:AbortSignal.timeout(15000)})
+   if(!response.ok)throw new Error('not available')
+   const p=await response.json()
+   const text=JSON.stringify(p,null,2)
+   if(configText===text)return
+   const blocks=[]
+   const card=(label,value,unit)=>'<div><dt>'+label+'</dt><dd>'+value+' <span>'+unit+'</span></dd></div>'
+   const group=(name,rows)=>{
+     if(rows.length)blocks.push('<h3>'+name+'</h3><dl>'+rows.join('')+'</dl>')
+   }
+   function fields(name,spec){
+     const rows=spec.filter(([k])=>Number.isFinite(p[k])).map(([k,label,unit])=>card(label,p[k],unit))
+     group(name,rows)
+   }
+   fields('篮球与重力',[
+      ['ball_diameter_m','球直径','m'],['ball_mass_kg','球质量','kg'],['gravity_z_m_s2','竖直重力加速度','m/s²']
+   ])
+   fields('篮圈',[
+      ['rim_height_m','上沿高度','m'],['rim_inner_diameter_m','内径','m']
+   ])
+   const sets=[
+      ['ball','篮球'],['floor','地面'],['sole','脚底'],['palm','常规掌面'],['grip','抓握掌面'],
+      ['ball_floor','球与地面'],['dribble','原地运球左掌']
+   ]
+   const vectors=(suffix,spec)=>{
+     const cards=[]
+     for(const [key,label] of sets){
+       const values=p[key+'_'+suffix]
+       if(!Array.isArray(values)||values.length!==spec.length||!values.every(Number.isFinite))continue
+       const units=spec.map(([desc,unit],i)=>card(desc,values[i],unit)).join('')
+       cards.push('<h4>'+label+'</h4><dl>'+units+'</dl>')
+     }
+     return cards.join('')
+   }
+   const friction=vectors('friction',[['滑动系数','无量纲'],['扭转系数','m'],['滚动系数','m']])
+   const solref=vectors('solref',[['时间常数','s'],['阻尼比','无量纲']])
+   if(!blocks.length)throw new Error('unknown configuration')
+   if(friction)blocks.push('<h3>摩擦参数</h3><small>球与地面默认按三维接触计算，只使用滑动摩擦。修改扭转或滚动参数后，对应实验使用六维接触。部分抓握动作会覆盖常规掌面的设置。</small>'+friction)
+   if(solref)blocks.push('<h3>接触响应 · solref</h3><small>时间常数和阻尼比控制 MuJoCo 求解器的接触响应。两者不能直接换算成篮球气压或地面材料硬度。</small>'+solref)
+   $('#physicalValues').innerHTML=blocks.join('')
+   $('#snapshot').textContent='数据来自本轮发布的物理配置。球体、场地和机器人分别使用下列参数。'
+   if(configURL)URL.revokeObjectURL(configURL)
+   configURL=URL.createObjectURL(new Blob([text],{type:'application/json'}))
+   configText=text
+   $('#config').href=configURL
+   $('#config').hidden=false
+ }catch{
+   if(!configURL)$('#snapshot').textContent='参数文件暂时无法读取，页面将自动重试。'
+ }
+}
+readPhysics()
+setInterval(readPhysics,60000)

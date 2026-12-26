@@ -1,0 +1,15 @@
+{
+  "ball_diameter_m": 0.22,
+  "ball_mass_kg": 0.485,
+  "gravity_z_m_s2": -9.81,
+  "rim_height_m": 2.60,
+  "rim_inner_diameter_m": 0.45,
+  "ball_friction": [0.68, 0.005, 0.0001],
+  "floor_friction": [0.68, 0.005, 0.0001],
+  "ball_floor_solref": [0.020, 0.065],
+  "sole_friction": [1.1, 0.01, 0.0001],
+  "sole_solref": [0.004, 1.0],
+  "palm_friction": [1.2, 0.005, 0.0001],
+  "palm_solref": [0.008, 0.65],
+  "dribble_solref": [0.015, 0.16]
+}
