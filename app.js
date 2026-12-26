@@ -236,12 +236,13 @@ function updateHands(){
  }
 }
 const pickPref=new URLSearchParams(location.search).get('pick')
-let pickMode=['lift','link'].includes(pickPref)?pickPref:'long'
+let pickMode=['lift','link','long'].includes(pickPref)?pickPref:'circle'
 const pickLogs={}
 $('#groundRate').onchange=()=>{$('#groundClip').playbackRate=Number($('#groundRate').value)}
 function choosePickup(){
  const ground=$('#groundClip'),combo=pickMode!=='lift'
- const clip=pickMode==='long'?'ground-endurance':combo?'ground-dribble':'ground-free'
+ const circle=pickMode==='circle'
+ const clip=circle?'ground-circle':pickMode==='long'?'ground-endurance':combo?'ground-dribble':'ground-free'
  const root=location.hostname.endsWith('.chatgpt.site')?origin:''
  if(ground.dataset.key!==clip){
     ground.dataset.key=clip
@@ -253,12 +254,13 @@ function choosePickup(){
     $('#groundReport').textContent=combo?'下载逐拍记录':'下载复测记录'
  }
  if(combo&&!pickLogs[clip])fetch(clip+'.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{pickLogs[clip]=d.sequence.map(x=>x.t)}).catch(()=>{})
+ $('#circleFacts').hidden=!circle
  $('#linkedFacts').hidden=pickMode!=='link';$('#freeEndurance').hidden=pickMode!=='long';$('#liftFacts').hidden=combo
  for(const b of document.querySelectorAll('[data-pick]'))b.setAttribute('aria-pressed',String(pickMode===b.dataset.pick))
  ground.ontimeupdate=()=>{
     const t=ground.currentTime
-    let info=t<.3?'准备取球':t<4.486?'屈髋俯身':t<4.7005?'双手合拢':t<7.21?'起身抬球':'保持平衡'
-    if(combo&&t>=9.445){
+    let info=t<.3?'准备取球':t<(circle?4.627:4.486)?'屈髋俯身':t<(circle?4.844:4.7005)?'双手合拢':t<(circle?7.47:7.21)?'起身抬球':'保持平衡'
+    if(combo&&t>=(circle?9.7055:9.445)){
         const linkLog=pickLogs[clip]
         const n=linkLog?countAt(linkLog,t):0
         info=!linkLog?'左右交替':!n?'松手落球':(n%2?'左手':'右手')+' · '+n+' / '+linkLog.length

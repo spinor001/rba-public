@@ -164,14 +164,19 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <article class="metrics" aria-live="polite"></article></div>
 <section class="panel" id="ground" hidden>
 <div class="row" style="flex-wrap:wrap"><h2>无杆取球 · 全身平衡</h2><a download href="ground-free.json" id="groundReport">下载复测记录</a></div>
-<div class="row" style="justify-content:flex-start;flex-wrap:wrap;margin-top:12px" id="pickupChoice"><button data-pick="long" aria-pressed="true">取球接运球 · 5 分钟</button><button data-pick="link" aria-pressed="false">50 拍</button><button data-pick="lift" aria-pressed="false">单独取球</button></div>
+<div class="row" style="justify-content:flex-start;flex-wrap:wrap;margin-top:12px" id="pickupChoice"><button data-pick="circle" aria-pressed="true">圈内取球 · 50 拍</button><button data-pick="long" aria-pressed="false">宽站距 · 5 分钟</button><button data-pick="link" aria-pressed="false">宽站距 · 50 拍</button><button data-pick="lift" aria-pressed="false">单独取球</button></div>
 <div class="grid" style="margin-top:12px"><div>
-<video id="groundClip" controls muted loop playsinline preload="none" poster="ground-endurance.jpg" style="height:auto;aspect-ratio:16/9;border-radius:10px"></video>
+<video id="groundClip" controls muted loop playsinline preload="none" poster="ground-circle.jpg" style="height:auto;aspect-ratio:16/9;border-radius:10px"></video>
 <div class="row" style="margin-top:10px;flex-wrap:wrap"><select id="groundRate" aria-label="取球倍速" style="padding:5px;border-radius:6px"><option value="0.5">0.5×</option><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
 <span class="meta" id="pickState" aria-live="off">准备取球</span><a download id="downloadGround">下载视频</a></div>
 </div>
 <div>
-<div id="freeEndurance">
+<div id="circleFacts"><strong style="font-size:26px;color:#006e69">23 厘米站距 · 50 次下拍</strong>
+<p>从地面静止球开始，双手夹起后交替下拍，左右各 25 次。起始双脚在直径 50 厘米的圆内，离圈边最近 2.35 厘米。首拍不计循环。</p>
+<p class="meta" style="margin-top:10px">复核 71,798 个仿真步，双脚持续承重，最大漂移约 1.12 毫米。前倾约 103°，模拟手球瞬时接触力峰值约 367 N。未验证实机和视觉定位。</p>
+<p class="meta" style="margin-top:10px">相同取球控制器在 100 个新球位上有 97 个通过全部检查，另 3 个各出现 0.5 毫秒单脚卸载。此处统计取球，不包含后续拍球。完整赛程单独核验。</p>
+</div>
+<div id="freeEndurance" hidden>
 <strong style="font-size:26px;color:#006e69">5 分钟 · 566 个完整循环</strong>
 <p>从第一拍开始计时，300 秒内左右手合计下拍 567 次，首拍不计循环。完整视频包含捡球和收尾，共 310.5 秒、568 次下拍。</p>
 <p class="meta" style="margin-top:10px">从球在地面静止开始，按 2,000 Hz 连续复核 621,000 步。无换球、无中断、双脚持续承重，最大脚漂 0.79 毫米以内。模拟手球接触力峰值约 433 N，未验证实机承载能力。</p>
@@ -286,7 +291,7 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <p>采用 RBA 9 月 29 日发布稿。场地 15 × 12 米，篮圈高度 2.60 米，5 号球。俯视图用于示意场地分区，取球设施、投篮位置和部分标线依据示意图估算。</p>
 <p>模型由七轴版骨架几何估算关节位置，惯量、驱动、手掌与接触面采用近似值。控制器读取仿真状态，未计入实机感知误差、网络延时和电机发热。单机成绩不代表正式比赛排名。花式组合预演单独展示，成绩仅按实际完成的仿真记录统计。</p>
 <p>成绩区展示最近一次实测。分段训练通过率与完整赛程分数分开统计。</p></details>
-<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=13.7"></script>
+<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=13.8"></script>
 
 
 
