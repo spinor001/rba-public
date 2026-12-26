@@ -165,6 +165,12 @@ function show(i){
  $('#fullinfo').hidden=!full
  if(full)fullStats(i);else legacyStats(i)
  historyTable(i)
+ if(full&&i===4&&d.layup.invalid){
+    video.pause();video.removeAttribute('src');video.removeAttribute('poster');video.load()
+    $('.badge').textContent='旧成绩已撤销';$('.msg').textContent='旧回放抱球走步，已下架。';$('.msg').hidden=false
+    $('#view').hidden=true;return
+ }
+ $('.msg').textContent='视频暂时无法加载，请稍后重试'
  const path=src+(full?'full-':'')+keys[i], stamp='?v='+encodeURIComponent(d.date)
  video.poster=path+'.jpg'+stamp
  $('#view').hidden=i>=3
@@ -291,10 +297,10 @@ async function loadTraining(src=''){
   $('#training').hidden=false
   $('#round').textContent=last.round+' 轮'
   $('#trainbar').style.width=Math.min(100,last.round*2)+'%'
-  $('#trainsummary').textContent='本轮通过 '+keys.filter(key=>last[key]?.ok===true).length+' / 6 项。下列结果来自分段参数测试，完整赛程单独统计。'
-  $('#training .steps').innerHTML=keys.map((key,i)=>'<div><span>'+titles[i]+'</span>'+trainingStatus(last[key])+'<i>累计通过 '+data.filter(o=>o[key]?.ok===true).length+' 轮</i></div>').join('')
+  $('#trainsummary').textContent='本轮通过 '+keys.filter(key=>last[key]?.ok===true&&(key!=='layup'||last[key].dribbleVerified)).length+' / 6 项。下列结果来自分段参数测试，完整赛程单独统计。'
+  $('#training .steps').innerHTML=keys.map((key,i)=>'<div><span>'+titles[i]+'</span>'+(key==='layup'&&!last[key]?.dribbleVerified?'旧动作作废':trainingStatus(last[key]))+'<i>累计通过 '+data.filter(o=>o[key]?.ok===true&&(key!=='layup'||o[key].dribbleVerified)).length+' 轮</i></div>').join('')
   $('#training thead').innerHTML='<tr><th>轮次</th>'+titles.map(t=>'<th>'+t+'</th>').join('')+'</tr>'
-  $('#training tbody').innerHTML=data.slice().reverse().map(o=>'<tr><td>'+o.round+'</td>'+keys.map(key=>'<td>'+trainingStatus(o[key])+'</td>').join('')+'</tr>').join('')
+  $('#training tbody').innerHTML=data.slice().reverse().map(o=>'<tr><td>'+o.round+'</td>'+keys.map(key=>'<td>'+(key==='layup'&&!o[key]?.dribbleVerified?'作废':trainingStatus(o[key]))+'</td>').join('')+'</tr>').join('')
   if(trainingLink)URL.revokeObjectURL(trainingLink)
   trainingLink=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
   $('#trainfile').href=trainingLink
