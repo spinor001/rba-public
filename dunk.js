@@ -51,6 +51,16 @@
     #dunk .dkReadings small{font-size:14px}
    }
    @media(max-width:360px){#dunk .dkSwitch button{font-size:13px}#dunk .dkReadings strong{font-size:17px}}
+    #impactCompare{border-top:1px solid #dce3eb;padding-top:18px;margin-top:18px}
+    #impactCompare .impactGrid{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);align-items:start;gap:22px;margin:14px 0}
+    #impactCompare .impactNames{display:flex;align-items:center;text-align:center;font-weight:600;font-size:14px;gap:6px;font-variant-numeric:tabular-nums}
+    #impactCompare .impactNames>*{flex:1;border-radius:5px;background:#fff3ea;padding:6px 0;color:#a64b11}
+    #impactCompare .impactNames>*+*{background:#e7f6f2;color:#007367}
+    #impactFilm{cursor:pointer;width:100%;height:auto;aspect-ratio:32/9;border-radius:7px;display:block;margin:6px 0 10px}
+    #impactPlot{display:block;width:100%;height:170px;cursor:crosshair}
+    #impactCompare td,#impactCompare th{padding:9px 7px;font-size:14px}
+    #impactCompare button{font-size:14px;padding:7px 9px}
+    @media(max-width:880px){#impactCompare .impactGrid{grid-template-columns:minmax(0,1fr);gap:18px}}
   </style>
   <div class="dkLine"><h2 id="dkTitle">灌篮训练</h2><span class="tag">队内仿真 · 不计赛分</span></div>
   <div class="dkLine dkModes">
@@ -84,6 +94,28 @@
       </select></label></div>
    </div>
   </div>
+  <section id="impactCompare" hidden>
+    <div class="dkLine"><h3>原地起跳 · 落地缓冲对照</h3><a download href="footwork.json" id="impactFile">下载接触记录</a></div>
+    <p class="dkFine" id="impactDesc"></p>
+    <div class="impactGrid">
+      <div>
+        <div class="impactNames"><strong>原动作</strong><strong>新动作</strong></div>
+        <video id="impactFilm" muted playsinline loop preload="metadata" aria-label="新旧动作双脚落地对照，八倍慢放"></video>
+        <div class="dkLine"><span class="dkFine">触地对齐 · 1/8 速度</span>
+        <div><button type="button" id="footToggle">播放</button> <button data-impact="0">首次触地</button> <button data-impact="0.26">查看回弹</button></div></div>
+      </div>
+      <div>
+        <div class="dkLine"><strong>双脚竖向反力</strong><span id="timeImpact" class="dkFine"></span></div>
+        <canvas id="impactPlot" height="170" aria-label="触地前后 1 秒内双脚竖向反力曲线"></canvas>
+        <div class="impactNames" aria-live="off"><span id="oldForce"></span><span id="newForce"></span></div>
+        <p class="dkFine" id="impactNotice"></p>
+      </div>
+    </div>
+    <details><summary>起跳、持球和冲击数据</summary>
+      <div class="scroll"><table><thead><tr><th>同场对照</th><th>原动作</th><th>新动作</th></tr></thead><tbody id="impactRows"></tbody></table></div>
+      <p class="dkFine" id="impactCaution"></p>
+    </details>
+  </section>
   <div class="dkLine dkFooter"><details><summary>灌篮判定与试验说明</summary>
     <p class="dkFine" id="dkCriteria"></p>
     <p class="dkFine">球和手的峰值可能出现在不同时间。仅凭峰值超出篮圈高度不能判为灌篮。2.70 米训练和 2.60 米比赛高度独立验证，进球、空中压球、全程避碰和稳定落地均为必要条件。</p>
@@ -111,8 +143,116 @@
   document.addEventListener('play',e=>{
     if(e.target===v){
       document.querySelectorAll('video').forEach(other=>{if(other!==v)other.pause()})
-    }else if(e.target instanceof HTMLVideoElement)v.pause()
+    }else if(e.target instanceof HTMLVideoElement){v.pause();if(e.target!==film)film.pause()}
   },true)
+  const film=find('#impactFilm'), compare=find('#impactCompare'), plot=find('#impactPlot')
+  let landing,axis,latest=''
+  function drawImpact(){
+    if(!landing||compare.hidden)return
+    const c=plot.getContext('2d'),r=Math.max(1,window.devicePixelRatio||1)
+    const w=plot.clientWidth,h=170
+    if(w<80)return
+    if(plot.width!==Math.round(w*r)||plot.height!==Math.round(h*r)){
+      plot.width=Math.round(w*r);plot.height=Math.round(h*r)
+    }
+    c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h)
+    const t=landing.trace
+    const n=t.old.length
+    const x=i=>32+(w-52)*i/(n-1)
+    const top=Math.ceil(Math.max(...t.old,...t.new)/1000)
+    const y=f=>h-26-(h-44)*f/(top*1000)
+    c.font='11px system-ui, sans-serif';c.textAlign='right'
+    c.lineWidth=1;c.strokeStyle='#d9e3ec';c.fillStyle='#596575'
+    for(let i=0;i<=top;i++){
+      c.beginPath();c.moveTo(32,y(i*1000));c.lineTo(w-20,y(i*1000));c.stroke()
+      c.fillText(i||'0',25,y(i*1000)+3)
+    }
+    c.fillText('kN',25,10)
+    c.textAlign='center'
+    for(let i=0;i<=800;i+=w<395?400:200){
+       const xx=x((i/1000-t.start)/t.step)
+       c.fillText(i?i+' ms':'触地',xx,h-6)
+    }
+    for(const [line,colour] of [[t.old,'#bc581e'],[t.new,'#007367']]){
+      c.lineWidth=1.65;c.strokeStyle=colour;c.beginPath()
+      for(let i=0;i<n;i++)c.lineTo(x(i),y(line[i]))
+      c.stroke()
+    }
+    const ix=Math.min(n-1,Math.max(0,Math.round(film.currentTime*t.playback/t.step)))
+    const offset=Math.round(1000*(t.start+ix*t.step))
+    c.lineWidth=1;c.strokeStyle='#17293b'
+    c.beginPath();c.moveTo(x(ix),9);c.lineTo(x(ix),h-23);c.stroke()
+    text('#timeImpact',offset===0?'首次触地':(offset<0?'触地前 ':'触地后 ')+Math.abs(offset)+' 毫秒')
+    text('#oldForce','原动作 '+Math.round(t.old[ix])+' N')
+    text('#newForce','新动作 '+Math.round(t.new[ix])+' N')
+  }
+  const impactVideo=()=>{
+    drawImpact()
+    if(!film.paused&&!film.ended&&film.requestVideoFrameCallback)axis=film.requestVideoFrameCallback(impactVideo)
+  }
+  film.addEventListener('play',()=>{
+    document.querySelectorAll('video').forEach(other=>{if(other!==film)other.pause()})
+    if(film.cancelVideoFrameCallback&&axis)film.cancelVideoFrameCallback(axis)
+    impactVideo()
+  })
+  const toggleFeet=()=>{if(film.paused)film.play().catch(()=>{film.controls=true});else film.pause()}
+  find('#footToggle').onclick=toggleFeet
+  film.addEventListener('click',toggleFeet)
+  film.addEventListener('play',()=>text('#footToggle','暂停'))
+  film.addEventListener('pause',()=>text('#footToggle','播放'))
+  film.addEventListener('timeupdate',drawImpact)
+  film.addEventListener('seeked',drawImpact)
+  new ResizeObserver(drawImpact).observe(plot)
+  for(const btn of compare.querySelectorAll('[data-impact]'))btn.onclick=()=>{
+    if(!landing)return
+    film.pause()
+    const target=(Number(btn.dataset.impact)-landing.trace.start)/landing.trace.playback
+    if(film.readyState>0)film.currentTime=target
+    else{
+      film.addEventListener('loadedmetadata',()=>{film.currentTime=target},{once:true})
+      film.load()
+    }
+  }
+  function impactData(){
+    const old=tier==='low'?landing.prior:landing.priorStandard,now=tier==='low'?landing.raised:landing.standard
+    const kN=n=>(n/1000).toFixed(2)+' kN'
+    const cm=n=>(n*100).toFixed(1)+' cm'
+    text('#impactDesc','落地后再次离地的累计时长从 '+(old.total_unloaded_s*1000).toFixed(1)+' 毫秒降至 '+(now.total_unloaded_s*1000).toFixed(1)+' 毫秒。竖向峰值从 '+kN(old.peak_impact)+' 降至 '+kN(now.peak_impact)+'。')
+    text('#impactNotice','两段均以首次落地为零点。每秒积分 2,000 次，慢放每秒取 400 个原始姿态。点击曲线可定位视频。')
+    const rows=find('#impactRows');rows.replaceChildren()
+    for(const [title,field,fmt] of [
+      ['持球最高点','held',cm],['骨盆抬升','rise',cm],['指端与篮圈最小间隙','finger_gap',cm],
+      ['触地后最大反弹离地','after_max_gap',v=>cm(Math.max(0,v))],['落地竖向峰值','peak_impact',kN],['落地合力峰值','peak_net',kN],
+      ['双手握球力峰值','grip_peak',v=>v.toFixed(1)+' N'],['起跳前双脚失载','pre_unload_steps',v=>v/2+' ms'],
+      ['力矩达到限值','saturated_steps',v=>v+' 步'],['末段最大平移速度','speed',v=>v.toFixed(3)+' m/s']]){
+      const tr=rows.insertRow()
+      for(const value of [title,fmt(old[field]),fmt(now[field])])tr.insertCell().textContent=value
+    }
+    text('#impactCaution','起跳前仍有 '+now.pre_unload_steps+' 个 0.5 毫秒积分步双脚失载，最长连续 '+(now.pre_max_unload_s*1000).toFixed(1)+' 毫秒。'+now.saturated_steps+' 步有关节力矩达到限值。2.70 米和 2.60 米各自复算 8,000 步，篮圈未触球也未触手，两次运动轨迹一致。原动作也按所选高度复算。模型碰撞检查基于简化几何和外壳，未验证实机安全。')
+    drawImpact()
+  }
+  plot.onclick=e=>{
+    if(!landing)return
+    const t=landing.trace
+    const idx=Math.round(Math.max(0,Math.min(1,(e.offsetX-32)/(plot.clientWidth-52)))*(t.old.length-1))
+    film.pause();film.currentTime=idx*t.step/t.playback
+  }
+  async function showImpact(){
+    if(kind!=='stand'){film.pause();compare.hidden=true;return}
+    const base=remote||mediaBase,ver=tag
+    if(!landing||latest!==ver){
+      const res=await fetch(base+'footwork.json?v='+ver,{cache:'no-store'})
+      if(!res.ok)return
+      const body=await res.json()
+      if(ver!==tag||kind!=='stand'||!body.raised.no_rebound||body.raised.held!==data['stand-train'].ball)return
+      landing=body;latest=ver
+      film.poster=base+'footwork.jpg?v='+ver
+      film.src=base+'footwork.mp4?v='+ver
+      find('#impactFile').href=base+'footwork.json'
+    }
+    compare.hidden=false
+    impactData()
+  }
   function show(play=false){
     if(!available(kind)) kind=Object.keys(names).find(available)
     if(!has(kind,tier)) tier=has(kind,'standard')?'standard':'low'
@@ -142,7 +282,8 @@
     const other=isLow?'standard':'low'
     text('#dkOther',has(kind,other)?label(data[key(kind,other)],other)+' · '+status(data[key(kind,other)]):'')
     text('#dkCriteria',a.criteria||'依据同一轮完整动作判定。起跳后需手控球到达篮圈上方、向下压球穿过篮圈，并在落地后站稳。')
-    const path=mediaBase+'dunk-'+id
+    showImpact().catch(()=>{compare.hidden=true})
+    const path=(remote||mediaBase)+'dunk-'+id
     v.pause()
     find('#dkVideoError').hidden=true
     v.setAttribute('aria-label',names[kind]+' · '+label(a,tier)+'仿真回放')
