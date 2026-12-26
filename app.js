@@ -129,7 +129,7 @@ function setRate(){
 function updateClock(){
  seek.max=video.duration||1
  seek.value=video.currentTime
- const prelude=datasets[mode].data[0]?.[keys[current]]?.prelude_s||0;$('#clock').textContent=video.currentTime<prelude?'预备':(video.currentTime-prelude).toFixed(1)+'s'
+ const prelude=datasets[mode].data[0]?.[keys[current]]?.prelude_s||0;$('#clock').textContent=video.currentTime<prelude?'预备':Math.min(video.currentTime-prelude,datasets[mode].data[0]?.[keys[current]]?.t||Infinity).toFixed(1)+'s'
  $('.badge').textContent=mode==='full'?'全身仿真  /  '+titles[current]:
    ['固定脚位  /  P'+Math.min(4,1+Math.floor(video.currentTime*4/(video.duration||1))),'定点投篮  /  标准动作','固定脚位  /  左右交替'][current]
 }

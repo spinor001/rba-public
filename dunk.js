@@ -60,7 +60,7 @@
    </div>
    <div class="dkSwitch" id="dkHeight" role="group" aria-label="灌篮篮高">
      <button type="button" data-tier="standard">标准筐 2.60 m</button>
-     <button type="button" data-tier="low">试验低筐</button>
+     <button type="button" data-tier="low">加高训练筐</button>
    </div>
   </div>
   <div class="grid">
@@ -86,7 +86,7 @@
   </div>
   <div class="dkLine dkFooter"><details><summary>灌篮判定与试验说明</summary>
     <p class="dkFine" id="dkCriteria"></p>
-    <p class="dkFine">球和手的峰值可能出现在不同时间。仅凭峰值超出篮圈高度不能判为灌篮。试验低筐用于调试，低筐结果独立记录，不能视为通过标准筐测试。</p>
+    <p class="dkFine">球和手的峰值可能出现在不同时间。仅凭峰值超出篮圈高度不能判为灌篮。2.70 米训练和 2.60 米比赛高度独立验证，进球、空中压球、全程避碰和稳定落地均为必要条件。</p>
     </details><a id="dkExport" download="dunks.json">下载训练数据</a></div>`
   anchor.before(section)
   const find = s => section.querySelector(s)
@@ -96,12 +96,12 @@
   const tiers = [...section.querySelectorAll('[data-tier]')]
   const text = (s,x) => {find(s).textContent=x}
   const meters = x => Number.isFinite(x)? x.toFixed(2)+' m':'—'
-  const key = (kind,tier) => kind+(tier==='low'?'-low':'')
+  const key = (kind,tier) => kind+(tier==='low'?'-train':'')
   const valid = (a,t) => a && Number.isFinite(a.height) && a.height>0 &&
-    (t==='standard'? Math.abs(a.height-2.6)<1e-5 : a.height<2.6)
-  const label = (a,t) => (t==='low'?'试验低筐 ':'标准筐 ')+meters(a.height)
+    (t==='standard'? Math.abs(a.height-2.6)<1e-5 : Math.abs(a.height-2.7)<1e-5)
+  const label = (a,t) => (t==='low'?'加高训练筐 ':'标准筐 ')+meters(a.height)
   const status = a => a.passed===true?'通过':a.passed===false?'未通过':'待验证'
-  let data={}, kind='stand', tier='standard', mediaBase='', signature='', tag=''
+  let data={}, kind='stand', tier='low', mediaBase='', signature='', tag=''
   const has = (k,t) => valid(data[key(k,t)],t)
   const available = k => has(k,'standard')||has(k,'low')
   function setSpeed(){v.playbackRate=Number(find('#dkRate').value)}
@@ -132,7 +132,7 @@
     find('#dkLabel').classList.toggle('dkTest',isLow)
     text('#dkEvent',names[kind])
     text('#dkCount',Number.isInteger(a.attempts)?'测试 '+a.attempts+' 次':'')
-    text('#dkPassed',(isLow?'试验低筐':'标准筐')+' · '+status(a))
+    text('#dkPassed',(isLow?'加高训练筐':'标准筐')+' · '+status(a))
     find('#dkPassed').classList.toggle('dkOk',a.passed===true)
     text('#dkReason',a.reason||'')
     text('#dkBall',meters(a.ball))
@@ -165,7 +165,7 @@
       const res=await fetch(src+'dunks.json',{cache:'no-store',signal:AbortSignal.timeout(15000)})
       if(!res.ok)return
       const d=await res.json()
-      if(!d||!Object.keys(names).some(k=>valid(d[k],'standard')||valid(d[k+'-low'],'low')))return
+      if(!d||!Object.keys(names).some(k=>valid(d[k],'standard')||valid(d[k+'-train'],'low')))return
       const next=JSON.stringify(d)
       if(signature===next)return
       signature=next;data=d;mediaBase=src
