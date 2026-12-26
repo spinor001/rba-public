@@ -85,28 +85,10 @@ function fullStats(i){
  $('#limits').hidden = !d.limitations
 }
 function legacyStats(i){
- const [d,last] = datasets.legacy.data
- const key=keys[i], a=d[key], main=a[0]
- const value = row=>i===2?row[key][0].n:pct(row[key])
- const delta = last?value(d)-value(last):null
- const bar=(name,n,total,suffix)=>'<div class="bar"><span>'+name+'</span><div><i style="width:'+Math.min(100,n/(total||1)*100)+'%"></i></div><b>'+n+suffix+'</b></div>'
- let bars=''
- if(i===0)bars=['正面','左侧 45°','右侧 45°','击地'].map((s,k)=>{const b=a.filter(o=>o.p===k+1);return bar('P'+(k+1)+'　'+s,count(b),b.length,' / '+b.length)}).join('')
- if(i===1)bars=['命中','偏出或过短','未达到圈高'].map((s,k)=>bar(s,a.filter(o=>k===0?o.ok:k===1?!o.ok&&o.error:!o.error).length,a.length,' / '+a.length)).join('')
- if(i===2)bars=a.map(o=>bar(o.offset===0?'中心起球':(o.offset>0?'+':'')+Math.round(o.offset*100)+' cm 偏移',o.t,o.offset===0?300:20,' s')).join('')
- const notes=[
-   '来球距离 2.5 米。手掌触球后，球速低于 0.15 米/秒且连续稳定至少 1 秒。击地球还须先反弹一次。',
-   '从篮圈中心水平距离 3 米处站定，预置持球。按球心下降穿越圈高时的偏差估算命中，未含自主取球。',
-   '2 × 2 米拍球区。每次拍球落地反弹后再次触手计 1 次。中心试验限时 300 秒，偏移试验各 20 秒。'
- ]
- $('.metrics').innerHTML=`
- <div><div class="row"><h2>${['接稳率','投篮命中率','有效拍球'][i]}</h2>
- <span class="meta">${i===2?seconds(main.t):count(a)+' / '+a.length+' 球'}</span></div>
- <div class="big">${value(d)}<span> ${i===2?'次':'%'}</span></div>${deltaText(delta,i===2?'次':'个百分点')}</div>
- <div class="bars">${bars}</div><p class="note">${notes[i]}</p>`
- $('#bounce').textContent=d.bounce
+ const a=datasets.legacy.data[0][keys[i]]
+ const stat=i===2?a.n:+(100*a.n/a.total).toFixed(1)
+ $('.metrics').innerHTML='<div><div class="row"><h2>'+['双手接稳率','投篮命中率','有效交替拍球'][i]+'</h2><span class="meta">固定脚位</span></div><div class="big">'+stat+'<span> '+(i===2?'次':'%')+'</span></div><p>'+(i===2?'计时 '+seconds(a.t):a.n+' / '+a.total+' 球')+'</p></div><p class="note">'+escapeHTML(a.details)+'</p>'
 }
-
 function fileURL(json){
  const url = URL.createObjectURL(new Blob([JSON.stringify(json,null,2)],{type:'application/json'}))
  downloadURLs.push(url)
@@ -120,6 +102,12 @@ function historyTable(i){
  $('#export').download='RBA-'+mode+'.json'
  $('#historytitle').textContent=full?titles[i]+'记录':'固定脚位记录'
  $('#hint').textContent=full?'点开结束原因可查看该轮详情。只保留最新版回放。':'专项扰动测试，独立于全身赛程。'
+ if(!full){
+    const a=data[0][keys[i]]
+    $('#history thead').innerHTML='<tr><th>版本</th><th>时间</th><th>专项结果</th><th>记录</th></tr>'
+    $('#history tbody').innerHTML='<tr><td>'+ver(data[0].version)+'</td><td>'+time(data[0])+'</td><td>'+(i===2?a.n+' 次':a.n+' / '+a.total+' 球')+'</td><td><a href="'+fileURL(a)+'" download="fixed-'+keys[i]+'.json">下载明细</a></td></tr>'
+    return
+ }
  const heads=full?['版本','时间',['得分','得分','有效拍球','得分','最佳修正时间','完成动作'][i],['接稳 / 来球','命中 / 投篮','拍击总数','命中 / 投篮','有效 / 总轮次','时长判定'][i],'时长','最大倾角','结束原因','数据']:['版本','时间','接稳率','命中率','有效拍球','拍球时长','数据']
  $('#history thead').innerHTML='<tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr>'
  $('#history tbody').innerHTML=data.map((d,k)=>{
@@ -135,15 +123,15 @@ function historyTable(i){
  }).join('')
 }
 function setRate(){
- video.playbackRate=speed*(mode==='full'?1:2)
+ video.playbackRate=speed
  $('#rate').value=String(speed)
 }
 function updateClock(){
  seek.max=video.duration||1
  seek.value=video.currentTime
- const prelude=mode==='full'?(datasets.full.data[0]?.[keys[current]]?.prelude_s||0):0;$('#clock').textContent=video.currentTime<prelude?'预备':((video.currentTime-prelude)/(mode==='full'?1:2)).toFixed(1)+'s'
+ const prelude=datasets[mode].data[0]?.[keys[current]]?.prelude_s||0;$('#clock').textContent=video.currentTime<prelude?'预备':(video.currentTime-prelude).toFixed(1)+'s'
  $('.badge').textContent=mode==='full'?'全身仿真  /  '+titles[current]:
-   ['标准来球  /  P'+Math.min(4,1+Math.floor(video.currentTime*4/(video.duration||1))),'定点投篮  /  标准动作','运球回放  /  前 5 秒'][current]
+   ['固定脚位  /  P'+Math.min(4,1+Math.floor(video.currentTime*4/(video.duration||1))),'定点投篮  /  标准动作','固定脚位  /  左右交替'][current]
 }
 function play(){ video.play().catch(()=>{}) }
 function viewCourt(active){
@@ -162,7 +150,7 @@ function show(i){
  $('nav').classList.toggle('expanded',tabs.slice(3).some(btn=>!btn.hidden))
  if(tabs[i].hidden)i=0
  current=i
- $('#relay').hidden=i!==0
+ $('#relay').hidden=i!==0||!full
  tabs.forEach((btn,j)=>btn.setAttribute('aria-selected',i===j))
  for(const key of ['full','legacy']){
     $('#'+key).setAttribute('aria-pressed',key===mode)
@@ -170,13 +158,13 @@ function show(i){
  }
  if(!d)return
  $('#date').textContent=time(d)+' 更新'
- $('#version').textContent='迭代 '+ver(full?d.version:data.length)
+ $('#version').textContent='迭代 '+ver(d.version)
  $('.grid').hidden=$('#history').hidden=false
  $('#legacyinfo').hidden=full
  $('#fullinfo').hidden=!full
  if(full)fullStats(i);else legacyStats(i)
  historyTable(i)
- $('#relay').hidden=i!==0
+ $('#relay').hidden=i!==0||!full
  const a=d[keys[i]], invalid=Boolean(full&&a.invalid)
  $('#withdrawn').hidden=!invalid
  $('.ctrl').hidden=invalid
@@ -190,7 +178,7 @@ function show(i){
     $('#hint').textContent='已撤销的回合不参与成绩比较。点开结束原因查看详情。'
     return
  }
- const mediaPath=src+(full?'full-':'')+keys[i], stamp='?v='+encodeURIComponent(d.date)
+ const mediaPath=src+(full?'full-':'fixed-')+keys[i], stamp='?v='+encodeURIComponent(d.date)
  video.poster=mediaPath+'.jpg'+stamp
  $('#view').hidden=i>=3
  if(i<3)img.src=keys[i]+'-court.jpg'
@@ -237,8 +225,7 @@ $('#fs').onclick=()=>{
 
 function valid(d,type){
  if(!d||typeof d.date!=='string'||!/^[-T+:0-9.Z]+$/.test(d.date)||!Number.isFinite(Date.parse(d.date)))return false
- if(type==='legacy')return basic.every(k=>Array.isArray(d[k])&&d[k].length&&d[k].every(o=>o&&typeof o==='object'))&&
-    d.dribble.every(o=>Number.isFinite(o.n)&&Number.isFinite(o.t))
+ if(type==='legacy')return basic.every(k=>d[k]&&Number.isFinite(d[k].n)&&Number.isFinite(d[k].total)&&d[k].reason)
  return Number.isInteger(d.version)&&keys.every(k=>{
    const a=d[k]
    if(!a)return !basic.includes(k)
@@ -250,7 +237,7 @@ function valid(d,type){
 }
 async function load(type,src=''){
  try{
-  const response=await fetch(src+(type==='full'?'full':'runs')+'.json',{cache:'no-store',signal:AbortSignal.timeout(15000)})
+  const response=await fetch(src+(type==='full'?'full':'fixed')+'.json',{cache:'no-store',signal:AbortSignal.timeout(15000)})
   if(!response.ok)return
   const rows=(await response.json()).filter(r=>r.version>=7)
   if(!Array.isArray(rows)||!rows.length||!rows.every(d=>valid(d,type)))return
@@ -266,7 +253,7 @@ async function load(type,src=''){
  }catch{}
 }
 async function refresh(src=''){
- await load('full',src)
+ await Promise.all([load('full',src),load('legacy',src)])
  const noFull=!datasets.full.data.length
  if(noFull&&datasets.legacy.data.length&&mode==='full'){
     mode='legacy';show(current)
