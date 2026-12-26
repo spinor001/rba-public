@@ -295,7 +295,7 @@
   const batch=elem('gpuBatch')
   const names={'observer':'原方案','cuda-cycle1':'准度优先','cuda-cycle2':'限力优先',longer:'只提早跟踪',refit:'只改反馈',early:'提早并调整'}
   let profile='outside'
-  const options=['matched']
+  const options=['aligned','matched']
   const tables={}
   const format=x=>x.toLocaleString('en-US')
   for(const key of options){
@@ -315,6 +315,20 @@
      for(const b of box.querySelectorAll('[data-pair-key]'))b.setAttribute('aria-pressed',String(b.dataset.pairKey===profile))
      elem('parallelSave').href='pad-'+key+'.json'
      elem('gpuTrials').textContent='每只手、每档、每种方案各测 '+format(report.count)+' 次。MuJoCo Warp 在显卡上独立积分，每组输入相同。'
+     const panel=elem('preControl')
+     panel.hidden=elem('preExplanation').hidden=key!=='aligned'
+     panel.replaceChildren()
+     if(key==='aligned'){
+       for(const e of eligible){
+         const row=e.cases.early
+         const card=document.createElement('div'),h=document.createElement('strong'),heading=document.createElement('span'),detail=document.createElement('p')
+         heading.textContent=(e.side==='left'?'左掌':'右掌')+' · 提早并调整'
+         h.textContent=format(row.hits)+' / '+format(row.n)
+         detail.textContent='回弹偏差 '+row.median_mm.toFixed(2)+' 毫米，驱动力触顶 '+format(row.overload)+' 次。'
+         card.append(heading,h,detail);panel.append(card)
+       }
+       elem('preExplanation').textContent='跟踪起点从预计触球前 50 毫秒提前到 98 毫秒，可用读数从 11 个增加到 23 个。下拍与反弹为一次试验，手腕只沿竖向运动。接续运球与全身耐力另测。'
+     }
      const body=elem('cudaTable')
      body.replaceChildren()
      const result=[]
@@ -343,5 +357,15 @@
   for(const b of box.querySelectorAll('[data-pair-key]'))b.onclick=()=>{profile=b.dataset.pairKey;update()}
   batch.onchange=update
   update();box.hidden=false
-  if(location.hash==='#palmGpuSeries')box.scrollIntoView()
+  if(location.hash==='#palmGpuSeries'){
+    document.getElementById('cubeVideo').pause()
+    requestAnimationFrame(()=>box.scrollIntoView())
+    const viewportWatcher=new ResizeObserver(()=>{
+      if(location.hash==='#palmGpuSeries')box.scrollIntoView()
+    })
+    viewportWatcher.observe(document.getElementById('touch'))
+    viewportWatcher.observe(document.getElementById('palmControl'))
+    setTimeout(()=>viewportWatcher.disconnect(),4000)
+    for(const evt of ['wheel','keydown','touchstart','pointerdown'])window.addEventListener(evt,()=>viewportWatcher.disconnect(),{once:true,passive:true})
+  }
 })().catch(e=>console.warn('GPU 复测记录无法载入',e.message))

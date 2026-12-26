@@ -52,14 +52,14 @@
 .palmPanel p{margin:0;font-size:14px}.palmPanel span{font-weight:600;font-size:14px}
 #palmControl tr:first-child td{color:inherit;font-weight:400}
 #palmControl tr:nth-last-child(-n+2) td{color:#006e65;font-weight:650}
-#palmGpuSeries{scroll-margin-top:14px}#palmGpuSeries summary{cursor:pointer}#seriesTable{max-height:none}#seriesTable tr:first-child td{color:inherit;font-weight:400}
+#palmGpuSeries{scroll-margin-top:14px}#palmGpuSeries summary{cursor:pointer}#palmGpuSeries #gpuBatch{font-size:14px}#palmGpuSeries[hidden],[hidden]#preControl{display:none}#seriesTable{max-height:none}#seriesTable tr:first-child td{color:inherit;font-weight:400}
 #seriesTable .pairBegin td{border-top:1px solid #c3d2d5}
 #gpuAdvantage{background:#eff7f6;padding:12px 16px;border-radius:8px;color:#215750}
 #seriesTable td:not(:first-child),#seriesTable th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:560px){#seriesTable th,#seriesTable td{font-size:12px;padding:8px 4px;white-space:normal}#seriesTable td:not(:first-child){white-space:nowrap}}
 </style>
 <header><div><b>灵锶智能　/　Linxai</b><a href="./">返回篮球队</a></div></header>
-<main><h1>手指灵活度实验</h1><p>RTX 5070 训练与筛选 · MuJoCo 接触仿真 · 独立于比赛成绩　<a href="#touch">看单手下拍对照 ↓</a>　<a href="#palmControl">掌面复测 ↓</a></p>
+<main><h1>手指灵活度实验</h1><p>RTX 5070 训练与筛选 · MuJoCo 接触仿真 · 独立于比赛成绩　<a href="#touch">看单手下拍对照 ↓</a>　<a href="#palmControl">掌面复测 ↓</a>　<a href="#palmGpuSeries">并行单拍 ↓</a></p>
 <div id="status">读取实验数据…</div>
 <section><div class="row filmTitle"><div><h2>01　复原三阶魔方</h2><div class="sub">无台架掌内复原　·　测试 1</div></div>
 <div class="hands" role="group" aria-label="视频用手">
@@ -136,6 +136,7 @@
 <section id="palmGpuSeries" hidden>
 <div class="row"><h2>掌面专项 · RTX 5070 并行仿真</h2><a id="parallelSave" download>下载本批数据</a></div>
 <p class="sub" id="gpuTrials"></p>
+<div class="grid palmPanel" id="preControl"></div><p id="preExplanation" class="sub"></p>
 <div class="row"><select id="gpuBatch" aria-label="训练批次"></select>
 <div role="group" class="hands" aria-label="复测条件"><button data-pair-key="wide">常规</button><button data-pair-key="shift">较大</button><button data-pair-key="outside" aria-pressed="true">加压</button></div></div>
 <p id="gpuAdvantage"></p>
@@ -143,7 +144,7 @@
 <p class="sub">失误和触顶分别统计。同一球可以同时出现两者。“通过且未触顶”只包含满足单次拍球条件且手腕、掌面横向驱动力均未触顶的样本。偏差为回弹时的水平偏差中位数。</p>
 <details><summary>对照方法与边界样本</summary>
 <p class="sub" id="gpuCheck"></p>
-<p class="sub">“原方案”指上方同时启用速度预测和腕部缓冲的控制器。新方案在显卡并行仿真中分别优化回弹偏差和驱动负荷。首次训练时，线搜索两次达到 50 次上限。第二轮训练和此表的全部冻结参数复测都把上限设为 160 次。每档内相同的来球配对比较，换批次时使用新来球。加压档包含训练中出现过的扰动范围，来球种子不同。</p>
+<p class="sub">“原方案”指上方同时启用速度预测和腕部缓冲的控制器。新方案在显卡并行仿真中分别优化回弹偏差和驱动负荷。首次训练时，线搜索两次达到 50 次上限。第二轮训练和此表的全部冻结参数复测都把上限设为 160 次。每档内相同的来球配对比较，换批次时使用新来球。十万次组还比较了提早跟踪和重新训练反馈参数的单独贡献。提前方案实际多积分 48 毫秒的来球轨迹，后段观测噪声逐次匹配。加压档包含训练中出现过的扰动范围，来球种子不同。</p>
 </details>
 </section>
 <section><h2>03　早期单指下拍对照</h2><p>此处保留使用夹具辅助训练的旧实验，单独统计。使用同一批 200 次来球。单指只接触一次，分离时球向下才计成功。各自用额外 50 次来球选择收指时机。</p>
@@ -153,4 +154,4 @@
 <div class="row"><select id="task" aria-label="任务"><option value="dribble">单手拍球</option><option value="one">单手传球</option><option value="pair">双手传球</option></select><select id="noise" aria-label="扰动"><option value="verify">入围复测 · 500 次</option><option value="stress">较大扰动 · 200 次</option><option value="results">常规扰动 · 120 次</option></select></div>
 <p id="summary"></p><div class="scroll" id="ranking"><table><thead><tr><th>接触部位</th><th>成功</th><th>平均偏差</th><th>平均用时</th><th>重复触球</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p id="method" class="sub"></p><p class="sub">手腕按给定轨迹运动，指腹与掌面为弹性接触点，按组合重新对中。未建模全部手指的自碰撞和电机极限。常规位置扰动最大 4 毫米，较大扰动最大 9 毫米。单次测试不能换算为 300 秒拍球次数或传接球得分。</p><a href="contact_results.json" download>下载全部组合记录</a></section></main>
-<script src="dex.js?v=16.2"></script></html>
+<script src="dex.js?v=16.3"></script></html>
