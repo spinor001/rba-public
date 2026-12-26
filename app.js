@@ -126,7 +126,7 @@ function historyTable(i){
 }
 function setRate(){
  video.playbackRate=speed*(mode==='full'?1:2)
- $('#rate').textContent=speed+'×'
+ $('#rate').value=String(speed)
 }
 function updateClock(){
  seek.max=video.duration||1
@@ -188,7 +188,7 @@ tabs.forEach((b,i)=>{
 })
 for(const key of ['full','legacy'])$('#'+key).onclick=()=>{
  if(!datasets[key].data.length||key===mode)return
- mode=key;chosen=true;speed=mode==='full'?1:.5
+ mode=key;chosen=true
  show(current)
 }
 $('#play').onclick=video.onclick=()=>{
@@ -202,7 +202,7 @@ video.onloadedmetadata=()=>{setRate();updateClock()}
 video.onerror=()=>$('.msg').hidden=video.hidden
 video.ontimeupdate=updateClock
 seek.oninput=()=>video.currentTime=+seek.value
-$('#rate').onclick=()=>{speed=speed===.5?1:speed===1?.25:.5;setRate()}
+$('#rate').onchange=()=>{speed=Number($('#rate').value);setRate()}
 $('#view').onclick=()=>{viewCourt(img.hidden);if(!video.hidden)play()}
 $('#fs').onclick=()=>{
  if(document.fullscreenElement)document.exitFullscreen()
@@ -233,7 +233,7 @@ async function load(type,src=''){
   if(prior&&Date.parse(rows[0].date)<=Date.parse(prior.date))return
   datasets[type]={data:rows,src}
   $('#'+type).disabled=false
-  if(!chosen&&type==='full'){mode='full';speed=1}
+  if(!chosen&&type==='full'){mode='full'}
   if(mode===type)show(current)
  }catch{}
 }
@@ -241,7 +241,7 @@ async function refresh(src=''){
  await Promise.all([load('full',src),load('legacy',src)])
  const noFull=!datasets.full.data.length
  if(noFull&&datasets.legacy.data.length&&mode==='full'){
-    mode='legacy';speed=.5;show(current)
+    mode='legacy';show(current)
  }
  $('#notice').hidden=!noFull
  if(noFull)$('#notice').textContent=datasets.legacy.data.length?'全身赛程数据暂未载入，当前显示固定脚位测试。':'赛程数据尚未载入，下次更新后自动显示。'
