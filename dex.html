@@ -94,6 +94,9 @@
 #passBench .passGrid tr:first-child td{color:inherit;font-weight:400}
 #passBench .passGrid .chosen td{background:#edf6f4!important;color:#006d63!important;font-weight:650!important}
 @media(max-width:760px){.releaseBox{grid-template-columns:minmax(0,1fr);gap:8px}#passBench .passGrid td,#passBench .passGrid th{font-size:13px;padding:7px 4px}#passBench .passActions label{display:flex;width:100%;justify-content:space-between;align-items:center}#passBench .passActions select{flex:1}#passBench #passSeek button{font-size:14px}}
+#passSources[hidden]{display:none}#releaseExtra{background:#f6f9fa;padding:8px 14px;border-radius:10px;margin:14px 0}
+#releaseExtra .passGrid tr.chosen td{background:#e3f2ee!important}#releaseExtra th,#releaseExtra td{white-space:normal;font-variant-numeric:tabular-nums}
+@media(max-width:540px){#releaseExtra{padding:8px}#releaseExtra th,#releaseExtra td{font-size:12px!important;padding:8px 3px!important}}
 </style>
 <header><div><b>灵锶智能　/　Linxai</b><a href="./">返回篮球队</a></div></header>
 <main><h1>手指灵活度实验</h1>
@@ -133,6 +136,7 @@
 <div class="row"><h2>手指与掌面 · 传球落点</h2><a download href="release-study.json">下载试验记录</a></div>
 <p class="sub">从球在双手或单手前方的瞬间开始。正前方 2.5 米处设接球目标，中心高 1.24 米。绿色圆圈标出球心允许的 15 厘米偏差。它只代表接球位置，未模拟真人接稳。</p>
 <div class="hands passModes" role="group" aria-label="传球方式"><button data-release="both" aria-pressed="true">双手传球</button><button data-release="left">左手传球</button><button data-release="right">右手传球</button></div>
+<div class="row" style="margin:12px 0"><b>慢放回看</b><div class="hands" id="passSources" hidden><button data-clip-type="original" aria-pressed="true">原动作</button><button data-clip-type="refined">回弹阻尼</button></div></div>
 <div class="releaseBox">
 <div>
 <video id="passVideo" controls muted playsinline loop preload="none" aria-label="预选手型的传球慢动作"></video>
@@ -147,11 +151,19 @@
 <p id="passLegend" class="sub"></p>
 </div>
 </div>
+<p class="sub">落点图显示首轮预选手型的来球记录。切换慢放可查看首轮与回弹阻尼方案各自常规档的第一球。图中绿色圆圈以目标中心为圆心。</p>
 <div class="row passActions"><label>复测来球　<select id="passNoise"><option value="wide" selected>常规 · 500 次</option><option value="hard">较大扰动 · 500 次</option><option value="calm">轻微 · 200 次</option></select></label>
 <label>对照方案　<select id="passVariant"><option value="tuned" selected>预对齐并训练</option><option value="aligned">只预对齐</option><option value="initial">固定起点</option></select></label></div>
-<p class="sub">改变下拉选项可更新落点图和对照表。视频固定展示预对齐并训练后的常规组第一球，按实际触点与球的状态渲染。黄色标识接触点，青色标识发力手指。手指连接件为示意，视频先慢放触球过程，再加快展示飞行。</p>
+<p class="sub">改变下拉选项可更新落点图和对照表。视频按实际触点与球的状态渲染。黄色标识接触点，青色标识发力手指。手指连接件为示意，视频先慢放触球过程，再加快展示飞行。</p>
 <div class="scroll passGrid"><table><thead><tr><th>同一手型</th><th>通过</th><th>通过且未触顶</th><th>偏差</th></tr></thead><tbody id="releaseRows"></tbody></table></div>
-<h3 class="reviewTitle">预选手型 · 每档另测 10,000 球</h3>
+<div id="releaseExtra" hidden>
+<div class="row"><h3 style="margin:10px 0">离手动作复测</h3><a id="refineData" download>下载本批记录</a></div>
+<div class="row passActions"><label>批次　<select id="releaseBatch"><option value="friction">20,000 球</option><option value="gap">12,000 球</option></select></label><label>扰动　<select id="releaseForce"><option value="wide">常规</option><option value="hard">较大</option><option value="stress" selected>加压</option></select></label></div>
+<div class="scroll passGrid"><table><thead><tr><th>改动</th><th>通过</th><th>未触顶通过</th><th>复触</th><th>偏差</th></tr></thead><tbody id="refineRows"></tbody></table></div>
+<p class="sub" id="releaseFinding"></p>
+<details><summary>改动与复核方法</summary><p class="sub">沿用上方选定的三种手型和 15 厘米偏差上限。第一步用 56 轮重新训练掌球间距、速度和释放时机，第二步用 64 轮调整指腹回弹时的阻尼和出手参数。每批内所有方案使用同一组来球，两批使用不同种子。复触指第一次离手后又碰球。未触顶通过数额外要求所有手指和手腕的驱动力未碰到限幅。</p><p class="sub" id="releaseReview"></p></details>
+</div>
+<h3 class="reviewTitle">首轮预选手型 · 每档另测 10,000 球</h3>
 <div class="scroll passGrid"><table><thead><tr><th>分组</th><th>通过</th><th>通过且未触顶</th><th>偏差</th></tr></thead><tbody id="releaseRepeat"></tbody></table></div>
 <p id="passNote" class="sub"></p>
 <details><summary>所有 63 种手型</summary>
@@ -278,4 +290,4 @@
 <div class="row"><select id="task" aria-label="任务"><option value="dribble">单手拍球</option><option value="one">单手传球</option><option value="pair">双手传球</option></select><select id="noise" aria-label="扰动"><option value="verify">入围复测 · 500 次</option><option value="stress">较大扰动 · 200 次</option><option value="results">常规扰动 · 120 次</option></select></div>
 <p id="summary"></p><div class="scroll" id="ranking"><table><thead><tr><th>接触部位</th><th>成功</th><th>平均偏差</th><th>平均用时</th><th>重复触球</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p id="method" class="sub"></p><p class="sub">手腕按给定轨迹运动，指腹与掌面为弹性接触点，按组合重新对中。未建模全部手指的自碰撞和电机极限。常规位置扰动最大 4 毫米，较大扰动最大 9 毫米。单次测试不能换算为 300 秒拍球次数或传接球得分。</p><a href="contact_results.json" download>下载全部组合记录</a></section></main>
-<script src="dex.js?v=18.0"></script></html>
+<script src="dex.js?v=18.1"></script></html>

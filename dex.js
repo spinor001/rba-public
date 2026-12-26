@@ -595,6 +595,28 @@
   if(!res.ok)throw Error('传球数据暂不可用')
   const d=await res.json()
   let mode='both',latest=0,activeURL,loading,visible=false,reqFrame=0
+  const releaseData={}
+  let version='original'
+  const currentClip=()=>version==='refined'&&releaseData.friction?releaseData.friction.hands[mode].replay:d.hands[mode].replay
+  function refinedRows(){
+    if(!releaseData.friction)return
+    const band=$('releaseBatch').value,setting=$('releaseForce').value
+    const study=releaseData[band],entry=study.hands[mode].conditions[setting]
+    const names={original:'原手型',gap:'间距调整',selected:band==='gap'?'间距调整':'回弹阻尼'}
+    const table=$('refineRows')
+    table.replaceChildren()
+    for(const k of study.labels){
+      const item=entry[k]
+      drawRow('refineRows',[names[k],num(item.hits),num(item.clean),num(item.repeated),unit(item.median_error)],k==='selected')
+    }
+    const group=entry.selected
+    const label=modes[mode]+' · '+captions[setting]
+    $('refineData').href='release-'+band+'.json'
+    $('releaseFinding').textContent=label+'。'+names.selected+'方案未通过 '+num(group.n-group.hits)+' 次，其中起点已有接触 '+group.initial+' 次。前一方案的通过数为 '+num((entry.gap||entry.original).hits)+'。通过数与限幅并列展示。'
+    if(mode==='both'&&band==='friction'&&setting==='stress')$('releaseFinding').textContent+=' 本档以通过数优先时，保留间距调整方案。'
+    const errors=study.sample_checks.filter(x=>x.gpu!==x.cpu)
+    $('releaseReview').textContent='CPU 另核对本批 '+study.sample_checks.length+' 个样本，与 GPU 有 '+errors.length+' 个判定不同。'+(errors.length?'其中右手较大扰动组第 1,749 球在 GPU 上有两段接触，CPU 上为一段。此处保留 GPU 未通过记录。':'')
+  }
   const modes={left:'左手',right:'右手',both:'双手'}
   const variants={tuned:'预对齐并训练',aligned:'只预对齐',initial:'固定起点'}
   const captions={wide:'常规',hard:'较大扰动',stress:'加压'}
@@ -659,15 +681,16 @@
        const row=b.data[k-1]
        drawRow('releaseAll',[row.name,row.hits,row.clean,unit(row.median_error),Math.round(row.force_median)+' N',row.repeated,row.initial],row.mask===mask)
     }
-    const x=a.replay
-    $('passReplay').textContent=modes[mode]+'传球 · 首次接触 '+x.first_ms.toFixed(1)+' ms，离手 '+x.end_ms.toFixed(1)+' ms。'+(mode==='both'?'两手共同接触 '+x.simultaneous_ms.toFixed(1)+' ms。':'')+'本球落点偏差 '+unit(x.metrics.radial)+'。'
+    refinedRows()
+    const x=currentClip()
+    $('passReplay').textContent=(version==='original'?'原动作 · ':'回弹阻尼 · ')+modes[mode]+'传球 · 首次接触 '+x.first_ms.toFixed(1)+' ms，离手 '+x.end_ms.toFixed(1)+' ms。'+(mode==='both'?'两手共同接触 '+x.simultaneous_ms.toFixed(1)+' ms。':'')+'本球落点偏差 '+unit(x.metrics.radial)+'。'
     grid()
   }
   function rate(){
      v.defaultPlaybackRate=v.playbackRate=Number($('passRate').value)
   }
   function update(){
-     const meta=d.hands[mode].replay
+     const meta=currentClip()
      const i=Math.min(meta.time_ms.length-1,Math.floor((v.currentTime||0)*meta.fps))
      const ms=meta.time_ms[i]
      const pressure=meta.signals[i].flat().reduce((p,x)=>p+x,0)
@@ -679,7 +702,7 @@
   }
   async function footage(play=false){
      const generation=++latest
-     const key='release-'+mode
+     const key=(version==='original'?'release-':'return-')+mode
      const path=remote+key+'.mp4'
      v.pause()
      if(activeURL){URL.revokeObjectURL(activeURL);activeURL=''}
@@ -709,7 +732,7 @@
      if(!loading){visible=true;footage()}
      const k=latest
      if(!await loading||latest!==k)return
-     const meta=d.hands[mode].replay,step=b.dataset.event
+     const meta=currentClip(),step=b.dataset.event
      const i=step==='target'?meta.time_ms.length-1:meta.time_ms.findIndex(t=>t>=(step==='first'?meta.first_ms:meta.end_ms))
      v.pause();v.currentTime=(i+.25)/meta.fps
   }
@@ -728,6 +751,22 @@
   show();footage()
   const watch=new IntersectionObserver(items=>{if(items.some(x=>x.isIntersecting)){visible=true;footage();watch.disconnect()}},{rootMargin:'140px'})
   watch.observe(v)
+  ;(async()=>{
+     await Promise.all(['gap','friction'].map(async k=>{
+       const res=await fetch('release-'+k+'.json',{cache:'no-store'})
+       if(!res.ok)throw Error(k)
+       releaseData[k]=await res.json()
+     }))
+     $('passSources').hidden=false
+     $('releaseExtra').hidden=false
+     $('releaseBatch').onchange=$('releaseForce').onchange=refinedRows
+     for(const btn of box.querySelectorAll('[data-clip-type]'))btn.onclick=()=>{
+        version=btn.dataset.clipType
+        for(const b of box.querySelectorAll('[data-clip-type]'))b.setAttribute('aria-pressed',String(b.dataset.clipType===version))
+        show();footage(true)
+     }
+     refinedRows()
+  })().catch(e=>console.warn('离手复测没有加载',e.message))
   if(location.hash==='#passBench'){
     $('cubeVideo').pause()
     const align=()=>box.scrollIntoView()
