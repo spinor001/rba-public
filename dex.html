@@ -1,0 +1,22 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>手指灵活度实验 · 灵锶篮球队</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#142439;font:16px/1.65 system-ui,sans-serif}main,header div{width:min(94%,980px);margin:auto}header,section{background:white;border:1px solid #dde3ea}header div,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header div{padding:16px 0}a{color:#00736a}h1{margin:24px 0 0;font-size:28px}h2{font-size:20px;margin:0}p{margin:10px 0;color:#485970}section{border-radius:16px;padding:clamp(14px,3vw,28px);margin:18px 0}button,select{font:inherit;color:inherit;background:#eff4f7;padding:6px 10px;border:1px solid #dae3ea;border-radius:8px;cursor:pointer}button{background:#006e69;color:white}small,.sub{font-size:14px;color:#566981}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:15px}th,td{padding:10px;border-bottom:1px solid #e4ebef}th{background:#f3f6fa}tr:first-child td{color:#00736a;font-weight:600}.scroll{overflow:auto;max-height:300px;margin:14px 0}thead{position:sticky;top:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center}.net{display:grid;width:min(100%,330px);margin:auto;grid-template-columns:repeat(4,1fr);gap:5px;background:#152538;border-radius:12px;padding:16px}.net div{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}.net i{aspect-ratio:1;border-radius:3px}#summary{border-left:4px solid #ff6b29;padding:8px 12px;background:#fff7f1}#slider{width:100%;accent-color:#00736a}#step{min-height:46px}@media(max-width:680px){.grid{grid-template-columns:1fr}body{font-size:15px}th,td{padding:8px 6px}.net{width:260px}table{font-size:13px}th,td{padding:7px 4px}#ranking table{font-size:14px}}
+</style>
+<header><div><b>灵锶智能　/　Linxai</b><a href="./">返回篮球队</a></div></header>
+<main><h1>手指灵活度实验</h1><p>RTX 5070 训练与筛选 · MuJoCo 接触仿真 · 独立于比赛成绩</p>
+<div id="status">读取实验数据…</div>
+<section><h2>01　复原三阶魔方</h2><p>每组随机打乱 20 步。前 50 组用于训练指节跟踪补偿，下面展示另外 10 组。Kociemba 求解，每转 90° 由指尖推动转层，偏差需在 ±3° 内且松手后稳定。</p>
+<div class="grid"><div class="net" id="net" aria-label="魔方六面展开图"></div><div>
+<div class="row"><select id="mode" aria-label="用手"><option value="both">双手</option><option value="left">左手</option><option value="right">右手</option></select><select id="case" aria-label="测试组"></select></div>
+<p id="accuracy"></p><input type="range" min="0" value="0" id="slider" aria-label="转层进度"><p id="step"></p>
+<div class="row"><button id="prev">上一步</button><button id="auto">播放</button><button id="next">下一步</button></div></div></div>
+<p class="sub">图中显示每步结束后的贴纸状态。夹具固定其余两层并自动换面、对齐。每只手用一根两关节手指，左右结构对称。未测试自由抓握、连续换手和掉落恢复。</p><a href="cube_eval.json" download>下载转层和迁移记录</a></section>
+<section><h2>02　魔方补偿能否用于下拍？</h2><p>同一批 200 次来球。单指只接触一次，分离时球向下才计成功。各自用额外 50 次来球选择收指时机。</p>
+<div class="scroll"><table><thead><tr><th>控制器</th><th>固定 153 ms</th><th>调整收指后</th></tr></thead><tbody id="transfer"></tbody></table></div>
+<p id="decision"></p></section>
+<section><h2>03　五指与掌面组合</h2><p>每手 63 种非空组合，分别测试单手拍球、单手传球、双手对称传球。每种手型先用 12 组扰动选参数，再用相同的测试来球比较。</p>
+<div class="row"><select id="task" aria-label="任务"><option value="dribble">单手拍球</option><option value="one">单手传球</option><option value="pair">双手传球</option></select><select id="noise" aria-label="扰动"><option value="verify">入围复测 · 500 次</option><option value="stress">较大扰动 · 200 次</option><option value="results">常规扰动 · 120 次</option></select></div>
+<p id="summary"></p><div class="scroll" id="ranking"><table><thead><tr><th>接触部位</th><th>成功</th><th>平均偏差</th><th>平均用时</th><th>重复触球</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="method" class="sub"></p><p class="sub">手腕按给定轨迹运动，指腹与掌面为弹性接触点，按组合重新对中。未建模全部手指的自碰撞和电机极限。常规位置扰动最大 4 毫米，较大扰动最大 9 毫米。单次测试不能换算为 300 秒拍球次数或传接球得分。</p><a href="contact_results.json" download>下载全部组合记录</a></section></main>
+<script src="dex.js"></script></html>

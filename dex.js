@@ -1,0 +1,49 @@
+(async()=>{
+ const $=id=>document.getElementById(id)
+ const [cube,tests]=await Promise.all(['cube_eval','contact_results'].map(async name=>{
+   const response=await fetch(name+'.json',{cache:'no-store'})
+   return response.json()
+ }))
+ $('status').hidden=true
+ const colors={U:'#fff',D:'#ffdf34',R:'#f54a43',L:'#ff8a30',F:'#0ab37b',B:'#3688ef'}
+ const test=$('case'),slider=$('slider')
+ for(let i=0;i<10;i++)test.add(new Option('测试 '+(i+1),i))
+ let item,timer
+ function draw(){
+   const i=Number(slider.value),s=item.frames[i],step=item.steps[i-1]
+   $('net').innerHTML=[[2,1],[3,2],[2,2],[2,3],[1,2],[4,2]].map(([x,y],j)=>'<div style="grid-column:'+x+';grid-row:'+y+'">'+[...s.slice(9*j,9*j+9)].map(c=>'<i style="background:'+colors[c]+'"></i>').join('')+'</div>').join('')
+   $('step').textContent=i===0?'初始状态 · 已打乱 20 步':i+' / '+item.steps.length+'　'+step[0]+'　实测 '+step[1].toFixed(2)+'°'+(step[2]?'':' · 转层异常')+(i===item.steps.length?(item.ok?' · 已复原':' · 未复原'):'')
+   if(i===item.steps.length)stop()
+ }
+ function stop(){clearInterval(timer);timer=null;$('auto').textContent='播放'}
+ function select(){
+   stop()
+   const m=cube.modes[$('mode').value]
+   item=m.cases[Number(test.value)]
+   $('accuracy').textContent='夹具辅助复原 '+m.trained.success+' / 10 组，转层 '+m.trained.turns+' 次。平均误差从 '+m.base.mae.toFixed(2)+'° 降至 '+m.trained.mae.toFixed(2)+'°，最大误差 '+m.trained.worst.toFixed(2)+'°。'
+   slider.max=item.steps.length;slider.value=0;draw()
+ }
+ $('mode').onchange=test.onchange=select
+ slider.oninput=()=>{stop();draw()}
+ $('next').onclick=()=>{stop();slider.stepUp();draw()}
+ $('prev').onclick=()=>{stop();slider.stepDown();draw()}
+ $('auto').onclick=()=>{
+   if(timer)return stop()
+   if(slider.value===slider.max)slider.value=0
+   $('auto').textContent='暂停';timer=setInterval(()=>{slider.stepUp();draw()},480)
+ }
+ select()
+ const row=a=>'<tr>'+a.map(x=>'<td>'+x+'</td>').join('')+'</tr>'
+ $('transfer').innerHTML=cube.ball.map((r,i)=>row([i?'魔方补偿':'原单指控制',r.fixed.success+' / 200',r.tuned.success+' / 200<br>'+r.tuned.delay_ms+' ms'])).join('')
+ $('decision').textContent=cube.ball[1].tuned.success>cube.ball[0].tuned.success?'单指测试出现改善，需全身复核。':'本轮补偿未提升下拍成功率，篮球赛程保留原控制器。'
+ function rank(){
+   const dr=$('task').value==='dribble',pair=$('task').value==='pair'
+   const list=tests[dr?'dribble':'pass'][$('noise').value].filter(x=>x.pair===pair)
+   const a=list[0]
+   $('summary').textContent='本组领先　'+a.name+'　'+a.hits+' / '+a.n+'（'+(100*a.hits/a.n).toFixed(1)+'%）'
+   $('rows').innerHTML=list.map(r=>row([r.name,r.hits+' / '+r.n,r.error_m==null?'—':(100*r.error_m).toFixed(2)+' cm',r.duration==null?'—':(r.duration*1000).toFixed(1)+' ms',r.repeat])).join('')
+   $('ranking').scrollTop=0
+   $('method').textContent=(dr?'一次下拍后，球触地反弹至球心高 74 厘米时距中心小于 8 厘米。同成功数按用时排序。':'从出球区推向 2.5 米处，高 1.24 米的目标，中心偏差小于 15 厘米。同成功数按偏差排序。')+'平均数只统计成功样本。'
+ }
+ $('task').onchange=$('noise').onchange=rank;rank()
+})().catch(e=>{document.getElementById('status').textContent='实验记录加载失败，请刷新。';console.error(e)})
