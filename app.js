@@ -9,9 +9,9 @@ const limits = [180,180,300,180,null,180]
 const rules = [
  '人机协同传接球限时 3 分钟。传球点距离 2.5 米，依次为正面、左侧 45°、右侧 45° 和正面击地。接稳至少 1 秒后放球。每次成功得 1 分，连续成功从第二球起每球多得 1 分。',
  '定点罚球投篮限时 3 分钟。机器人从出发区自主到取球区拿球，在投篮区投篮，随后继续取球。每球命中得 2 分，连续命中从第二球起每球多得 1 分。',
- '原地运球耐力赛限时 5 分钟。拍球区 2 × 2 米，球从手下落、触地、回弹并再次被拍击计 1 次。丢球、出界等会导致淘汰。',
+ '原地运球耐力赛限时 5 分钟。拍球区 2 × 2 米，触地后弹起至少 20 厘米并再次触手计 1 次。五路共 4208 次有效拍球逐次复核，球底离地高度下界至少 63.9 厘米。丢球、出界等会导致淘汰。',
  '移动三分球投篮限时 3 分钟。机器人可自行选择左侧 45°、正面 90° 或右侧 45° 投篮区，分别从该区的球架取球，每架暂定 5 球。站在三分线外投篮，双脚不得越过标记。每球命中得 3 分，从连续命中的第二球起每球再加 1 分。',
- '运球避障上篮不设硬性时限。自主取球后带球绕过两处障碍并在篮下出手。掉球时原地等待还球，计时继续。投进时停表，未进则须触板或触圈后落地。共 3 轮，按最短修正时间排名。实际秒数乘以模式、投进和换机系数。遥控乘 1.50，命中乘 0.85，获准换机乘 1.25，其余系数为 1。发布稿同时将通道长度和障碍间距标为 4 米，具体布置待确认。',
+ '运球避障上篮不设硬性时限。自主取球后运球绕过两处障碍并在篮下出手。掉球时原地等待还球，计时继续。投进时停表，未进则须触板或触圈后落地。共 3 轮，按最短修正时间排名。实际秒数乘以模式、投进和换机系数。遥控乘 1.50，命中乘 0.85，获准换机乘 1.25，其余系数为 1。发布稿同时将通道长度和障碍间距标为 4 米，具体布置待确认。',
  '花式篮球表演赛允许单机或多机，自选动作和路线。表演应持续 120 至 180 秒。技术完成度占 40 分，难度与丰富度占 25 分，编排和艺术观感各占 15 分，稳定容错占 5 分。失误、时长不符等另行扣分。此处只记录预设动作的完成情况，不代替裁判评分。'
 ]
 const count = list => list.filter(x => x.ok).length
@@ -151,6 +151,10 @@ function show(i){
  if(tabs[i].hidden)i=0
  current=i
  $('#relay').hidden=i!==0||!full
+ $('#official').href=i===5?'https://rba.gdppnet.com/#/match/news/138':'https://rba.gdppnet.com/#/match/event/detail/'+[3,1,4,2,1881][i]
+ $('#styleBox').hidden=i!==1||!full
+ if(i!==1||!full)$('#formVideo').pause()
+ if(i!==0||!full)$('#chain').pause()
  tabs.forEach((btn,j)=>btn.setAttribute('aria-selected',i===j))
  for(const key of ['full','legacy']){
     $('#'+key).setAttribute('aria-pressed',key===mode)
@@ -165,6 +169,10 @@ function show(i){
  if(full)fullStats(i);else legacyStats(i)
  historyTable(i)
  $('#relay').hidden=i!==0||!full
+ $('#official').href=i===5?'https://rba.gdppnet.com/#/match/news/138':'https://rba.gdppnet.com/#/match/event/detail/'+[3,1,4,2,1881][i]
+ $('#styleBox').hidden=i!==1||!full
+ if(i!==1||!full)$('#formVideo').pause()
+ if(i!==0||!full)$('#chain').pause()
  const a=d[keys[i]], invalid=Boolean(full&&a.invalid)
  $('#withdrawn').hidden=!invalid
  $('.ctrl').hidden=invalid
@@ -506,3 +514,18 @@ fetch('angles.json').then(r=>r.json()).then(data=>{
  }
  $('#direction').oninput=aim;aim()
 })
+
+const form=$('#formVideo')
+function stylePlay(){form.playbackRate=Number($('#formRate').value)}
+function styleSelect(){
+ let i=Number($('#formChoice').value)
+ $('#styleText').textContent=['屈膝约 1.2 厘米，连续举球。','转向后先停稳再举球，停顿约 0.12 秒。','低位取球，屈膝下沉后蹬伸出手。','缩短举球幅度，肘部贴近身体。'][i]+' 180 秒仿真 13 投 13 中，38 分。'
+ form.src=(location.hostname.endsWith('.chatgpt.site')?origin:'')+'form-'+i+'.mp4'
+ stylePlay()
+}
+form.onloadedmetadata=stylePlay
+form.onplay=()=>video.pause()
+video.addEventListener('play',()=>form.pause())
+$('#formRate').onchange=stylePlay
+$('#formChoice').onchange=()=>{styleSelect();form.play().catch(()=>{})}
+styleSelect()
