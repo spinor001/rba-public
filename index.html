@@ -147,7 +147,7 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 @media(max-width:520px){.intro>div:first-child p,a[href="dex.html"]{font-size:14px}}
 #showPicks{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:15px}
 #showPicks a{margin-left:auto;font-size:14px;color:#006e69;padding:6px 0}
-#showPicks button,#handPicks button{font-size:15px;padding:8px 15px;color:#264766;background:#e4eaf0;border-radius:6px}#showPicks button[aria-pressed=true],#handPicks button[aria-pressed=true]{background:#006e69;color:#fff}#handPicks[hidden]{display:none!important}</style>
+#pickupChoice button,#showPicks button,#handPicks button{font-size:15px;padding:8px 15px;color:#264766;background:#e4eaf0;border-radius:6px}#pickupChoice button[aria-pressed=true],#showPicks button[aria-pressed=true],#handPicks button[aria-pressed=true]{background:#006e69;color:#fff}#handPicks[hidden]{display:none!important}</style>
 <header><div class="wrap"><div class="brand"><b><svg width="34" height="34" viewBox="0 0 36 36"><g transform="rotate(-30 18 18)" stroke="#142133" fill="#ff6729" stroke-width="1.9"><circle cx="18" cy="18" r="16"/><path fill="none" d="M2 18h32M18 2v32M7 6Q21 18 7 30M29 6Q15 18 29 30"/></g></svg>SPINOR<span>灵锶篮球队</span></b><div class="partners">Linxai<em>灵锶智能</em></div></div><a href="https://www.gdppnet.com/upload/file/20260929/1790647688638.pdf" target="_blank" rel="noopener">RBA 竞赛规则</a></div></header>
 <main class="wrap"><div class="row intro"><div><h1>灵锶篮球队</h1><p>CASBOT 02　/　双臂各 7 自由度　/　MuJoCo 物理仿真</p></div><div><span id="version" class="tag">RBA 2027</span><div class="meta" id="date"></div></div></div>
 <div class="row switches"><nav role="tablist" aria-label="比赛项目"><button role="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="5"/><path d="M2 10v5l5 6m15-11v5l-5 6M3 12l6 4m12-4-6 4"/></svg>人机协同传接球</button><button role="tab"><svg viewBox="0 0 24 24"><path d="M2 9h20M4 10l3 11h10l3-11M6 10l10 11m2-11L8 21"/><circle cx="12" cy="5" r="3"/></svg>定点罚球投篮</button><button role="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="7"/><path d="M5 9h14M12 2q-5 7 0 14M4 21h16"/></svg>原地运球耐力赛</button>
@@ -163,17 +163,23 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <div class="grid" hidden><article class="stage"><div class="screen"><div id="withdrawn" role="status" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><path d="M8 8l24 24"/></svg><strong>旧成绩已撤销</strong><span></span></div><video muted loop playsinline preload="metadata"></video><img hidden alt="训练场俯视图"><span class="badge"></span><span class="msg" hidden>视频暂时无法加载，请稍后重试</span></div><div class="ctrl"><button id="play" aria-label="播放或暂停">▶</button><span id="clock">0:00</span><input type="range" value="0" min="0" step=".01" max="1" aria-label="回放进度"><select id="rate" aria-label="播放倍速"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select><button id="view">场地俯视</button><button id="fs" aria-label="全屏">全屏</button></div></article>
 <article class="metrics" aria-live="polite"></article></div>
 <section class="panel" id="ground" hidden>
-<div class="row" style="flex-wrap:wrap"><h2>无杆取球 · 全身平衡</h2><a download href="ground-free.json">下载复测记录</a></div>
+<div class="row" style="flex-wrap:wrap"><h2>无杆取球 · 全身平衡</h2><a download href="ground-free.json" id="groundReport">下载复测记录</a></div>
+<div class="row" style="justify-content:flex-start;flex-wrap:wrap;margin-top:12px" id="pickupChoice"><button data-pick="link" aria-pressed="true">取球 → 左右手运球</button><button data-pick="lift" aria-pressed="false">单独取球复测</button></div>
 <div class="grid" style="margin-top:12px"><div>
-<video id="groundClip" controls muted loop playsinline preload="none" poster="ground-free.jpg" style="height:auto;aspect-ratio:16/9;border-radius:10px"></video>
+<video id="groundClip" controls muted loop playsinline preload="none" poster="ground-dribble.jpg" style="height:auto;aspect-ratio:16/9;border-radius:10px"></video>
 <div class="row" style="margin-top:10px;flex-wrap:wrap"><span class="meta" id="pickState" aria-live="off">准备取球</span><a download id="downloadGround">下载视频</a></div>
 </div>
 <div>
+<div id="linkedFacts"><div class="row" style="gap:8px;flex-wrap:wrap"><strong style="font-size:26px;color:#006e69">50 次交替拍球</strong><span class="meta">连续轨迹 · 36.33 秒</span></div>
+<p>从地面夹起同一颗球，起立后松手落球，左右手各下拍 25 次。首拍不计入循环，共 49 次手 → 地 → 手。</p>
+<p class="meta" style="margin-top:10px">按 2,000 Hz 重放 72,652 步关节力矩，双脚全程承重，最大脚漂低于 0.79 毫米。模拟手球瞬时接触力峰值约 406 N，实机承受能力待确认。</p>
+<p class="meta" style="margin-top:10px">双脚已就位，相距 89 厘米，超出耐力赛初始站位圈。此为取球与运球衔接专项，不计正式赛程成绩。</p></div>
+<div id="liftFacts" hidden>
 <div class="row" style="gap:8px;flex-wrap:wrap"><strong style="font-size:27px;color:#006e69">50 / 50 组</strong><span class="meta">独立复测通过</span></div>
 <p>仅驱动关节，双脚支撑，双手夹起地面静止球。回放中球心由 11 厘米升至 111.5 厘米，起立后持稳约 1.5 秒。</p>
-<p class="meta" style="margin-top:12px">球位横纵各偏移最多 25 毫米，测量误差各不超过 1 毫米。复测最大脚漂 0.81 毫米以内，峰值力矩 72.39 N·m。双脚间距 89 厘米，弯腰前倾约 92°。双脚已就位，未测试视觉找球、走近和实机平衡。</p>
+<p class="meta" style="margin-top:12px">球位横纵各偏移最多 25 毫米，测量误差各不超过 1 毫米。复测最大脚漂 0.81 毫米以内，峰值力矩 72.39 N·m。双脚间距 89 厘米，弯腰前倾约 92°。双脚已就位，未测试视觉找球、走近和实机平衡。</p></div>
 <p class="meta" id="groundMethod" style="margin-top:10px"></p></div></div>
-<details style="margin-top:15px"><summary>动作复核与早期对照</summary>
+<details style="margin-top:15px"><summary>单独取球复核与早期对照</summary>
 <p class="meta">对同一初始状态只重放 17,420 步关节力矩，最大位置状态差为 0。独立复测检查双脚承重、双手持续接触、关节限位及力矩截断。完整上篮还需验证步态衔接。</p>
 <a href="ground.json" download>早期指定姿态的取球测试</a></details></section>
 <section class="panel" id="training" hidden>
@@ -254,7 +260,7 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <p>采用 RBA 9 月 29 日发布稿。场地 15 × 12 米，篮圈高度 2.60 米，5 号球。俯视图用于示意场地分区，取球设施、投篮位置和部分标线依据示意图估算。</p>
 <p>模型由七轴版骨架几何估算关节位置，惯量、驱动、手掌与接触面采用近似值。控制器读取仿真状态，未计入实机感知误差、网络延时和电机发热。单机成绩不代表正式比赛排名。花式组合预演单独展示，成绩仅按实际完成的仿真记录统计。</p>
 <p>成绩区展示最近一次实测。分段训练通过率与完整赛程分数分开统计。</p></details>
-<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=13.2"></script>
+<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=13.3"></script>
 
 
 

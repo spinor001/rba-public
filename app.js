@@ -230,6 +230,35 @@ function updateHands(){
     btn.setAttribute('aria-pressed',String(btn.dataset.side===selectedHand))
  }
 }
+let pickMode=location.search.includes("pick=lift")?'lift':'link',linkLog=null
+function choosePickup(){
+ const ground=$('#groundClip'),combo=pickMode==='link'
+ const clip=combo?'ground-dribble':'ground-free'
+ const root=location.hostname.endsWith('.chatgpt.site')?origin:''
+ if(ground.dataset.key!==clip){
+    ground.dataset.key=clip
+    ground.poster=root+clip+'.jpg';ground.src=root+clip+'.mp4'
+    $('#downloadGround').href=ground.src
+    $('#groundReport').href=clip+'.json'
+    $('#groundReport').textContent=combo?'下载逐拍记录':'下载复测记录'
+ }
+ if(combo&&!linkLog)fetch('ground-dribble.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{linkLog=d.sequence.map(x=>x.t)}).catch(()=>{})
+ $('#linkedFacts').hidden=!combo;$('#liftFacts').hidden=combo
+ for(const b of document.querySelectorAll('[data-pick]'))b.setAttribute('aria-pressed',String(pickMode===b.dataset.pick))
+ ground.ontimeupdate=()=>{
+    const t=ground.currentTime
+    let info=t<.3?'准备取球':t<4.486?'屈髋俯身':t<4.7005?'双手合拢':t<7.21?'起身抬球':'保持平衡'
+    if(combo&&t>=9.445){
+        const n=linkLog?countAt(linkLog,t):0
+        info=!linkLog?'左右交替':!n?'松手落球':(n%2?'左手':'右手')+' · '+n+' / '+linkLog.length
+    }
+    $('#pickState').textContent=t.toFixed(2)+' 秒　'+info
+ }
+}
+for(const b of document.querySelectorAll('[data-pick]'))b.onclick=()=>{
+ pickMode=b.dataset.pick;choosePickup()
+ $('#groundClip').play().catch(()=>{})
+}
 function show(i){
  const {data,src}=datasets[mode],full=mode==='full'
  const d=data[0]
@@ -241,12 +270,7 @@ function show(i){
  const ground=$('#groundClip')
  $('#ground').hidden=!full||![2,4].includes(i)
  if(!$('#ground').hidden){
-    if(!ground.src)ground.src=(location.hostname.endsWith('.chatgpt.site')?origin:'')+'ground-free.mp4'
-    $('#downloadGround').href=ground.src
-    ground.ontimeupdate=()=>{
-        const t=ground.currentTime
-        $('#pickState').textContent=t.toFixed(2)+' 秒　'+(t<.3?'准备取球':t<4.486?'屈髋俯身':t<4.7005?'双手合拢':t<7.21?'起身抬球':'保持平衡')
-    }
+    choosePickup()
     $('#groundMethod').textContent=i===4?'上方历史赛程采用假设的 1 米供球台。本专项采用取球区中心地面球，尚未计入赛程成绩。':'上方原地运球的开场托球杆是模拟供球装置。此处单独演示无需供球装置的取球动作。'
     if(location.hash==='#ground'&&!ground.dataset.visited){
        ground.dataset.visited='1'
