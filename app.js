@@ -23,8 +23,38 @@ const seconds = t => (Number.isFinite(t) ? +t.toFixed(3)+' 秒' : '—')
 const angle = t => (Number.isFinite(t) ? +t.toFixed(2)+'°' : '—')
 const origin = 'https://rba.spinor4d.com/'
 const datasets = {full:{data:[],src:''},legacy:{data:[],src:''}}
-let mode = 'full', current = 0, speed = 2, chosen = false, downloadURLs = []
+let mode = 'full', current = new URLSearchParams(location.search).get('show')==='combo'?5:0, speed = 2, chosen = false, downloadURLs = []
 
+let showMode='combo'
+const isCombo=()=>mode==='full'&&current===5&&showMode==='combo'
+for(const button of document.querySelectorAll('[data-show]')){
+ button.onclick=()=>{
+    if(showMode===button.dataset.show)return
+    showMode=button.dataset.show
+    show(5)
+ }
+}
+const sequence=[[0,'胯下连续换手'],[5.3,'转身控球'],[17.4,'收球投篮'],[21,'单人双球'],[42,'三机交叉传球'],[63,'反向转身组合'],[84,'三机六球'],[105,'轮投收尾']]
+function showPreview(){
+ $('.metrics').innerHTML=`
+    <div><div class="row"><h2>花式篮球组合</h2><span class="tag">编排预演</span></div>
+    <p style="margin:16px 0;font-weight:600;color:#006e69;font-size:18px">胯下换手　·　转身　·　投篮</p></div>
+    <div class="stats"><div><span class="meta">视频时长</span><strong id="comboTime">读取中</strong></div>
+      <div><span class="meta">比赛规定时长</span><strong>120–180 秒</strong></div></div>
+    <div id="jumpCombo" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>
+    <p class="note"><strong>仅用于检查动作衔接</strong>机器人通过逆运动学摆出姿态，篮球轨迹分段仿真。整套动作尚未通过全身动力学验证，不计入比赛成绩。</p>`
+ for(const [t,label] of sequence){
+   const b=document.createElement('button')
+   b.textContent=Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+' '+label
+   b.style.cssText='background:#e9f4f2;color:#005d55;font-size:13px;padding:8px 3px;border-radius:7px'
+   b.onclick=()=>{video.currentTime=t;play()}
+   $('#jumpCombo').append(b)
+ }
+ $('#rules').textContent=rules[5]
+ $('#limits').hidden=true
+ $('#historytitle').textContent='花式篮球 · 全身实测记录'
+ $('#hint').textContent='下表只统计全身仿真。切换到「全身实测」可查看对应的最新回放。'
+}
 function deltaText(delta,unit,lowerBetter=false){
  if(delta == null)return '<span class="meta">本模式首轮</span>'
  const signed = (delta>0?'+':'') + Number(delta.toFixed(2))
@@ -129,6 +159,11 @@ function setRate(){
 function updateClock(){
  seek.max=video.duration||1
  seek.value=video.currentTime
+ if(isCombo()){
+    $('#clock').textContent=video.currentTime.toFixed(1)+'s'
+    $('.badge').textContent='预演  /  '+sequence.filter(x=>video.currentTime>=x[0]).at(-1)[1]
+    return
+ }
  const prelude=datasets[mode].data[0]?.[keys[current]]?.prelude_s||0;$('#clock').textContent=video.currentTime<prelude?'预备':Math.min(video.currentTime-prelude,datasets[mode].data[0]?.[keys[current]]?.t||Infinity).toFixed(1)+'s'
  $('.badge').textContent=current===2&&selectedHand!=='both'?(handSet?.fast?.[selectedHand]?.label || (selectedHand==='left'?'左手单拍':'右手单拍')):mode==='full'?'全身仿真  /  '+titles[current]:
    ['固定脚位  /  P'+Math.min(4,1+Math.floor(video.currentTime*4/(video.duration||1))),'定点投篮  /  标准动作','固定脚位  /  左右交替'][current]
@@ -172,6 +207,9 @@ function show(i){
  $('nav').classList.toggle('expanded',tabs.slice(3).some(btn=>!btn.hidden))
  if(tabs[i].hidden)i=0
  current=i
+ const combo=isCombo()
+ $('#showPicks').hidden=i!==5||!full
+ for(const btn of document.querySelectorAll('[data-show]'))btn.setAttribute('aria-pressed',String(btn.dataset.show===showMode))
  updateHands()
  $('#relay').hidden=i!==0||!full
  $('#official').href=i===5?'https://rba.gdppnet.com/#/match/news/138':'https://rba.gdppnet.com/#/match/event/detail/'+[3,1,4,2,1881][i]
@@ -188,7 +226,7 @@ function show(i){
     $('#'+key).disabled=!datasets[key].data.length
  }
  if(!d)return
- $('#training').hidden=false
+ $('#training').hidden=combo
  $('#currentResults').textContent=(full?'全身赛程':'固定脚位')+' · 当前成绩'
  $('#latestCards').innerHTML=keys.flatMap((k,j)=>{
     const a=d[k];if(!a)return []
@@ -196,13 +234,13 @@ function show(i){
     const label=a.invalid?'不计分':j===2?seconds(a.t)+(a.failures?.length?' · 有淘汰':''):j===4?'完赛 '+a.n+' / '+a.total+' 轮':j===5?'未计裁判分':full?a.n+' / '+a.total+' 球':'独立扰动测试'
     return '<div><span>'+titles[j]+'</span><b class="'+(a.invalid||j===4&&a.n<a.total?'alert':'ok')+'">'+value+'</b><i>'+label+'</i></div>'
  }).join('')
- $('#date').textContent=time(d)+' 更新'
- $('#version').textContent='迭代 '+ver(d.version)
+ $('#date').textContent=combo?'不计入实测成绩':time(d)+' 更新'
+ $('#version').textContent=combo?'动作编排':'迭代 '+ver(d.version)
  $('.grid').hidden=$('#history').hidden=false
  $('#legacyinfo').hidden=full
  $('#fullinfo').hidden=!full
- if(full)fullStats(i);else legacyStats(i)
  historyTable(i)
+ if(combo)showPreview();else if(full)fullStats(i);else legacyStats(i)
  $('#relay').hidden=i!==0||!full
  $('#official').href=i===5?'https://rba.gdppnet.com/#/match/news/138':'https://rba.gdppnet.com/#/match/event/detail/'+[3,1,4,2,1881][i]
  $('#spacing').hidden=i!==2||!full
@@ -212,7 +250,7 @@ function show(i){
  $('#styleBox').hidden=i!==1||!full
  if(i!==1||!full)$('#formVideo').pause()
  if(i!==0||!full)$('#chain').pause()
- const a=d[keys[i]], invalid=Boolean(full&&a.invalid)
+ const a=d[keys[i]], invalid=Boolean(!combo&&full&&a.invalid)
  $('#withdrawn').hidden=!invalid
  $('.ctrl').hidden=invalid
  if(invalid){
@@ -228,7 +266,8 @@ function show(i){
  const single=i===2&&selectedHand!=='both'&&handSet
  const fast=single&&selectedHand.startsWith('fast')
  const folder=fast?'fast':full?'single':'fixed_single'
- const mediaPath=single?(location.hostname.endsWith('.chatgpt.site')?origin:src)+(fast?handSet.fast[selectedHand].file:folder+'-'+selectedHand):src+(full?'full-':'fixed-')+keys[i], stamp='?v='+encodeURIComponent(d.date)
+ const mediaBase=location.hostname.endsWith('.chatgpt.site')?origin:src
+ const mediaPath=combo?mediaBase+'combo':single?mediaBase+(fast?handSet.fast[selectedHand].file:folder+'-'+selectedHand):mediaBase+(full?'full-':'fixed-')+keys[i], stamp='?v='+encodeURIComponent(d.date)
  if(single){
     const m=handSet[folder][selectedHand],tag=fast?m.label:selectedHand==='left'?'左手':'右手'
     $('.metrics').innerHTML='<div><div class="row"><h2>'+tag+(fast?' · 单机测试':' · 单手拍球')+'</h2><span class="meta">300 秒</span></div><div class="big">'+m.n+'<span> 次</span></div><div class="delta">每秒 '+(m.n/300).toFixed(2)+' 次有效拍球</div></div><div class="stats"><div>触球 '+m.total+' 次</div><div>反弹高度下界 '+(m.rebound.minimum_lower_bound_m*100).toFixed(1)+' cm</div><div>躯干最大倾角 '+m.tilt+'°</div></div><p class="note">'+escapeHTML(m.details)+'</p>'
@@ -242,7 +281,8 @@ function show(i){
  $('#view').hidden=i>=3
  if(i<3)img.src=keys[i]+'-court.jpg'
  video.src=mediaPath+'.mp4'+stamp
- video.setAttribute('aria-label',titles[i]+'仿真回放')
+ if(i===5)$('#showDownload').href=video.src
+ video.setAttribute('aria-label',titles[i]+(combo?'组合预演':'仿真回放'))
  updateClock()
  viewCourt(false)
  setRate()
@@ -270,7 +310,10 @@ $('#play').onclick=video.onclick=()=>{
 }
 video.onplay=()=>$('#play').textContent='Ⅱ'
 video.onpause=()=>$('#play').textContent='▶'
-video.onloadedmetadata=()=>{setRate();updateClock()}
+video.onloadedmetadata=()=>{
+ setRate();updateClock()
+ if(isCombo())$('#comboTime').textContent=seconds(video.duration)
+}
 video.onerror=()=>$('.msg').hidden=video.hidden
 video.ontimeupdate=updateClock
 seek.oninput=()=>video.currentTime=+seek.value
