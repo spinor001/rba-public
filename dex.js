@@ -439,6 +439,30 @@
      $('cycleCounter').textContent=t>until?'计时结束 · '+clip.counted+' 个循环':n+' / '+clip.contacts+' 拍'
      $('cycleFrame').textContent=t.toFixed(2)+' 秒　'+(n?'上一拍峰值 '+list[index].force_N.toFixed(1)+' N'+(index>0?'，偏差 '+list[index].return_mm.toFixed(1)+' mm':''):'等待首次触球')
   }
+  async function showFresh(){
+    const res=await fetch('cycle-fresh.json',{cache:'no-store'})
+    if(!res.ok)return
+    const data=await res.json()
+    const titles={wide:'常规 50 拍',shift:'较大扰动 50 拍',outside:'加压 50 拍',endurance:'5 分钟'}
+    function build(metric){
+      const table=$('freshRows')
+      table.replaceChildren()
+      for(const [task,batch] of Object.entries(data.tests)){
+        for(const hand of ['left','right']){
+           const g=batch[hand],tr=table.insertRow()
+           for(const value of [titles[task],display(hand),...['curve2','curve3'].map(id=>g.versions[id][metric]+' / '+g.n)])tr.insertCell().textContent=value
+        }
+      }
+      for(const btn of box.querySelectorAll('[data-count]'))btn.setAttribute('aria-pressed',String(btn.dataset.count===metric))
+      const h=data.tests.outside
+      const fails=hand=>h[hand].n-h[hand].versions.curve3.passed
+      $('freshLoss').textContent='第三版加压档仍有左手 '+fails('left')+' 组、右手 '+fails('right')+' 组中断。'+(data.tests.endurance?'5 分钟另用左右各 192 组新来球。':'')
+    }
+    for(const b of box.querySelectorAll('[data-count]'))b.onclick=()=>build(b.dataset.count)
+    build('passed')
+    $('freshBlock').hidden=false
+  }
+  showFresh().catch(e=>console.warn(e.message))
   async function ready(){
     if(!filmLoad){
        const url=src,rev=token

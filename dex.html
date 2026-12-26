@@ -68,11 +68,12 @@
 #cycleFrame{margin:6px 0;min-height:45px;font-variant-numeric:tabular-nums}
 #cycleGraph{width:100%;height:120px;display:block;cursor:crosshair}
 #cycleChapters button{background:#fff;color:#23514f;flex:1;padding:5px;font-size:14px}
-#continuous .cycleList{max-height:none}
+#continuous .cycleList{max-height:none}#continuous .cycleList table{font-variant-numeric:tabular-nums}#continuous #freshRows td:last-child{color:#006e65;font-weight:650}#freshBlock .hands button{white-space:nowrap}#freshBlock .reviewTitle{font-weight:400}#cycleTotals td{white-space:normal}
 #continuous tr:first-child td{font-weight:400;color:inherit}
 #cycleTotals tr td:last-child,#continuous #cycleTotals tr:first-child td:last-child{font-weight:650;color:#006b63}
 #cycleFailures td:last-child{white-space:normal}
 @media(max-width:780px){.cyclePreview{grid-template-columns:minmax(0,1fr);gap:4px}.cycleInfo{padding:12px}#cycleFrame{min-height:23px}#continuous .cycleList th,#continuous .cycleList td{padding:7px 4px;font-size:13px}}
+@media(max-width:540px){#continuous .cycleList table{font-size:12px}#continuous #cycleTotals td,#continuous #cycleTitles th{font-size:12px;padding:8px 2px;word-spacing:-1px}#continuous #cycleTotals td:not(:first-child){white-space:nowrap}#continuous #freshRows td:first-child{white-space:normal}}
 </style>
 <header><div><b>灵锶智能　/　Linxai</b><a href="./">返回篮球队</a></div></header>
 <main><h1>手指灵活度实验</h1><p>RTX 5070 训练与筛选 · MuJoCo 接触仿真 · 独立于比赛成绩　<a href="#touch">看单手下拍对照 ↓</a>　<a href="#palmControl">掌面复测 ↓</a>　<a href="#palmGpuSeries">并行单拍 ↓</a>　<a href="#continuous">连续控球 ↓</a>　<a href="#materialStudy">换球复测 ↓</a></p>
@@ -123,7 +124,17 @@
 <div class="row" id="cycleChapters"><button data-chapter="0">首拍</button><button data-chapter="0.5">中段</button><button data-chapter="1">末拍</button></div>
 </div></div>
 <p class="sub" id="cycleFacts"></p><p class="sub" id="cycleCompliance"></p>
-<h3 class="reviewTitle">多组连续复测</h3>
+<div id="freshBlock" hidden>
+<div class="row reviewTitle"><h3 style="font-size:18px;margin:0">新来球复测</h3><a style="font-size:14px" download href="cycle-fresh.json">下载新样本</a></div>
+<p class="sub">第二版与第三版使用同一批新来球。每次测试一只手，全程不补球。下表按版本分别列出通过组数和通过且未触及驱动力上限的组数。</p>
+<div class="hands" role="group" aria-label="新来球指标" style="margin-bottom:8px">
+<button data-count="passed" aria-pressed="true">整段通过</button><button data-count="clean">通过且未触顶</button></div>
+<div class="scroll cycleList"><table><thead><tr><th>测试</th><th>手</th><th>第二版</th><th>第三版</th></tr></thead><tbody id="freshRows"></tbody></table></div>
+<p class="sub" id="freshLoss"></p>
+<details><summary>新样本测试范围</summary>
+<p class="sub">常规、较大和加压档的连续 50 拍，每只手各运行 1,536 组，来球扰动范围沿用单拍试验。扰动档位作用于第一球的水平与竖向初始状态和初期测量，后续每拍都带有测量噪声。5 分钟专项使用常规档来球。未通过的组次和中断原因保留在下载记录内。</p>
+</details></div>
+<h3 class="reviewTitle">历版固定来球对照</h3>
 <p class="sub" id="setScope"></p>
 <div class="scroll cycleList"><table><thead><tr id="cycleTitles"></tr></thead><tbody id="cycleTotals"></tbody></table></div>
 <p id="cycleNote" class="sub"></p>
@@ -210,4 +221,4 @@
 <div class="row"><select id="task" aria-label="任务"><option value="dribble">单手拍球</option><option value="one">单手传球</option><option value="pair">双手传球</option></select><select id="noise" aria-label="扰动"><option value="verify">入围复测 · 500 次</option><option value="stress">较大扰动 · 200 次</option><option value="results">常规扰动 · 120 次</option></select></div>
 <p id="summary"></p><div class="scroll" id="ranking"><table><thead><tr><th>接触部位</th><th>成功</th><th>平均偏差</th><th>平均用时</th><th>重复触球</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p id="method" class="sub"></p><p class="sub">手腕按给定轨迹运动，指腹与掌面为弹性接触点，按组合重新对中。未建模全部手指的自碰撞和电机极限。常规位置扰动最大 4 毫米，较大扰动最大 9 毫米。单次测试不能换算为 300 秒拍球次数或传接球得分。</p><a href="contact_results.json" download>下载全部组合记录</a></section></main>
-<script src="dex.js?v=17.3"></script></html>
+<script src="dex.js?v=17.4"></script></html>
