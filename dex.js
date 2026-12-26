@@ -1,5 +1,38 @@
 (async()=>{
  const $=id=>document.getElementById(id)
+ const video=$('cubeVideo'),mode=$('mode'),rate=$('videoRate'),download=$('videoDownload')
+ const host=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
+ const hands=document.querySelectorAll('[data-hand]')
+ function setRate(){
+   video.defaultPlaybackRate=video.playbackRate=Number(rate.value)
+ }
+ function switchVideo(){
+   const key=mode.value,label=mode.selectedOptions[0].textContent
+   for(const button of hands)button.setAttribute('aria-pressed',String(button.dataset.hand===key))
+   if(video.dataset.hand===key)return
+   video.dataset.hand=key
+   $('videoError').hidden=true
+   const file='cube-'+key
+   video.setAttribute('aria-label','测试 1 · '+label+'复原三阶魔方仿真回放')
+   video.poster=host+file+'.jpg'
+   video.src=host+file+'.mp4'
+   download.href=video.src
+   download.download=file+'.mp4'
+   download.querySelector('span').textContent='下载'+label+'视频'
+   setRate()
+   video.play().catch(()=>{}) // Native controls remain available when autoplay is blocked.
+ }
+ video.muted=true
+ video.addEventListener('error',()=>{$('videoError').hidden=false})
+ video.addEventListener('loadedmetadata',setRate)
+ rate.onchange=setRate
+ mode.addEventListener('change',switchVideo)
+ for(const button of hands)button.onclick=()=>{
+   if(button.dataset.hand===mode.value)return
+   mode.value=button.dataset.hand
+   mode.dispatchEvent(new Event('change'))
+ }
+ switchVideo()
  const [cube,tests]=await Promise.all(['cube_eval','contact_results'].map(async name=>{
    const response=await fetch(name+'.json',{cache:'no-store'})
    return response.json()
