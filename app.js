@@ -162,6 +162,7 @@ function show(i){
     $('#'+key).disabled=!datasets[key].data.length
  }
  if(!d)return
+ $('#training').hidden=false
  $('#currentResults').textContent=(full?'全身赛程':'固定脚位')+' · 当前成绩'
  $('#latestCards').innerHTML=keys.flatMap((k,j)=>{
     const a=d[k];if(!a)return []
@@ -284,10 +285,7 @@ refresh().then(()=>{if(remote)refresh(remote)})
 setInterval(()=>refresh(remote),60000)
 
 
-let gaitCount=0,trainingLength=0, gpuCount=0, trainingLink
-function trainingStatus(o){
- return o?.ok===true?'<b class="ok">通过</b>':o?.ok===false?'<b class="alert">未通过</b>':'待测'
-}
+let gaitCount=0
 async function loadTraining(src=''){
  try{
   const response=await fetch(src+'training.json',{cache:'no-store',signal:AbortSignal.timeout(15000)})
@@ -307,29 +305,6 @@ async function loadTraining(src=''){
       $('#gaitdetail').textContent='第 '+valid[0].epoch+' 轮 · 净前进 '+o[0].toFixed(2)+' 米 · 用时 '+o[4].toFixed(2)+' 秒 · 终点偏差 '+(100*Math.hypot(o[0]-5.45,o[5])).toFixed(1)+' 厘米。倍速播放不会改变这些数值。'
     }else $('#gaitstats').textContent='尚无通过站稳检查的候选'
   }
-  if((data.length<trainingLength||data.length===trainingLength&&data.filter(o=>o.gpu).length<=gpuCount&&gs.length===0)||!data.every(o=>Number.isInteger(o.round)))return
-  const last=data[data.length-1]
-  trainingLength=data.length
-  const epochs=data.filter(o=>Number.isFinite(o.gpu?.loss)).map(o=>o.gpu)
-  gpuCount=epochs.length
-  if(gpuCount){
-    $('#cuda').hidden=false
-    const ys=epochs.map(o=>o.loss),lo=Math.min(...ys),hi=Math.max(...ys)
-    const pts=ys.map((l,i)=>[2+796*i/Math.max(1,ys.length-1),8+58*(hi-l)/(hi-lo||1)].join(',')).join(' ')
-    $('#loss').innerHTML='<polyline fill="none" stroke="#097b75" stroke-width="3" points="'+pts+'"/>'
-    $('#epoch').textContent=epochs.at(-1).epoch+' 个周期 · '+(10*epochs.at(-1).epoch)+' 次梯度更新'
-    $('#lossnote').textContent='训练损失从 '+ys[0].toFixed(4)+' 到 '+ys.at(-1).toFixed(4)+'。显卡依据已测轨迹学习各赛项参数排序，MuJoCo 在 CPU 上执行物理积分。损失不能换算成命中率。'
-  }
-  $('#training').hidden=false
-  $('#round').textContent=last.round+' 轮'
-  $('#trainbar').style.width=Math.min(100,last.round*2)+'%'
-  $('#trainsummary').textContent='第 '+last.round+' 组候选通过 '+keys.filter(key=>last[key]?.ok===true&&(key!=='layup'||last[key].dribbleVerified)).length+' / 6 项。下列结果来自分段参数测试，完整赛程单独统计。'
-  $('#training .trials').innerHTML=keys.map((key,i)=>'<div><span>'+titles[i]+'</span>'+(key==='layup'&&!last[key]?.dribbleVerified?'旧动作作废':trainingStatus(last[key]))+'<i>累计通过 '+data.filter(o=>o[key]?.ok===true&&(key!=='layup'||o[key].dribbleVerified)).length+' 轮</i></div>').join('')
-  $('#training thead').innerHTML='<tr><th>轮次</th>'+titles.map(t=>'<th>'+t+'</th>').join('')+'</tr>'
-  $('#training tbody').innerHTML=data.slice().reverse().map(o=>'<tr><td>'+o.round+'</td>'+keys.map(key=>'<td>'+(key==='layup'&&!o[key]?.dribbleVerified?'作废':trainingStatus(o[key]))+'</td>').join('')+'</tr>').join('')
-  if(trainingLink)URL.revokeObjectURL(trainingLink)
-  trainingLink=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
-  $('#trainfile').href=trainingLink
  }catch{}
 }
 loadTraining()
