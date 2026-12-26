@@ -728,12 +728,27 @@ function position50(){
  document.querySelectorAll('#slots button').forEach((btn,i)=>btn.classList.toggle('now',i+1===o.number))
 }
 shots50.ontimeupdate=position50
-async function loadFifty(){
+let loading50=null
+async function loadFifty(target){
+ if(loading50&&loading50.h===$('#height50').value&&!target)return
+ if(loading50)loading50.abort()
+ const ctl=new AbortController();loading50=ctl
+ ctl.h=$('#height50').value
+ try{
  const h=$('#height50').value,id=++selected50
  const path=(location.hostname.endsWith('.chatgpt.site')?origin:'')+'three-'+h
- $('#splitNote').textContent=h==='check'?'在筛选参数后更换球位扰动，未针对复测结果调整控制器。第 43 球未命中，可直接点击下方编号查看。':h==='270'?'同环境同扰动复跑，旧策略命中 48 球，新策略命中 50 球。更换扰动独立复测为 49 / 50。仿真前瞻未计计算延迟，训练关节峰速约 66.4 rad/s。':'2.60 米篮筐保留原独立 50 球测试。'
+ const notes={
+ fresh1:'独立新测 A · 50 球共评估 190 个动作候选。',
+ fresh2:'独立新测 B · 50 球共评估 193 个动作候选。',
+ check:'修正前 · 第 43 球未中。此后该批用于校准，未计入两批新测。',
+ calibration:'修正后 · 相同的 50 个球位重新测试，第 43 球经转腰微调命中。',
+ '270':'训练批次 · 同环境旧方案重跑命中 48 球，新动作库命中 50 球。',
+ '260':'2.60 米篮筐保留旧版独立 50 球测试。'
+ }
+ $('#splitNote').textContent=notes[h]
  shots50.pause()
- const r=await fetch(path+'.json',{cache:'no-store'})
+ const r=await fetch(path+'.json',{cache:'no-store',signal:ctl.signal})
+ if(!r.ok)throw Error('shots data')
  const data=await r.json()
  if(id!==selected50)return
  list50=data.flatMap(g=>g.trials)
@@ -744,15 +759,28 @@ async function loadFifty(){
    btn.title=o.ok?'命中':'未中';btn.onclick=()=>{const seekShot=()=>{if(id!==selected50)return;shots50.currentTime=o.video_start+.001;position50();shots50.play().catch(()=>{})};if(shots50.dataset.h===h&&shots50.readyState>=1)seekShot();else shots50.addEventListener('loadedmetadata',seekShot,{once:true})};return btn
  }))
  $('#json50').href=path+'.json';shots50.poster=path+'.jpg';const old=shots50.src
- const blob=await (await fetch(path+'.mp4')).blob()
+ const film=await fetch(path+'.mp4',{signal:ctl.signal})
+ if(!film.ok)throw Error('shots film')
+ const blob=await film.blob()
  if(id!==selected50)return
  shots50.src=URL.createObjectURL(blob)
  shots50.dataset.h=h
  if(old.startsWith('blob:'))URL.revokeObjectURL(old)
  rate50();position50()
+ if(Number.isInteger(target))$('#slots').children[target-1]?.click()
+ }catch(e){
+    if(e.name!=='AbortError'&&loading50===ctl)$('#splitNote').textContent='无法读取本批视频，请重新选择批次。'
+ }finally{if(loading50===ctl)loading50=null}
 }
-if(new URLSearchParams(location.search).get('shots')==='check')$('#height50').value='check'
-$('#height50').onchange=loadFifty
+const shotBatch=new URLSearchParams(location.search).get('shots')
+if([...$('#height50').options].some(o=>o.value===shotBatch))$('#height50').value=shotBatch
+$('#height50').onchange=()=>loadFifty()
+for(const btn of document.querySelectorAll('[data-compare]'))btn.onclick=()=>{
+ $('#height50').value=btn.dataset.compare
+ if(shots50.dataset.h===btn.dataset.compare&&!loading50)$('#slots').children[42].click()
+ else loadFifty(43)
+ shots50.scrollIntoView({block:'center'})
+}
 
 ;(()=>{
  const load=$('#loadDetail')

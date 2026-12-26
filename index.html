@@ -215,12 +215,23 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <p style="margin-top:12px">起始站距为双脚中心间距，手部跨度是相邻两次左右拍球的横向目标距离。50 组合各实测 10 秒，长测根据球的位置修正下一拍。短测通过不代表能坚持全程。</p>
 <div class="row" style="flex-wrap:wrap;margin:16px 0"><label>初始站距 <select id="stance" style="padding:7px;font-size:16px"></select></label><label>换手跨度 <select id="spread" style="padding:7px;font-size:16px"></select></label></div>
 <p id="quickRun"></p><div class="scroll"><table><thead><tr><th>站距</th><th>动态目标跨度</th><th>有效拍球</th><th>坚持时间</th></tr></thead><tbody id="widthRows"></tbody></table></div><details><summary>查看提速对照与失败记录</summary><p id="wideFailures"></p></details></section><section id="fifty" class="panel" hidden>
-<div class="row" style="flex-wrap:wrap"><h2>移动三分 · 50 球训练</h2><label>篮筐高度　<select style="padding:7px;border:1px solid #ccd4dc;border-radius:6px" id="height50"><option value="270">2.70 米训练</option><option value="check">2.70 米独立复测</option><option value="260">2.60 米复测</option></select></label></div>
+<div class="row" style="flex-wrap:wrap"><h2>移动三分 · 50 球训练</h2><label>测试批次　<select style="padding:7px;border:1px solid #ccd4dc;border-radius:6px" id="height50">
+<option value="fresh1">2.70 米 · 新测 A</option><option value="fresh2">2.70 米 · 新测 B</option>
+<option value="270">2.70 米 · 训练</option><option value="calibration">2.70 米 · 修正后</option>
+<option value="check">2.70 米 · 修正前</option><option value="260">2.60 米 · 旧版复测</option>
+</select></label></div>
+<p style="margin-top:12px">冻结动作库后，两批新球位各命中 50 / 50 球，均未触发转腰后备动作。每批分 10 组，每组连续 5 球。</p>
 <div class="grid" style="margin:18px 0"><video id="attempts" loop controls playsinline muted style="border-radius:12px;aspect-ratio:16/9;height:auto"></video>
 <div><b id="hit50"></b><div class="bars" id="bar50"></div>
 <div class="row" style="flex-wrap:wrap"><span id="num50"></span><select id="speed50" aria-label="三分集锦倍速"><option value="0.5">0.5×</option><option value="1">1×</option><option selected value="2">2×</option><option value="4">4×</option></select></div></div></div>
-<p id="splitNote" style="margin:12px 0"></p><div id="slots"></div><p class="meta" style="margin-top:14px">点击编号查看该球。每组 5 球，左侧 3 组、正中 4 组、右侧 3 组。按投篮方向旋转篮架坐标，分组重置起点，球台位置加入 1 毫米标准差扰动。各批使用独立样本，均使用仿真真值前瞻。每段从出手前约半秒起播。此训练量与 3 分钟比赛的出手数分开统计。</p>
-<div class="row" style="margin-top:12px"><a id="json50" download>下载逐球数据</a></div></section>
+<p id="splitNote" style="margin:12px 0"></p><div id="slots"></div>
+<p class="meta" style="margin-top:14px">点编号回看一次出手。每批左侧 3 组、正中 4 组、右侧 3 组，组间重置起点。球位扰动标准差 1 毫米。每段自出手前约半秒起播，画面使用同一台机器人的局部坐标。此处命中数与 3 分钟比赛得分分开统计。</p>
+<details style="margin-top:14px"><summary>第 43 球怎么修正？</summary>
+<p>原独立复测中第 43 球未中。随后将该批纳入校准，重跑整个五球组。在第 43 球上，原 191 个候选都没命中，第 192 个候选加入向右约 1.62° 的腰部调整后命中。实际动作增加 0.35 秒，前瞻计算另耗约 47 秒。</p>
+<div style="display:flex;gap:12px;flex-wrap:wrap;margin:10px 0"><button type="button" data-compare="check" style="background:#255071;color:white;padding:8px;border-radius:6px">看修正前</button><button type="button" data-compare="calibration" style="background:#006e69;color:white;padding:8px;border-radius:6px">看修正后</button></div>
+<p class="meta">仿真使用真值预测，计算时间未计入模拟比赛时钟。部分关节峰速超过 60 rad/s，实时性与硬件能力尚未验证。</p>
+</details>
+<div class="row" style="margin-top:12px;flex-wrap:wrap"><a id="json50" download>下载本批数据</a><a href="shot-study.json" download>下载对照报告</a></div></section>
 <section id="styleBox" class="panel" hidden><div class="row" style="flex-wrap:wrap"><h2>罚球动作对照</h2><select aria-label="切换罚球动作" id="formChoice" style="font-size:16px;color:#18324b;background:#eef2f6;padding:9px;border-radius:8px;border:0"><option value="2">屈膝借力</option><option value="0">连贯上举</option><option value="1">高位定型</option><option value="3">紧凑送球</option></select></div>
 <div class="grid" style="margin-top:14px"><video id="formVideo" controls loop muted playsinline preload="metadata" style="height:auto;aspect-ratio:16/9;border-radius:10px"></video><div>
 <p id="styleText"></p><p class="meta" style="margin:10px 0">同一篮高、球重与起点，各取首球近景。四组均使用仿真状态前瞻。双手加速送球，离手后右手压腕，左手退开。仅借鉴投篮要点，未复刻球员动作。</p><label>观看速度 <select id="formRate"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1">1×</option><option selected value="2">2×</option><option value="4">4×</option></select></label></div></div></section>
@@ -275,7 +286,7 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <p>采用 RBA 9 月 29 日发布稿。场地 15 × 12 米，篮圈高度 2.60 米，5 号球。俯视图用于示意场地分区，取球设施、投篮位置和部分标线依据示意图估算。</p>
 <p>模型由七轴版骨架几何估算关节位置，惯量、驱动、手掌与接触面采用近似值。控制器读取仿真状态，未计入实机感知误差、网络延时和电机发热。单机成绩不代表正式比赛排名。花式组合预演单独展示，成绩仅按实际完成的仿真记录统计。</p>
 <p>成绩区展示最近一次实测。分段训练通过率与完整赛程分数分开统计。</p></details>
-<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=13.6"></script>
+<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=13.7"></script>
 
 
 
