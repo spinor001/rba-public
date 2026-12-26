@@ -3,7 +3,7 @@
  const video=$('cubeVideo'),mode=$('mode'),rate=$('videoRate'),download=$('videoDownload')
  const host=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
  const hands=document.querySelectorAll('[data-hand]')
- if(['#touch','#palmControl'].includes(location.hash))video.autoplay=false
+ if(['#touch','#palmControl','#palmGpuSeries'].includes(location.hash))video.autoplay=false
  function setRate(){
    video.defaultPlaybackRate=video.playbackRate=Number(rate.value)
  }
@@ -22,7 +22,7 @@
    download.download=file+'.mp4?v=feedback2'
    download.querySelector('span').textContent='下载'+label+'视频'
    setRate()
-   if(!['#touch','#palmControl'].includes(location.hash)||document.activeElement?.matches('[data-hand],#mode'))video.play().catch(()=>{})
+   if(!['#touch','#palmControl','#palmGpuSeries'].includes(location.hash)||document.activeElement?.matches('[data-hand],#mode'))video.play().catch(()=>{})
  }
  video.muted=true
  video.addEventListener('error',()=>{$('videoError').hidden=false})
@@ -288,3 +288,60 @@
   wrap.hidden=false
   if(location.hash==='#palmControl')wrap.scrollIntoView()
 })().catch(()=>{document.getElementById('palmControl').hidden=true})
+
+;(async()=>{
+  const box=document.getElementById('palmGpuSeries')
+  const elem=id=>document.getElementById(id)
+  const batch=elem('gpuBatch')
+  const names={'observer':'原方案','cuda-cycle1':'准度优先','cuda-cycle2':'限力优先',longer:'只提早跟踪',refit:'只改反馈',early:'提早并调整'}
+  let profile='outside'
+  const options=['matched']
+  const tables={}
+  const format=x=>x.toLocaleString('en-US')
+  for(const key of options){
+     const file='pad-'+key+'.json'
+     const res=await fetch(file,{cache:'no-store'})
+     if(!res.ok)continue
+     const test=await res.json()
+     if(test.groups.length!==6)continue
+     tables[key]=test
+     batch.add(new Option('每组 '+format(test.count)+' 次',key))
+  }
+  if(!batch.options.length)return
+  batch.hidden=batch.options.length<2
+  function update(){
+     const key=batch.value,report=tables[key]
+     const eligible=report.groups.filter(x=>x.suite===profile)
+     for(const b of box.querySelectorAll('[data-pair-key]'))b.setAttribute('aria-pressed',String(b.dataset.pairKey===profile))
+     elem('parallelSave').href='pad-'+key+'.json'
+     elem('gpuTrials').textContent='每只手、每档、每种方案各测 '+format(report.count)+' 次。MuJoCo Warp 在显卡上独立积分，每组输入相同。'
+     const body=elem('cudaTable')
+     body.replaceChildren()
+     const result=[]
+     for(const k of report.models){
+        let missed=0,limited=0
+        for(const item of eligible){
+           const m=item.cases[k],tr=body.insertRow()
+           if(item.side==='left')tr.className='pairBegin'
+           for(const n of [(item.side==='left'?'左 · ':'右 · ')+names[k],format(m.n-m.hits),format(m.overload),m.median_mm.toFixed(1)+' mm',format(m.clean)])tr.insertCell().textContent=n
+           missed+=m.n-m.hits;limited+=m.overload
+        }
+        result.push({name:names[k],missed,limited})
+     }
+     const best=column=>{
+        const v=Math.min(...result.map(r=>r[column]))
+        const tied=result.filter(r=>r[column]===v)
+        return (tied.length===result.length?'全部方案':tied.map(x=>x.name).join('、'))+'（'+format(v)+' 次）'
+     }
+     elem('gpuAdvantage').textContent='左右手合计，失误最少的是'+best('missed')+'，触顶最少的是'+best('limited')+'。'
+     const checks=report.groups.flatMap(g=>Object.values(g.cases).map(x=>x.audit))
+     const n=checks.reduce((n,x)=>n+x.n,0),disagree=checks.reduce((n,x)=>n+x.cpu_diff_indices.length,0)
+     let note='本批中另取 '+format(n)+' 条记录用 CPU 核对，覆盖全部 GPU 失误、临界球以及随机样本。共 '+format(disagree)+' 次通过判定不同，保留 GPU 原判。'
+     if(key==='matched')note+=' 其中原方案左手加压档的第 9,344 球，CPU 测得 79.994 毫米，GPU 测得 80.003 毫米。按严格小于 80 毫米的门槛，本表记作失误。'
+     elem('gpuCheck').textContent=note
+  }
+  for(const b of box.querySelectorAll('[data-pair-key]'))b.onclick=()=>{profile=b.dataset.pairKey;update()}
+  batch.onchange=update
+  update();box.hidden=false
+  if(location.hash==='#palmGpuSeries')box.scrollIntoView()
+})().catch(e=>console.warn('GPU 复测记录无法载入',e.message))
