@@ -130,7 +130,7 @@ function updateClock(){
  seek.max=video.duration||1
  seek.value=video.currentTime
  const prelude=datasets[mode].data[0]?.[keys[current]]?.prelude_s||0;$('#clock').textContent=video.currentTime<prelude?'预备':Math.min(video.currentTime-prelude,datasets[mode].data[0]?.[keys[current]]?.t||Infinity).toFixed(1)+'s'
- $('.badge').textContent=mode==='full'?'全身仿真  /  '+titles[current]:
+ $('.badge').textContent=current===2&&selectedHand!=='both'?(handSet?.fast?.[selectedHand]?.label || (selectedHand==='left'?'左手单拍':'右手单拍')):mode==='full'?'全身仿真  /  '+titles[current]:
    ['固定脚位  /  P'+Math.min(4,1+Math.floor(video.currentTime*4/(video.duration||1))),'定点投篮  /  标准动作','固定脚位  /  左右交替'][current]
 }
 function play(){ video.play().catch(()=>{}) }
@@ -143,6 +143,28 @@ function viewCourt(active){
  $('#rate').disabled=seek.disabled=active
  if(active)video.pause()
 }
+let selectedHand='both', handSet=null
+fetch('hands.json',{cache:'no-store'}).then(r=>r.json()).then(o=>{handSet=o;if(current===2)updateHands()})
+for(const btn of document.querySelectorAll('[data-side]'))btn.onclick=()=>{
+ selectedHand=btn.dataset.side
+ for(const b of document.querySelectorAll('[data-side]'))b.setAttribute('aria-pressed',String(b===btn))
+ show(2)
+}
+function updateHands(){
+ const full=mode==='full'
+ const visible=current===2&&!!handSet
+ $('#handPicks').hidden=!visible
+ $('#boost').hidden=!visible||!full||!handSet?.fast
+ if(!$('#boost').hidden){
+    const {fastLeft:l,fastBoth:b}=handSet.fast
+    $('#boostStats').textContent='左手 '+l.n+' 次，交替 '+b.n+' 次。相比原交替纪录 883 次，最快方案提升 '+((Math.max(l.n,b.n)/883-1)*100).toFixed(1)+'%，距离翻倍目标 1766 次还差 '+(1766-Math.max(l.n,b.n))+' 次。'
+ }
+ if((!full||!handSet?.fast)&&selectedHand.startsWith('fast'))selectedHand='both'
+ for(const btn of document.querySelectorAll('[data-side]')){
+    btn.hidden=btn.dataset.side.startsWith('fast')&&(!full||!handSet?.fast)
+    btn.setAttribute('aria-pressed',String(btn.dataset.side===selectedHand))
+ }
+}
 function show(i){
  const {data,src}=datasets[mode],full=mode==='full'
  const d=data[0]
@@ -150,6 +172,7 @@ function show(i){
  $('nav').classList.toggle('expanded',tabs.slice(3).some(btn=>!btn.hidden))
  if(tabs[i].hidden)i=0
  current=i
+ updateHands()
  $('#relay').hidden=i!==0||!full
  $('#official').href=i===5?'https://rba.gdppnet.com/#/match/news/138':'https://rba.gdppnet.com/#/match/event/detail/'+[3,1,4,2,1881][i]
  $('#spacing').hidden=i!==2||!full
@@ -202,7 +225,19 @@ function show(i){
     $('#hint').textContent='已撤销的回合不参与成绩比较。点开结束原因查看详情。'
     return
  }
- const mediaPath=src+(full?'full-':'fixed-')+keys[i], stamp='?v='+encodeURIComponent(d.date)
+ const single=i===2&&selectedHand!=='both'&&handSet
+ const fast=single&&selectedHand.startsWith('fast')
+ const folder=fast?'fast':full?'single':'fixed_single'
+ const mediaPath=single?(location.hostname.endsWith('.chatgpt.site')?origin:src)+(fast?handSet.fast[selectedHand].file:folder+'-'+selectedHand):src+(full?'full-':'fixed-')+keys[i], stamp='?v='+encodeURIComponent(d.date)
+ if(single){
+    const m=handSet[folder][selectedHand],tag=fast?m.label:selectedHand==='left'?'左手':'右手'
+    $('.metrics').innerHTML='<div><div class="row"><h2>'+tag+(fast?' · 单机测试':' · 单手拍球')+'</h2><span class="meta">300 秒</span></div><div class="big">'+m.n+'<span> 次</span></div><div class="delta">每秒 '+(m.n/300).toFixed(2)+' 次有效拍球</div></div><div class="stats"><div>触球 '+m.total+' 次</div><div>反弹高度下界 '+(m.rebound.minimum_lower_bound_m*100).toFixed(1)+' cm</div><div>躯干最大倾角 '+m.tilt+'°</div></div><p class="note">'+escapeHTML(m.details)+'</p>'
+    $('#historytitle').textContent=tag+'专项记录'
+    $('#history thead').innerHTML='<tr><th>用手</th><th>有效次数</th><th>比赛时间</th><th>数据</th></tr>'
+    $('#history tbody').innerHTML='<tr><td>'+tag+'</td><td>'+m.n+'</td><td>300 秒</td><td><a download="hand.json" href="'+fileURL(m)+'">下载</a></td></tr>'
+    $('#export').href=fileURL(m)
+    $('#hint').textContent='各模式单独计数。当前成绩总览保留交替运球纪录。'
+ }
  video.poster=mediaPath+'.jpg'+stamp
  $('#view').hidden=i>=3
  if(i<3)img.src=keys[i]+'-court.jpg'
@@ -488,10 +523,18 @@ setInterval(()=>loadTraining(remote),30000)
 })()
 
 const chain=$('#chain')
+const directNote=$('#passDescription').textContent
+$('#chainType').onchange=()=>{
+ const bounce=$('#chainType').value==='bounce'
+ const media=(location.hostname.endsWith('.chatgpt.site')?origin:'')+(bounce?'bounce':'full-relay')
+ chain.poster=media+'.jpg';chain.src=media+'.mp4';chainSpeed()
+ $('#passDescription').textContent=bounce?'三机连续配合。A 向下拍传，6.949 秒球触地，B 双手接稳后直传 C。三台分别稳接 1.49、1.16、1.27 秒。回传到目标面时高 1.24 米，速度 4.96 米/秒。此为协调训练，未认证比赛合法性。':directNote
+ video.pause();chain.play().catch(()=>{})
+}
 function chainSpeed(){chain.playbackRate=Number($('#chainRate').value)}
 chain.onloadedmetadata=chainSpeed;chainSpeed();$('#chainRate').onchange=chainSpeed
 chain.onplay=()=>video.pause()
-video.addEventListener('play',()=>chain.pause())
+video.addEventListener('play',()=>{if(!video.paused)chain.pause()})
 fetch('angles.json').then(r=>r.json()).then(data=>{
  const nearest=(key,v,arr)=>arr.reduce((a,b)=>Math.abs(b[key]-v)<Math.abs(a[key]-v)?b:a)
  function aim(){
@@ -558,8 +601,14 @@ async function loadFifty(){
  $('#bar50').innerHTML=[45,0,-45].map((a,i)=>{const b=list50.filter(x=>x.angle===a);return '<div class="bar"><span>'+['左侧 45°','正中','右侧 45°'][i]+'</span><div><i style="width:'+pct(b)+'%"></i></div><b>'+count(b)+' / '+b.length+'</b></div>'}).join('')
  $('#slots').replaceChildren(...list50.map(o=>{
    const btn=document.createElement('button');btn.className=o.ok?'':'missed';btn.textContent=o.number
-   btn.title=o.ok?'命中':'未中';btn.onclick=()=>{const seekShot=()=>{if(id!==selected50)return;shots50.currentTime=o.video_start+.001;position50();shots50.play().catch(()=>{})};if(shots50.readyState>=1)seekShot();else shots50.addEventListener('loadedmetadata',seekShot,{once:true})};return btn
+   btn.title=o.ok?'命中':'未中';btn.onclick=()=>{const seekShot=()=>{if(id!==selected50)return;shots50.currentTime=o.video_start+.001;position50();shots50.play().catch(()=>{})};if(shots50.dataset.h===h&&shots50.readyState>=1)seekShot();else shots50.addEventListener('loadedmetadata',seekShot,{once:true})};return btn
  }))
- $('#json50').href=path+'.json';shots50.poster=path+'.jpg';shots50.src=path+'.mp4';rate50();position50()
+ $('#json50').href=path+'.json';shots50.poster=path+'.jpg';const old=shots50.src
+ const blob=await (await fetch(path+'.mp4')).blob()
+ if(id!==selected50)return
+ shots50.src=URL.createObjectURL(blob)
+ shots50.dataset.h=h
+ if(old.startsWith('blob:'))URL.revokeObjectURL(old)
+ rate50();position50()
 }
 $('#height50').onchange=loadFifty
