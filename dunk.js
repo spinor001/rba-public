@@ -261,7 +261,7 @@
     const rows=find('#impactRows');rows.replaceChildren()
     for(const [title,field,fmt] of [
       ['持球最高点','held',cm],['骨盆抬升','rise',cm],['指端与篮圈最小间隙','finger_gap',cm],
-      ['触地后最大反弹离地','after_max_gap',v=>cm(Math.max(0,v))],['落地竖向峰值','peak_impact',kN],['落地合力峰值','peak_net',kN],
+      ['触地后最大反弹离地','after_max_gap',v=>cm(Math.max(0,v))],['起跳竖向峰值','peak_push',kN],['落地竖向峰值','peak_impact',kN],['落地合力峰值','peak_net',kN],
       ['双手握球力峰值','grip_peak',v=>v.toFixed(1)+' N'],['起跳前双脚失载','pre_unload_steps',v=>v/2+' ms'],
       ['力矩达到限值','saturated_steps',v=>v+' 步'],['末段最大平移速度','speed',v=>v.toFixed(3)+' m/s']]){
       const tr=rows.insertRow()
