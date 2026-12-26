@@ -141,7 +141,7 @@ function setRate(){
 function updateClock(){
  seek.max=video.duration||1
  seek.value=video.currentTime
- $('#clock').textContent=(video.currentTime/(mode==='full'?1:2)).toFixed(1)+'s'
+ const prelude=mode==='full'?(datasets.full.data[0]?.[keys[current]]?.prelude_s||0):0;$('#clock').textContent=video.currentTime<prelude?'预备':((video.currentTime-prelude)/(mode==='full'?1:2)).toFixed(1)+'s'
  $('.badge').textContent=mode==='full'?'全身仿真  /  '+titles[current]:
    ['标准来球  /  P'+Math.min(4,1+Math.floor(video.currentTime*4/(video.duration||1))),'定点投篮  /  标准动作','运球回放  /  前 5 秒'][current]
 }
@@ -162,6 +162,7 @@ function show(i){
  $('nav').classList.toggle('expanded',tabs.slice(3).some(btn=>!btn.hidden))
  if(tabs[i].hidden)i=0
  current=i
+ $('#relay').hidden=i!==0
  tabs.forEach((btn,j)=>btn.setAttribute('aria-selected',i===j))
  for(const key of ['full','legacy']){
     $('#'+key).setAttribute('aria-pressed',key===mode)
@@ -175,6 +176,7 @@ function show(i){
  $('#fullinfo').hidden=!full
  if(full)fullStats(i);else legacyStats(i)
  historyTable(i)
+ $('#relay').hidden=i!==0
  const a=d[keys[i]], invalid=Boolean(full&&a.invalid)
  $('#withdrawn').hidden=!invalid
  $('.ctrl').hidden=invalid
@@ -250,7 +252,7 @@ async function load(type,src=''){
  try{
   const response=await fetch(src+(type==='full'?'full':'runs')+'.json',{cache:'no-store',signal:AbortSignal.timeout(15000)})
   if(!response.ok)return
-  const rows=await response.json()
+  const rows=(await response.json()).filter(r=>r.version>=7)
   if(!Array.isArray(rows)||!rows.length||!rows.every(d=>valid(d,type)))return
   const prior=datasets[type].data[0]
   if(prior&&Date.parse(rows[0].date)<=Date.parse(prior.date)){
@@ -264,7 +266,7 @@ async function load(type,src=''){
  }catch{}
 }
 async function refresh(src=''){
- await Promise.all([load('full',src),load('legacy',src)])
+ await load('full',src)
  const noFull=!datasets.full.data.length
  if(noFull&&datasets.legacy.data.length&&mode==='full'){
     mode='legacy';show(current)
@@ -499,3 +501,21 @@ setInterval(()=>loadTraining(remote),30000)
  build();loadBaseline()
  if(location.hash==='#physics')root.open=true
 })()
+
+const chain=$('#chain')
+function chainSpeed(){chain.playbackRate=Number($('#chainRate').value)}
+chain.onloadedmetadata=chainSpeed;chainSpeed();$('#chainRate').onchange=chainSpeed
+chain.onplay=()=>video.pause()
+video.addEventListener('play',()=>chain.pause())
+fetch('angles.json').then(r=>r.json()).then(data=>{
+ const nearest=(key,v,arr)=>arr.reduce((a,b)=>Math.abs(b[key]-v)<Math.abs(a[key]-v)?b:a)
+ function aim(){
+   const v=Number($('#direction').value),rad=v*Math.PI/180
+   const x=220+122*Math.sin(rad),y=139-122*Math.cos(rad)
+   for(const [sel,u,w] of [['#dot','cx','cy'],['#ray','x2','y2']]){$(sel).setAttribute(u,x);$(sel).setAttribute(w,y)}
+   const a=nearest('deg',v,data.incoming.records),b=nearest('angle',v,data.outgoing)
+   $('#degree').textContent='方向 '+v.toFixed(1)+'°'
+   $('#probe').textContent='最近接球样本 '+a.deg+'°，双手持稳 '+a.hold.toFixed(3)+' 秒。最近回传样本 '+b.angle+'°，高度 '+b.height.toFixed(2)+' 米，横向偏差 '+Math.abs(100*b.lateral).toFixed(1)+' 厘米。'
+ }
+ $('#direction').oninput=aim;aim()
+})
