@@ -14,10 +14,10 @@
    $('videoError').hidden=true
    const file='cube-'+key
    video.setAttribute('aria-label','测试 1 · '+label+'复原三阶魔方仿真回放')
-   video.poster=host+file+'.jpg'
-   video.src=host+file+'.mp4'
+   video.poster=host+file+'.jpg?v=palm2'
+   video.src=host+file+'.mp4?v=palm2'
    download.href=video.src
-   download.download=file+'.mp4'
+   download.download=file+'.mp4?v=palm2'
    download.querySelector('span').textContent='下载'+label+'视频'
    setRate()
    video.play().catch(()=>{}) // Native controls remain available when autoplay is blocked.
@@ -32,8 +32,10 @@
    mode.value=button.dataset.hand
    mode.dispatchEvent(new Event('change'))
  }
+ const choice=new URLSearchParams(location.search).get('hand')
+ if(['both','left','right'].includes(choice))mode.value=choice
  switchVideo()
- const [cube,tests]=await Promise.all(['cube_eval','contact_results'].map(async name=>{
+ const [cube,tests,palm]=await Promise.all(['cube_eval','contact_results','palm_eval'].map(async name=>{
    const response=await fetch(name+'.json',{cache:'no-store'})
    return response.json()
  }))
@@ -52,8 +54,10 @@
  function select(){
    stop()
    const m=cube.modes[$('mode').value]
-   item=m.cases[Number(test.value)]
-   $('accuracy').textContent='夹具辅助复原 '+m.trained.success+' / 10 组，转层 '+m.trained.turns+' 次。平均误差从 '+m.base.mae.toFixed(2)+'° 降至 '+m.trained.mae.toFixed(2)+'°，最大误差 '+m.trained.worst.toFixed(2)+'°。'
+   const trials=palm.test.filter(x=>x.mode===mode.value),r=trials[Number(test.value)]
+   const original=m.cases[r.case]
+   item={frames:original.frames.slice(0,r.moves+1),steps:r.angles.map((angle,i)=>[original.steps[i][0],angle,true]),ok:r.ok}
+   $('accuracy').textContent='掌内复原 '+trials.filter(x=>x.ok).length+' / '+trials.length+' 组。本组转层 '+r.moves+' 次，翻面 '+r.rolls+' 次，模拟用时 '+r.duration.toFixed(2)+' 秒。完全脱离手部接触 '+r.lost+' 个仿真步。'
    slider.max=item.steps.length;slider.value=0;draw()
  }
  $('mode').onchange=test.onchange=select

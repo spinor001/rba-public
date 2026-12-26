@@ -23,7 +23,7 @@ const seconds = t => (Number.isFinite(t) ? +t.toFixed(3)+' 秒' : '—')
 const angle = t => (Number.isFinite(t) ? +t.toFixed(2)+'°' : '—')
 const origin = 'https://rba.spinor4d.com/'
 const datasets = {full:{data:[],src:''},legacy:{data:[],src:''}}
-let mode = 'full', current = new URLSearchParams(location.search).get('show')==='combo'?5:0, speed = 2, chosen = false, downloadURLs = []
+let mode = 'full', current = new URLSearchParams(location.search).get('show')==='combo'?5:location.hash==='#ground'?4:0, speed = 2, chosen = false, downloadURLs = []
 
 let showMode='combo'
 const isCombo=()=>mode==='full'&&current===5&&showMode==='combo'
@@ -208,6 +208,17 @@ function show(i){
  if(tabs[i].hidden)i=0
  current=i
  const combo=isCombo()
+ const ground=$('#groundClip')
+ $('#ground').hidden=!full||![2,4].includes(i)
+ if(!$('#ground').hidden){
+    if(!ground.src)ground.src=(location.hostname.endsWith('.chatgpt.site')?origin:'')+'ground.mp4'
+    $('#groundMethod').textContent=i===4?'上方历史赛程采用假设的 1 米供球台。本专项采用取球区中心地面球，尚未计入赛程成绩。':'上方原地运球的开场托球杆是模拟供球装置。此处单独演示无需供球装置的取球动作。'
+    if(location.hash==='#ground'&&!ground.dataset.visited){
+       ground.dataset.visited='1'
+       requestAnimationFrame(()=>{$('#ground').scrollIntoView();video.pause();ground.play().catch(()=>{})})
+    }
+ }
+ ground.pause()
  $('#showPicks').hidden=i!==5||!full
  for(const btn of document.querySelectorAll('[data-show]'))btn.setAttribute('aria-pressed',String(btn.dataset.show===showMode))
  updateHands()
@@ -286,7 +297,7 @@ function show(i){
  updateClock()
  viewCourt(false)
  setRate()
- play()
+ if(location.hash!=="#ground"||ground.hidden)play()
 }
 tabs.forEach((b,i)=>{
  b.onclick=()=>show(i)
@@ -308,6 +319,8 @@ $('#play').onclick=video.onclick=()=>{
  else if(video.paused)play()
  else video.pause()
 }
+$('#groundClip').onplay=()=>video.pause()
+video.addEventListener('play',()=>{if(!video.paused)$('#groundClip').pause()})
 video.onplay=()=>$('#play').textContent='Ⅱ'
 video.onpause=()=>$('#play').textContent='▶'
 video.onloadedmetadata=()=>{

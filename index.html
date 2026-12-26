@@ -154,7 +154,7 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <button role="tab" hidden><svg viewBox="0 0 24 24"><circle cx="5" cy="5" r="3"/><path d="M11 4q10-1 8 8m-6 2h10m-8 0 2 7h3l2-7M3 21V10"/></svg>移动三分球投篮</button>
 <button role="tab" hidden><svg viewBox="0 0 24 24"><path d="M1 21h10M3 20l2-9h2l2 9M4 16h4M12 20q5-2 6-7M15 11h8m-7 0 2 5h2l2-5"/><circle cx="15" cy="5" r="3"/></svg>运球避障上篮</button>
 <button role="tab" hidden><svg viewBox="0 0 24 24"><path d="M10 4Q11 13 20 13 11 14 10 23 9 14 0 13 9 12 10 4ZM19 1v7m-3.5-3.5h7"/></svg>花式篮球表演赛</button></nav><div class="mode" role="group" aria-label="测试模式"><button id="full" aria-pressed="true">全身赛程</button><button id="legacy" disabled aria-pressed="false">固定脚位</button></div></div>
-<div style="margin:0 0 12px"><a style="font-weight:600;color:#006e69" href="dex.html">手指灵活度实验　·　三阶魔方、拍球与传球对比 →</a></div><div id="handPicks" hidden style="margin:0 0 15px;display:flex;gap:6px;flex-wrap:wrap" aria-label="拍球方式"><button data-side="both" aria-pressed="true">左右交替</button><button data-side="left" aria-pressed="false">左手单拍</button><button data-side="right" aria-pressed="false">右手单拍</button><button data-side="fastLeft" aria-pressed="false">左手提速</button><button data-side="fastBoth" aria-pressed="false">交替提速</button></div><div id="notice" role="status" hidden></div>
+<div style="margin:0 0 12px"><a style="font-weight:600;color:#006e69" href="dex.html">掌内魔方　·　手指灵活度与篮球对比 →</a></div><div id="handPicks" hidden style="margin:0 0 15px;display:flex;gap:6px;flex-wrap:wrap" aria-label="拍球方式"><button data-side="both" aria-pressed="true">左右交替</button><button data-side="left" aria-pressed="false">左手单拍</button><button data-side="right" aria-pressed="false">右手单拍</button><button data-side="fastLeft" aria-pressed="false">左手提速</button><button data-side="fastBoth" aria-pressed="false">交替提速</button></div><div id="notice" role="status" hidden></div>
 <div id="showPicks" hidden role="group" aria-label="花式篮球回放">
 <button data-show="combo" aria-pressed="true">组合预演</button>
 <button data-show="measured" aria-pressed="false">全身实测</button>
@@ -162,6 +162,10 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 </div>
 <div class="grid" hidden><article class="stage"><div class="screen"><div id="withdrawn" role="status" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><path d="M8 8l24 24"/></svg><strong>旧成绩已撤销</strong><span></span></div><video muted loop playsinline preload="metadata"></video><img hidden alt="训练场俯视图"><span class="badge"></span><span class="msg" hidden>视频暂时无法加载，请稍后重试</span></div><div class="ctrl"><button id="play" aria-label="播放或暂停">▶</button><span id="clock">0:00</span><input type="range" value="0" min="0" step=".01" max="1" aria-label="回放进度"><select id="rate" aria-label="播放倍速"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select><button id="view">场地俯视</button><button id="fs" aria-label="全屏">全屏</button></div></article>
 <article class="metrics" aria-live="polite"></article></div>
+<section class="panel" id="ground" hidden>
+<div class="row" style="flex-wrap:wrap"><h2>地面取球 · 无杆专项</h2><a href="ground.json" download>下载记录</a></div>
+<div class="grid" style="margin-top:12px"><video id="groundClip" controls muted loop playsinline preload="none" poster="ground.jpg" style="height:auto;aspect-ratio:16/9;border-radius:10px"></video>
+<div><p>双脚就位后弯腰屈膝，双手夹起地面静止球。球心由 11 厘米升至 108.3 厘米，起立后持球 1.32 秒。</p><p class="meta">48 组控制参数中 7 组通过。球由 MuJoCo 自由积分，机器人按逆运动学轨迹运动。已知球位，未验证动态平衡和后续完整赛程。</p><p class="meta" id="groundMethod"></p></div></div></section>
 <section class="panel" id="training" hidden>
 <h2 id="currentResults">当前成绩</h2><div id="latestCards" class="steps"></div></section>
 <section class="panel" id="boost" hidden><div class="row" style="flex-wrap:wrap"><h2>5 分钟提速实验</h2><a download href="hands.json">下载测试指标</a></div>
@@ -230,7 +234,7 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <p>采用 RBA 9 月 29 日发布稿。场地 15 × 12 米，篮圈高度 2.60 米，5 号球。俯视图用于示意场地分区，取球设施、投篮位置和部分标线依据示意图估算。</p>
 <p>模型由七轴版骨架几何估算关节位置，惯量、驱动、手掌与接触面采用近似值。控制器读取仿真状态，未计入实机感知误差、网络延时和电机发热。单机成绩不代表正式比赛排名。花式组合预演单独展示，成绩仅按实际完成的仿真记录统计。</p>
 <p>成绩区展示最近一次实测。分段训练通过率与完整赛程分数分开统计。</p></details>
-<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=12.2"></script>
+<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=12.3"></script>
 
 
 
