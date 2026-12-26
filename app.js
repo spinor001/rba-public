@@ -113,7 +113,7 @@ function historyTable(i){
  $('#history tbody').innerHTML=data.map((d,k)=>{
    const a=d[keys[i]], v=ver(full?d.version:data.length-k)
    if(full&&!a)return ''
-   if(full&&a.invalid)return '<tr><td>'+v+'</td><td>'+time(d)+'</td><td class="alert" colspan="4">已撤销，不计成绩</td><td><details><summary>'+escapeHTML(a.reason)+'</summary><p>'+escapeHTML(a.details)+'</p></details></td><td><a class="download" href="'+fileURL(d)+'" download="RBA-'+v+'.json" aria-label="下载 '+v+'">JSON</a></td></tr>'
+   if(full&&a.invalid)return ''; // '<tr><td>'+v+'</td><td>'+time(d)+'</td><td class="alert" colspan="4">已撤销，不计成绩</td><td><details><summary>'+escapeHTML(a.reason)+'</summary><p>'+escapeHTML(a.details)+'</p></details></td><td><a class="download" href="'+fileURL(d)+'" download="RBA-'+v+'.json" aria-label="下载 '+v+'">JSON</a></td></tr>'
    const aggregate=i===2?a.n+' 次':i===4?(a.score>0?seconds(a.score):'未完赛'):i===5?a.n+' / '+a.total:a.score+' 分'
    const secondary=i===2?a.total+' 次':i===5?(a.t>=120&&a.t<=180?'符合要求':'超出范围'):a.n+' / '+a.total
    const values=full?[aggregate,secondary,seconds(a.t),angle(a.tilt),
@@ -153,6 +153,9 @@ function show(i){
  $('#relay').hidden=i!==0||!full
  $('#official').href=i===5?'https://rba.gdppnet.com/#/match/news/138':'https://rba.gdppnet.com/#/match/event/detail/'+[3,1,4,2,1881][i]
  $('#spacing').hidden=i!==2||!full
+ $('#fifty').hidden=i!==3||!full
+ if(i!==3||!full)$('#attempts').pause()
+ else if(!$('#attempts').src)loadFifty()
  $('#styleBox').hidden=i!==1||!full
  if(i!==1||!full)$('#formVideo').pause()
  if(i!==0||!full)$('#chain').pause()
@@ -180,6 +183,9 @@ function show(i){
  $('#relay').hidden=i!==0||!full
  $('#official').href=i===5?'https://rba.gdppnet.com/#/match/news/138':'https://rba.gdppnet.com/#/match/event/detail/'+[3,1,4,2,1881][i]
  $('#spacing').hidden=i!==2||!full
+ $('#fifty').hidden=i!==3||!full
+ if(i!==3||!full)$('#attempts').pause()
+ else if(!$('#attempts').src)loadFifty()
  $('#styleBox').hidden=i!==1||!full
  if(i!==1||!full)$('#formVideo').pause()
  if(i!==0||!full)$('#chain').pause()
@@ -529,3 +535,31 @@ fetch('widths.json').then(r=>r.json()).then(data=>{
  $('#widthRows').innerHTML=long.slice(0,6).map(x=>'<tr><td>'+ +(100*x.width).toFixed(1)+' cm</td><td>'+(x.goal_min*100).toFixed(1)+'–'+(x.goal_max*100).toFixed(1)+' cm</td><td>'+x.n+' 次</td><td>'+x.t+' 秒</td></tr>').join('')
  $('#wideFailures').textContent='共 '+data.length+' 组。'+data.filter(x=>!x.ok).map(x=>x.tag+' 在 '+x.t+' 秒停止（'+(x.reason==='ball_boundary'?'球出界':x.reason)+'）').join('；')
 })
+
+let selected50=0,list50=[]
+const shots50=$('#attempts')
+function rate50(){shots50.playbackRate=Number($('#speed50').value)}
+$('#speed50').onchange=shots50.onloadedmetadata=rate50
+function position50(){
+ const o=list50[Math.min(49,Math.floor(shots50.currentTime/2.6))]
+ if(!o)return
+ $('#num50').textContent='第 '+o.number+' 球 · '+(o.ok?'命中':'未中')
+ document.querySelectorAll('#slots button').forEach((btn,i)=>btn.classList.toggle('now',i+1===o.number))
+}
+shots50.ontimeupdate=position50
+async function loadFifty(){
+ const h=$('#height50').value,id=++selected50
+ const path=(location.hostname.endsWith('.chatgpt.site')?origin:'')+'three-'+h
+ const r=await fetch(path+'.json',{cache:'no-store'})
+ const data=await r.json()
+ if(id!==selected50)return
+ list50=data.flatMap(g=>g.trials)
+ $('#hit50').textContent='命中 '+count(list50)+' / 50 球　·　'+pct(list50)+'%'
+ $('#bar50').innerHTML=[45,0,-45].map((a,i)=>{const b=list50.filter(x=>x.angle===a);return '<div class="bar"><span>'+['左侧 45°','正中','右侧 45°'][i]+'</span><div><i style="width:'+pct(b)+'%"></i></div><b>'+count(b)+' / '+b.length+'</b></div>'}).join('')
+ $('#slots').replaceChildren(...list50.map(o=>{
+   const btn=document.createElement('button');btn.className=o.ok?'':'missed';btn.textContent=o.number
+   btn.title=o.ok?'命中':'未中';btn.onclick=()=>{const seekShot=()=>{if(id!==selected50)return;shots50.currentTime=o.video_start+.001;position50();shots50.play().catch(()=>{})};if(shots50.readyState>=1)seekShot();else shots50.addEventListener('loadedmetadata',seekShot,{once:true})};return btn
+ }))
+ $('#json50').href=path+'.json';shots50.poster=path+'.jpg';shots50.src=path+'.mp4';rate50();position50()
+}
+$('#height50').onchange=loadFifty

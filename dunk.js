@@ -56,7 +56,7 @@
   <div class="dkLine dkModes">
    <div class="dkSwitch" role="group" aria-label="灌篮动作">
      <button type="button" data-kind="stand">原地起跳</button>
-     <button type="button" data-kind="approach">三步上篮式</button>
+     <button type="button" data-kind="approach">运球后起跳</button><button type="button" data-kind="long">远距起跳</button>
    </div>
    <div class="dkSwitch" id="dkHeight" role="group" aria-label="灌篮篮高">
      <button type="button" data-tier="standard">标准筐 2.60 m</button>
@@ -91,7 +91,7 @@
   anchor.before(section)
   const find = s => section.querySelector(s)
   const v = find('#dkVideo')
-  const names = {stand:'原地起跳',approach:'三步上篮式'}
+  const names = {stand:'原地起跳',approach:'运球后起跳',long:'远距起跳'}
   const kinds = [...section.querySelectorAll('[data-kind]')]
   const tiers = [...section.querySelectorAll('[data-tier]')]
   const text = (s,x) => {find(s).textContent=x}
@@ -100,7 +100,7 @@
   const valid = (a,t) => a && Number.isFinite(a.height) && a.height>0 &&
     (t==='standard'? Math.abs(a.height-2.6)<1e-5 : Math.abs(a.height-2.7)<1e-5)
   const label = (a,t) => (t==='low'?'加高训练筐 ':'标准筐 ')+meters(a.height)
-  const status = a => a.passed===true?'通过':a.passed===false?'未通过':'待验证'
+  const status = a => a.passed===true?'通过':a.passed===false?'尚未扣进':'待验证'
   let data={}, kind='stand', tier='low', mediaBase='', signature='', tag=''
   const has = (k,t) => valid(data[key(k,t)],t)
   const available = k => has(k,'standard')||has(k,'low')
