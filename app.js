@@ -417,7 +417,7 @@ function show(i){
  updateClock()
  viewCourt(false)
  setRate()
- if(location.hash!=="#ground"||ground.hidden)play()
+ if((location.hash!=="#ground"||ground.hidden)&&(location.hash!=="#fullReturn"||current!==0))play()
 }
 tabs.forEach((b,i)=>{
  b.onclick=()=>show(i)
