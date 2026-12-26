@@ -195,7 +195,52 @@
     if(film.cancelVideoFrameCallback&&axis)film.cancelVideoFrameCallback(axis)
     impactVideo()
   })
-  const toggleFeet=()=>{if(film.paused)film.play().catch(()=>{film.controls=true});else film.pause()}
+  let footBlob,footDownload,footURL='',seekNumber=0
+  // Some static hosts send 200 to a byte range request. Load the short
+  // comparison clip once on demand, so seeking also works on those hosts.
+  function readyFeet(){
+     if(!footDownload){
+        const url=footURL
+        footDownload=fetch(url).then(res=>{
+          if(!res.ok)throw Error('video')
+          return res.blob()
+        }).then(blob=>{
+          if(url!==footURL)return false
+          if(footBlob)URL.revokeObjectURL(footBlob)
+          footBlob=URL.createObjectURL(blob)
+          return new Promise((resolve,reject)=>{
+            film.onloadedmetadata=()=>resolve(true)
+            film.onerror=()=>reject(Error('metadata'))
+            film.src=footBlob
+            film.load()
+          })
+        }).catch(()=>{
+          if(url===footURL){
+            text('#timeImpact','视频未载入，点击重试')
+            footDownload=null
+          }
+          return false
+        })
+     }
+     return footDownload
+  }
+  async function seekFoot(seconds){
+     const nonce=++seekNumber
+     film.pause()
+     if(!footBlob)text('#timeImpact','正在载入慢放')
+     if(await readyFeet()&&nonce===seekNumber&&!compare.hidden){
+       film.currentTime=Math.max(0,Math.min(film.duration-.02,seconds))
+     }
+  }
+  const feetObserver=new IntersectionObserver(entries=>{
+    if(entries.some(x=>x.isIntersecting)&&footURL&&!compare.hidden)readyFeet()
+  },{rootMargin:'140px'})
+  feetObserver.observe(film)
+  const toggleFeet=async()=>{
+     const nonce=++seekNumber
+     if(!film.paused){film.pause();return}
+     if(await readyFeet()&&nonce===seekNumber&&!compare.hidden)film.play().catch(()=>{film.controls=true})
+  }
   find('#footToggle').onclick=toggleFeet
   film.addEventListener('click',toggleFeet)
   film.addEventListener('play',()=>text('#footToggle','暂停'))
@@ -205,13 +250,7 @@
   new ResizeObserver(drawImpact).observe(plot)
   for(const btn of compare.querySelectorAll('[data-impact]'))btn.onclick=()=>{
     if(!landing)return
-    film.pause()
-    const target=(Number(btn.dataset.impact)-landing.trace.start)/landing.trace.playback
-    if(film.readyState>0)film.currentTime=target
-    else{
-      film.addEventListener('loadedmetadata',()=>{film.currentTime=target},{once:true})
-      film.load()
-    }
+    seekFoot((Number(btn.dataset.impact)-landing.trace.start)/landing.trace.playback)
   }
   function impactData(){
     const old=tier==='low'?landing.prior:landing.priorStandard,now=tier==='low'?landing.raised:landing.standard
@@ -235,7 +274,7 @@
     if(!landing)return
     const t=landing.trace
     const idx=Math.round(Math.max(0,Math.min(1,(e.offsetX-32)/(plot.clientWidth-52)))*(t.old.length-1))
-    film.pause();film.currentTime=idx*t.step/t.playback
+    seekFoot(idx*t.step/t.playback)
   }
   async function showImpact(){
     if(kind!=='stand'){film.pause();compare.hidden=true;return}
@@ -247,7 +286,11 @@
       if(ver!==tag||kind!=='stand'||!body.raised.no_rebound||body.raised.held!==data['stand-train'].ball)return
       landing=body;latest=ver
       film.poster=base+'footwork.jpg?v='+ver
-      film.src=base+'footwork.mp4?v='+ver
+      film.pause();seekNumber++
+      if(footBlob){URL.revokeObjectURL(footBlob);footBlob=null}
+      film.removeAttribute('src')
+      footDownload=null
+      footURL=base+'footwork.mp4?v='+ver
       find('#impactFile').href=base+'footwork.json'
     }
     compare.hidden=false
