@@ -127,7 +127,9 @@
 <p class="sub" id="setScope"></p>
 <div class="scroll cycleList"><table><thead><tr id="cycleTitles"></tr></thead><tbody id="cycleTotals"></tbody></table></div>
 <p id="cycleNote" class="sub"></p>
+<p id="cycleTradeoff" class="sub"></p>
 <details><summary>判定条件与中断原因</summary>
+<p class="sub">第二版在首拍后放大掌面可移动的范围，再按实际反弹速度修正下一拍。较大扰动的第 145 组来球在第二版左右手都中断。该组已用于问题分析，后续对它的复测属于回归检查。</p>
 <p class="sub">每次来球要在上升时从上方接触，下行离掌。相邻两拍之间只触地一次，球心回到 74 厘米时距中心须小于 8 厘米，拍间隔小于 5 秒。5 分钟从第一拍起算，首拍和超时后的收尾动作不计循环。单次试验中发生中断不会补球。</p>
 <div class="scroll cycleList"><table><thead><tr><th>最新参数</th><th>中断原因和组数</th></tr></thead><tbody id="cycleFailures"></tbody></table></div>
 <p class="sub">横向球位按 250 Hz 采样并加入测量误差和 8 毫秒延时。竖向控制读取仿真中的反弹高度和速度。批量结果来自 RTX 5070 上的 MuJoCo Warp。回放取同批第一组来球，用 CPU 单独执行同一控制器后验证逐步施力，长序列可能因接触求解的差异而分化。视频不能代替整批统计。</p>
@@ -198,4 +200,4 @@
 <div class="row"><select id="task" aria-label="任务"><option value="dribble">单手拍球</option><option value="one">单手传球</option><option value="pair">双手传球</option></select><select id="noise" aria-label="扰动"><option value="verify">入围复测 · 500 次</option><option value="stress">较大扰动 · 200 次</option><option value="results">常规扰动 · 120 次</option></select></div>
 <p id="summary"></p><div class="scroll" id="ranking"><table><thead><tr><th>接触部位</th><th>成功</th><th>平均偏差</th><th>平均用时</th><th>重复触球</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p id="method" class="sub"></p><p class="sub">手腕按给定轨迹运动，指腹与掌面为弹性接触点，按组合重新对中。未建模全部手指的自碰撞和电机极限。常规位置扰动最大 4 毫米，较大扰动最大 9 毫米。单次测试不能换算为 300 秒拍球次数或传接球得分。</p><a href="contact_results.json" download>下载全部组合记录</a></section></main>
-<script src="dex.js?v=17.1"></script></html>
+<script src="dex.js?v=17.2"></script></html>

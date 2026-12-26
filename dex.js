@@ -400,6 +400,10 @@
     }
     $('setScope').textContent=data.map((g,i)=>'第 '+(i+1)+' 版训练 '+g.training.epochs+' 轮').join('，')+'。下表为完整通过组数 / 总组数。各版使用相同来球。'
     const a=latest.tests.five.left.final,b=latest.tests.five.right.final
+    if(data.length>=2){
+      const before=data[0].tests.five
+      $('cycleTradeoff').textContent='第一版通过组的左、右掌中位数为 '+before.left.final.middle+' 和 '+before.right.final.middle+'。不同版本的通过组不完全相同。'
+    }
     $('cycleNote').textContent='最新参数跑满 300 秒的组中，左掌循环次数中位数 '+a.middle+'，右掌 '+b.middle+'。通过且全程未触及驱动力上限的组数分别为 '+a.clean+' 和 '+b.clean+'。'
   }
   function chart(){
@@ -459,16 +463,16 @@
     const key='cycle-'+mode+'-'+side
     clip=series.clips[key]
     const title=display(side)+(mode==='fifty'?' · 50 拍':' · 5 分钟')
-    $('cycleName').textContent=title+' · 第 1 组'
+    $('cycleName').textContent=title+' · 第 '+data.length+' 版第 1 组'
     for(const b of box.querySelectorAll('[data-cycle-side]'))b.setAttribute('aria-pressed',String(b.dataset.cycleSide===side))
     for(const b of box.querySelectorAll('[data-length]'))b.setAttribute('aria-pressed',String(b.dataset.length===mode))
     $('cycleDuration').hidden=!series.has_long_video
     $('cycleFacts').textContent='左画面为球路，右画面为同一时刻的掌面近景。完整片段 '+clip.duration.toFixed(2)+' 秒，扣除首拍和计时后的动作后共 '+clip.counted+' 个循环。接触高亮只在采样帧触球时出现。'
     $('cycleCompliance').textContent='掌面接触体横向移动最远 '+clip.lateral_travel_mm.toFixed(1)+' 毫米。软接触模型中球与掌面几何最多重叠 '+clip.max_compliance_mm.toFixed(1)+' 毫米。该值来自仿真近似，未测得真球的形变量。手指外壳只用于显示。'
     $('maxDrift').textContent='最大 '+clip.lateral_max_mm.toFixed(1)+' mm'
-    src=base+key+'.mp4'
+    src=base+key+'.mp4?v='+clip.command_hash.slice(0,10)
     $('cycleDownload').href=src
-    film.poster=base+key+'.jpg'
+    film.poster=base+key+'.jpg?v='+clip.command_hash.slice(0,10)
     film.removeAttribute('src');film.load();chart()
     if(visible||play){
        const loaded=await ready()
