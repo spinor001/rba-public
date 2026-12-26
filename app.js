@@ -749,6 +749,8 @@ async function loadFifty(target){
  const h=$('#height50').value,id=++selected50
  const path=(location.hostname.endsWith('.chatgpt.site')?origin:'')+'three-'+h
  const notes={
+ newA:'快速决策 A · 50 球共试算 105 个候选，平均 48.94 毫秒，最慢 179.63 毫秒。',
+ newB:'快速决策 B · 50 球共试算 102 个候选，平均 57.24 毫秒，最慢 129.64 毫秒。',
  fresh1:'独立新测 A · 50 球共评估 190 个动作候选。',
  fresh2:'独立新测 B · 50 球共评估 193 个动作候选。',
  check:'修正前 · 第 43 球未中。此后该批用于校准，未计入两批新测。',
