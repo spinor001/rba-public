@@ -167,7 +167,7 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:12px" id="pickupChoice">
 <label class="meta">站距　<select id="widthPick" style="border:1px solid #ccd4dc;border-radius:6px;padding:7px"><option value="small">23 厘米 · 圈内</option><option value="wide">89 厘米 · 对照</option></select></label>
 <div style="display:flex;flex-wrap:wrap;gap:6px">
-<button data-pick="endurance" aria-pressed="true">连续 5 分钟</button><button data-pick="circle" aria-pressed="false">50 拍</button><button data-pick="support" aria-pressed="false">单独取球</button><button data-pick="vision" aria-pressed="false">看球捡球</button><button data-pick="vision50" aria-pressed="false">看球捡球接 50 拍</button>
+<button data-pick="visionlong" aria-pressed="true">看球捡球接 5 分钟</button><button data-pick="endurance" aria-pressed="false">此前 5 分钟</button><button data-pick="circle" aria-pressed="false">50 拍</button><button data-pick="support" aria-pressed="false">单独取球</button><button data-pick="vision" aria-pressed="false">看球捡球</button><button data-pick="vision50" aria-pressed="false">看球捡球接 50 拍</button>
 <button hidden data-pick="long" aria-pressed="false">连续 5 分钟</button><button hidden data-pick="link" aria-pressed="false">50 拍</button><button hidden data-pick="lift" aria-pressed="false">单独取球</button>
 </div></div>
 <div class="grid" style="margin-top:12px"><div>
@@ -184,6 +184,10 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <div id="visionFlow" hidden>
 <strong id="visionFlowTitle" style="display:block;margin-top:10px;color:#006e69;font-size:19px"></strong>
 <p class="meta" id="visionFlowStats"></p>
+<p class="meta" id="visionWindow" hidden></p>
+<details id="visionConditions" hidden style="margin:12px 0"><summary>这 5 分钟怎样计数</summary>
+<p class="meta">第一拍用于启动计时。其后每次球离手向下、单次触地反弹、另一只手从上方接触再拍下，计一个循环。逐拍记录给出触球时刻、触地时刻、反弹高度和离手速度。完整片段包含计时结束后的收尾动作。</p>
+<p class="meta">初版在完成 444 拍后找不到下一个落点。新版从开场复算同一取球过程，保留前 300 拍，后段把目标落点向身体收近，并检查下一只手是否够得着。整段按力矩复算，途中没有重置球或人。前瞻计算用时未计入仿真时钟，未验证实时运行。</p></details>
 <p class="meta">同一颗球从地面被捡起，松手弹地后交替下拍。相机只用于起始定位，运球控制仍读取仿真状态。逐拍复算采用 2,000 Hz 的关节力矩记录，计数扣除首拍。此处是衔接练习，未计入赛程。</p>
 </div>
 </div>
@@ -336,7 +340,7 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <p>采用 RBA 9 月 29 日发布稿。场地 15 × 12 米，篮圈高度 2.60 米，5 号球。俯视图用于示意场地分区，取球设施、投篮位置和部分标线依据示意图估算。</p>
 <p>模型由七轴版骨架几何估算关节位置，惯量、驱动、手掌与接触面采用近似值。控制器读取仿真状态，未计入实机感知误差、网络延时和电机发热。单机成绩不代表正式比赛排名。花式组合预演单独展示，成绩仅按实际完成的仿真记录统计。</p>
 <p>成绩区展示最近一次实测。分段训练通过率与完整赛程分数分开统计。</p></details>
-<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=14.2"></script>
+<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=14.3"></script>
 
 
 

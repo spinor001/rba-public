@@ -236,10 +236,10 @@ function updateHands(){
  }
 }
 const pickPref=new URLSearchParams(location.search).get('pick')
-const narrowKeys=['endurance','circle','support','vision','vision50'],wideKeys=['long','link','lift']
-let pickMode=[...narrowKeys,...wideKeys].includes(pickPref)?pickPref:'endurance'
+const narrowKeys=['endurance','circle','support','vision','vision50','visionlong'],wideKeys=['long','link','lift']
+let pickMode=[...narrowKeys,...wideKeys].includes(pickPref)?pickPref:'visionlong'
 $('#widthPick').onchange=()=>{
- const k=Math.max(wideKeys.indexOf(pickMode),narrowKeys.indexOf(pickMode))
+ const k=pickMode==='visionlong'?0:pickMode==='vision50'?1:Math.max(wideKeys.indexOf(pickMode),narrowKeys.indexOf(pickMode))
  pickMode=($('#widthPick').value==='small'?narrowKeys:wideKeys)[Math.min(k,2)]
  choosePickup();$('#groundClip').play().catch(()=>{})
 }
@@ -249,11 +249,12 @@ function choosePickup(){
  const ground=$('#groundClip'),vision=pickMode.startsWith('vision'),combo=!['lift','support','vision'].includes(pickMode)
  $('#visionFacts').hidden=$('#cameraStudy').hidden=!vision
  $('#visionFlow').hidden=!(vision&&combo)
+ $('#visionWindow').hidden=$('#visionConditions').hidden=pickMode!=='visionlong'
  if(vision)loadCameraStudy()
  const circle=narrowKeys.includes(pickMode),single=pickMode==='support'
  $('#widthPick').value=circle?'small':'wide'
  for(const b of document.querySelectorAll('[data-pick]'))b.hidden=narrowKeys.includes(b.dataset.pick)!==circle
- const clip={vision:'vision',vision50:'vision-50',circle:'ground-circle',support:'circle-pickup',endurance:'circle-long',long:'ground-endurance',link:'ground-dribble',lift:'ground-free'}[pickMode]
+ const clip={vision:'vision',vision50:'vision-50',visionlong:'vision-long',circle:'ground-circle',support:'circle-pickup',endurance:'circle-long',long:'ground-endurance',link:'ground-dribble',lift:'ground-free'}[pickMode]
  const root=location.hostname.endsWith('.chatgpt.site')?origin:''
  if(ground.dataset.key!==clip){
     ground.dataset.key=clip
@@ -267,7 +268,12 @@ function choosePickup(){
  if(combo){
     const present=d=>{
        if(ground.dataset.key!==clip||!vision)return
-       $('#visionFlowTitle').textContent=d.done+' 拍 · '+d.cycles300+' 个循环'
+       const long=d.duration>300
+       $('#visionFlowTitle').textContent=long?'300 秒 · '+d.cycles300+' 个循环':d.done+' 拍 · '+d.cycles300+' 个循环'
+       if(long){
+          const total=d.sequence.filter(x=>x.t<=d.sequence[0].t+300).length
+          $('#visionWindow').textContent='计时内下拍 '+total+' 次，首拍不计循环。全片 '+d.done+' 拍，包含超时后的 '+(d.done-total)+' 拍。最长拍间隔 '+d.max_rest.toFixed(3)+' 秒，关节峰值力矩达到仿真限值的 '+(d.max_fraction*100).toFixed(2)+'%。'
+       }
        $('#visionFlowStats').textContent='第 '+d.release.toFixed(2)+' 秒松手，首拍在 '+d.sequence[0].t.toFixed(2)+' 秒。最大脚底漂移 '+(d.drift_m*1000).toFixed(2)+' 毫米，最小反弹高度 '+(d.min_height*100).toFixed(1)+' 厘米。'
     }
     if(pickLogs[clip])present(pickLogs[clip].data)
@@ -291,6 +297,9 @@ function choosePickup(){
         const linkLog=pickLogs[clip]?.times
         const n=linkLog?countAt(linkLog,t):0
         info=!linkLog?'左右交替':!n?'松手落球':(n%2?'左手':'右手')+' · '+n+' / '+linkLog.length
+        if(pickMode==='visionlong'&&linkLog&&n>0){
+           info=t>linkLog[0]+300?'计时结束 · 收尾':(n%2?'左手':'右手')+' · '+(n-1)+' 个循环'
+        }
     }
     $('#pickState').textContent=t.toFixed(2)+' 秒　'+info
  }
