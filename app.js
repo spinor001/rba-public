@@ -9,7 +9,7 @@ const limits = [180,180,300,180,null,180]
 const rules = [
  '人机协同传接球限时 3 分钟。传球点距离 2.5 米，依次为正面、左侧 45°、右侧 45° 和正面击地。接稳至少 1 秒后放球。每次成功得 1 分，连续成功从第二球起每球多得 1 分。',
  '定点罚球投篮限时 3 分钟。机器人从出发区自主到取球区拿球，在投篮区投篮，随后继续取球。每球命中得 2 分，连续命中从第二球起每球多得 1 分。',
- '原地运球耐力赛限时 5 分钟。拍球区 2 × 2 米，触地后弹起至少 20 厘米并再次触手计 1 次。五路共 4208 次有效拍球逐次复核，球底离地高度下界至少 63.9 厘米。丢球、出界等会导致淘汰。',
+ '原地运球耐力赛限时 5 分钟。拍球区 2 × 2 米，触地后弹起至少 20 厘米并再次触手计 1 次。球底离地高度按接触间的实际轨迹复核。丢球、出界等会导致淘汰。',
  '移动三分球投篮限时 3 分钟。机器人可自行选择左侧 45°、正面 90° 或右侧 45° 投篮区，分别从该区的球架取球，每架暂定 5 球。站在三分线外投篮，双脚不得越过标记。每球命中得 3 分，从连续命中的第二球起每球再加 1 分。',
  '运球避障上篮不设硬性时限。自主取球后运球绕过两处障碍并在篮下出手。掉球时原地等待还球，计时继续。投进时停表，未进则须触板或触圈后落地。共 3 轮，按最短修正时间排名。实际秒数乘以模式、投进和换机系数。遥控乘 1.50，命中乘 0.85，获准换机乘 1.25，其余系数为 1。发布稿同时将通道长度和障碍间距标为 4 米，具体布置待确认。',
  '花式篮球表演赛允许单机或多机，自选动作和路线。表演应持续 120 至 180 秒。技术完成度占 40 分，难度与丰富度占 25 分，编排和艺术观感各占 15 分，稳定容错占 5 分。失误、时长不符等另行扣分。此处只记录预设动作的完成情况，不代替裁判评分。'
@@ -152,6 +152,7 @@ function show(i){
  current=i
  $('#relay').hidden=i!==0||!full
  $('#official').href=i===5?'https://rba.gdppnet.com/#/match/news/138':'https://rba.gdppnet.com/#/match/event/detail/'+[3,1,4,2,1881][i]
+ $('#spacing').hidden=i!==2||!full
  $('#styleBox').hidden=i!==1||!full
  if(i!==1||!full)$('#formVideo').pause()
  if(i!==0||!full)$('#chain').pause()
@@ -177,6 +178,7 @@ function show(i){
  historyTable(i)
  $('#relay').hidden=i!==0||!full
  $('#official').href=i===5?'https://rba.gdppnet.com/#/match/news/138':'https://rba.gdppnet.com/#/match/event/detail/'+[3,1,4,2,1881][i]
+ $('#spacing').hidden=i!==2||!full
  $('#styleBox').hidden=i!==1||!full
  if(i!==1||!full)$('#formVideo').pause()
  if(i!==0||!full)$('#chain').pause()
@@ -536,3 +538,19 @@ video.addEventListener('play',()=>form.pause())
 $('#formRate').onchange=stylePlay
 $('#formChoice').onchange=()=>{styleSelect();form.play().catch(()=>{})}
 styleSelect()
+
+fetch('widths.json').then(r=>r.json()).then(data=>{
+ const grid=data.filter(x=>!x.adaptive), long=data.filter(x=>x.adaptive&&x.ok).sort((a,b)=>b.n-a.n)
+ for(const [key,id] of [['width','#stance'],['span','#spread']]){
+    $(id).innerHTML=[...new Set(grid.map(x=>x[key]))].sort().map(x=>'<option value="'+x+'">'+ +(x*100).toFixed(1)+' cm</option>').join('')
+    $(id).value=key==='width'?'0.19':'0.29'
+    $(id).onchange=quick
+ }
+ function quick(){
+    const row=grid.find(x=>x.width===Number($('#stance').value)&&x.span===Number($('#spread').value))
+    $('#quickRun').textContent='该组合 '+row.t+' 秒内有效拍球 '+row.n+' 次，实测平均换手跨度 '+(row.observed*100).toFixed(1)+' cm，起始脚位距圆边 '+(row.initial*1000).toFixed(1)+' mm。'
+ }
+ quick()
+ $('#widthRows').innerHTML=long.slice(0,6).map(x=>'<tr><td>'+ +(100*x.width).toFixed(1)+' cm</td><td>'+(x.goal_min*100).toFixed(1)+'–'+(x.goal_max*100).toFixed(1)+' cm</td><td>'+x.n+' 次</td><td>'+x.t+' 秒</td></tr>').join('')
+ $('#wideFailures').textContent='共 '+data.length+' 组。'+data.filter(x=>!x.ok).map(x=>x.tag+' 在 '+x.t+' 秒停止（'+(x.reason==='ball_boundary'?'球出界':x.reason)+'）').join('；')
+})
