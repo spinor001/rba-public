@@ -45,9 +45,16 @@
 #touchForces{gap:5px}#touchForces span{flex:1;text-align:center;background:#eaf1f4;padding:8px 3px;font-size:14px;border-radius:7px;font-variant-numeric:tabular-nums}
 #touchForces .contact{background:#d8f7ef;color:#00695e}
 @media(max-width:700px){.touchHero{grid-template-columns:minmax(0,1fr);padding:13px;gap:16px}.padDigits{grid-template-columns:repeat(3,minmax(0,1fr))}#touchForces span{font-size:12px}#padBars>div{font-size:13px}#touch .padStats th,#touch .padStats td{font-size:12px;padding:8px 4px}}
+#palmControl{scroll-margin-top:14px}#palmControl .scroll{max-height:none}#palmControl summary{cursor:pointer}#palmControl .hands button{white-space:nowrap}
+.palmPanel{align-items:stretch;gap:12px;margin-top:16px}
+.palmPanel>div{padding:14px 17px;border-radius:10px;background:#eff7f6}
+.palmPanel strong{display:block;font-size:25px;color:#006e65;margin:4px 0;font-variant-numeric:tabular-nums}
+.palmPanel p{margin:0;font-size:14px}.palmPanel span{font-weight:600;font-size:14px}
+#palmControl tr:first-child td{color:inherit;font-weight:400}
+#palmControl tr:nth-last-child(-n+2) td{color:#006e65;font-weight:650}
 </style>
 <header><div><b>灵锶智能　/　Linxai</b><a href="./">返回篮球队</a></div></header>
-<main><h1>手指灵活度实验</h1><p>RTX 5070 训练与筛选 · MuJoCo 接触仿真 · 独立于比赛成绩　<a href="#touch">看单手下拍对照 ↓</a></p>
+<main><h1>手指灵活度实验</h1><p>RTX 5070 训练与筛选 · MuJoCo 接触仿真 · 独立于比赛成绩　<a href="#touch">看单手下拍对照 ↓</a>　<a href="#palmControl">掌面复测 ↓</a></p>
 <div id="status">读取实验数据…</div>
 <section><div class="row filmTitle"><div><h2>01　复原三阶魔方</h2><div class="sub">无台架掌内复原　·　测试 1</div></div>
 <div class="hands" role="group" aria-label="视频用手">
@@ -107,6 +114,20 @@
 <div id="touchForces" class="row" aria-live="off"><span id="fThumb"></span><span id="fMiddle"></span><span id="fLittle"></span></div>
 <p class="sub" id="filmResult"></p><p class="sub">触球阶段每秒采样 2,000 帧，离手后降至 400 帧，均以 50 帧/秒编码。青色表示触球中的手指。球与接触点来自仿真，连接手指的外壳为示意。视频随左右手切换，固定演示三指组合。</p>
 </div></section>
+<section id="palmControl" hidden>
+<div class="row"><h2>掌面下拍 · 速度预测复测</h2><a href="pad-velocity.json" download>下载复测记录</a></div>
+<p class="sub">选用单独掌面，每只手各训练 80 轮。用过去的球位估算横向速度，提前移动掌面，同时调整腕部缓冲。沿用上方单次拍球判定。下表每种方案、每只手、每档各 10,000 次，使用新来球。</p>
+<div class="row palmNav">
+<div role="group" aria-label="掌面扰动" class="hands"><button data-band="wide">常规</button><button data-band="shift" aria-pressed="true">较大</button><button data-band="outside">加压</button></div>
+<label class="sub">查看　<select id="padPair"><option value="combined">预测与缓冲</option><option value="aim">仅改瞄准</option><option value="wrist">仅改手腕</option><option value="previous">原掌面方案</option></select></label></div>
+<div class="grid palmPanel" id="palmResult"></div>
+<p id="palmExplanation" class="sub"></p>
+<details><summary>RTX 5070 物理复算和完整对照</summary>
+<p class="sub" id="palmGpu"></p>
+<div class="scroll"><table><thead><tr><th>方案</th><th>手</th><th>通过</th><th>触顶</th><th>偏差</th></tr></thead><tbody id="palmGrid"></tbody></table></div>
+<p class="sub">常规、较大扰动与上方测试范围一致。加压档把较大扰动的水平偏差和初始水平速度范围再扩大 35%，读数误差扩大 50%。每档的左右手及四种控制器使用同一批来球。偏差为返回测量高度时的水平偏差中位数。腕部驱动力达到 350 牛或掌面横向任一轴需超过 12 牛时，记录一次触顶，无论触顶持续了多少步。</p>
+<a href="pad-gpu.json" download>下载 GPU 复核摘要</a>
+</details></section>
 <section><h2>03　早期单指下拍对照</h2><p>此处保留使用夹具辅助训练的旧实验，单独统计。使用同一批 200 次来球。单指只接触一次，分离时球向下才计成功。各自用额外 50 次来球选择收指时机。</p>
 <div class="scroll"><table><thead><tr><th>控制器</th><th>固定 153 ms</th><th>调整收指后</th></tr></thead><tbody id="transfer"></tbody></table></div>
 <p id="decision"></p></section>
@@ -114,4 +135,4 @@
 <div class="row"><select id="task" aria-label="任务"><option value="dribble">单手拍球</option><option value="one">单手传球</option><option value="pair">双手传球</option></select><select id="noise" aria-label="扰动"><option value="verify">入围复测 · 500 次</option><option value="stress">较大扰动 · 200 次</option><option value="results">常规扰动 · 120 次</option></select></div>
 <p id="summary"></p><div class="scroll" id="ranking"><table><thead><tr><th>接触部位</th><th>成功</th><th>平均偏差</th><th>平均用时</th><th>重复触球</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p id="method" class="sub"></p><p class="sub">手腕按给定轨迹运动，指腹与掌面为弹性接触点，按组合重新对中。未建模全部手指的自碰撞和电机极限。常规位置扰动最大 4 毫米，较大扰动最大 9 毫米。单次测试不能换算为 300 秒拍球次数或传接球得分。</p><a href="contact_results.json" download>下载全部组合记录</a></section></main>
-<script src="dex.js?v=16.0"></script></html>
+<script src="dex.js?v=16.1"></script></html>

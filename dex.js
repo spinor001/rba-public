@@ -3,7 +3,7 @@
  const video=$('cubeVideo'),mode=$('mode'),rate=$('videoRate'),download=$('videoDownload')
  const host=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
  const hands=document.querySelectorAll('[data-hand]')
- if(location.hash==='#touch')video.autoplay=false
+ if(['#touch','#palmControl'].includes(location.hash))video.autoplay=false
  function setRate(){
    video.defaultPlaybackRate=video.playbackRate=Number(rate.value)
  }
@@ -22,7 +22,7 @@
    download.download=file+'.mp4?v=feedback2'
    download.querySelector('span').textContent='下载'+label+'视频'
    setRate()
-   if(location.hash!=='#touch'||document.activeElement?.matches('[data-hand],#mode'))video.play().catch(()=>{})
+   if(!['#touch','#palmControl'].includes(location.hash)||document.activeElement?.matches('[data-hand],#mode'))video.play().catch(()=>{})
  }
  video.muted=true
  video.addEventListener('error',()=>{$('videoError').hidden=false})
@@ -237,3 +237,54 @@
   document.getElementById('touchStatus').textContent='手型对照记录暂时无法读取，请刷新页面。'
   console.error(e)
 })
+
+;(async()=>{
+  const $=s=>document.getElementById(s)
+  const read=async file=>{
+    const r=await fetch(file+'.json',{cache:'no-store'})
+    if(!r.ok)throw Error(file)
+    return r.json()
+  }
+  const [a,g]=await Promise.all([read('pad-velocity'),read('pad-gpu')])
+  const wrap=$('palmControl')
+  const names={previous:'原掌面方案',aim:'仅改瞄准',wrist:'仅改手腕',combined:'预测与缓冲'}
+  const side=k=>k==='left'?'左手':'右手'
+  const pretty=x=>(x*1000).toFixed(2)+' mm'
+  let band='shift'
+  function update(){
+    for(const b of wrap.querySelectorAll('[data-band]'))b.setAttribute('aria-pressed',String(b.dataset.band===band))
+    const k=$('padPair').value
+    const groups=a.rows.filter(x=>x.condition===band)
+    const compare=$('palmResult'),table=$('palmGrid')
+    compare.replaceChildren()
+    table.replaceChildren()
+    let missed=0,limits=0
+    for(const x of groups){
+       const z=x.table[k],prior=x.table.previous
+       const div=document.createElement('div')
+       const s=document.createElement('span'),h=document.createElement('strong'),p=document.createElement('p')
+       s.textContent=side(x.side)+' · '+names[k]
+       h.textContent=z.ok.toLocaleString('en-US')+' / 10,000'
+       p.textContent='回弹偏差 '+pretty(z.error)+'，第 95 百分位 '+pretty(z.p95)+'。驱动力触顶 '+z.at_limit+' 次。'
+       if(k!=='previous')p.textContent+=' 原方案触顶 '+prior.at_limit+' 次。'
+       div.append(s,h,p);compare.append(div)
+       missed+=a.n-z.ok;limits+=z.at_limit
+    }
+    for(const id of ['previous','wrist','aim','combined']){
+       for(const x of groups){
+          const row=table.insertRow(),z=x.table[id]
+          for(const value of [names[id],side(x.side),z.ok,z.at_limit,pretty(z.error)])row.insertCell().textContent=value
+       }
+    }
+    $('palmExplanation').textContent='本档左右手合计 '+missed+' 次未通过，'+limits+' 次驱动力触顶。两类记录可能重合。此处不推算耐力赛成绩。'
+    const gpu=g.rows.filter(x=>x.condition===band)
+    const changed=gpu.reduce((s,x)=>s+x.decisions_changed,0)
+    const maximum=Math.max(...gpu.map(x=>x.errors_mm[2]))
+    $('palmGpu').textContent='对“预测与缓冲”方案，RTX 5070 使用 MuJoCo Warp 并行积分，左右手各 10,000 次，每次 1,140 步。和 CPU 独立复算相比，本档有 '+changed+' 次通过判定不同。水平偏差读数最大相差 '+maximum.toFixed(2)+' 毫米。'
+  }
+  wrap.querySelectorAll('[data-band]').forEach(b=>b.onclick=()=>{band=b.dataset.band;update()})
+  $('padPair').onchange=update
+  update()
+  wrap.hidden=false
+  if(location.hash==='#palmControl')wrap.scrollIntoView()
+})().catch(()=>{document.getElementById('palmControl').hidden=true})
