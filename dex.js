@@ -3,6 +3,7 @@
  const video=$('cubeVideo'),mode=$('mode'),rate=$('videoRate'),download=$('videoDownload')
  const host=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
  const hands=document.querySelectorAll('[data-hand]')
+ if(location.hash==='#touch')video.autoplay=false
  function setRate(){
    video.defaultPlaybackRate=video.playbackRate=Number(rate.value)
  }
@@ -10,6 +11,7 @@
    const key=mode.value,label=mode.selectedOptions[0].textContent
    for(const button of hands)button.setAttribute('aria-pressed',String(button.dataset.hand===key))
    if(video.dataset.hand===key)return
+   $('tapMovie').pause()
    video.dataset.hand=key
    $('videoError').hidden=true
    const file='cube-'+key
@@ -20,7 +22,7 @@
    download.download=file+'.mp4?v=feedback2'
    download.querySelector('span').textContent='下载'+label+'视频'
    setRate()
-   video.play().catch(()=>{}) // Native controls remain available when autoplay is blocked.
+   if(location.hash!=='#touch'||document.activeElement?.matches('[data-hand],#mode'))video.play().catch(()=>{})
  }
  video.muted=true
  video.addEventListener('error',()=>{$('videoError').hidden=false})
@@ -99,3 +101,139 @@
  }
  $('task').onchange=$('noise').onchange=rank;rank()
 })().catch(e=>{document.getElementById('status').textContent='实验记录加载失败，请刷新。';console.error(e)})
+
+;(async()=>{
+  'use strict'
+  const $=id=>document.getElementById(id)
+  const page=$('touch'),movie=$('tapMovie'),cube=$('cubeVideo')
+  const host=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
+  const res=await fetch('pad-study.json',{cache:'no-store'})
+  if(!res.ok)throw Error('试验记录暂不可用')
+  const data=await res.json()
+  const labels={fixed:'固定指位',cube:'沿用魔方反馈',shared:'统一调整',bias:'只调偏移',specific:'分手型调整'}
+  let hand='left',suite='wide',mask=data.demo,view='specific',key='',handle,serial=0,blobURL
+  const sideText=()=>hand==='left'?'左手':'右手'
+  const pretty=e=>e===null?'—':(100*e).toFixed(2)+' cm'
+  const tableRow=(body,values)=>{
+     const tr=body.insertRow()
+     for(const v of values){
+       const cell=tr.insertCell()
+       if(v instanceof Node)cell.append(v)
+       else cell.textContent=v
+     }
+     return tr
+  }
+  function updateRows(){
+    const incoming=data.suites[suite][hand],cards=incoming.rows
+    const ordered=[...cards].sort((a,b)=>b.scores.specific.ok-a.scores.specific.ok||
+      (a.scores.specific.error??Infinity)-(b.scores.specific.error??Infinity)||a.mask-b.mask)
+    const table=$('padRank');table.replaceChildren()
+    for(const card of ordered){
+       const d=card.scores.specific
+       const btn=document.createElement('button');btn.textContent=card.name
+       btn.onclick=()=>{mask=card.mask;updateChoice();$('tapSelectors').scrollIntoView({block:'center'})}
+       tableRow(table,[btn,d.ok+' / '+incoming.n,pretty(d.error),Math.round(d.peak)+' N'])
+    }
+    $('allPads').scrollTop=0
+    const pick=cards[data.preselected-1],demo=cards[data.demo-1]
+    $('tapPreset').textContent='训练后按校验集预选的组合是'+pick.name+'。在本组新来球中通过 '+pick.scores.specific.ok+' / '+incoming.n+' 次。此前重点观察的'+demo.name+'通过 '+demo.scores.specific.ok+' 次。复测结果无法保证其他来球或真实硬件的成功率。'
+    updateChoice()
+  }
+  function updateChoice(){
+     const sample=data.suites[suite][hand],card=sample.rows[mask-1],d=card.scores.specific
+     for(const b of page.querySelectorAll('[data-bit]')){
+        const code=Number(b.dataset.bit)
+        b.setAttribute('aria-pressed',String((mask&code)>0));b.disabled=code===mask
+     }
+     for(const b of page.querySelectorAll('[data-palm]'))b.setAttribute('aria-pressed',String(b.dataset.palm===hand))
+     for(const b of page.querySelectorAll('[data-shift]'))b.setAttribute('aria-pressed',String(b.dataset.shift===suite))
+     $('padPick').value=[21,5,31,32,63].includes(mask)?String(mask):''
+     $('padTitle').textContent=sideText()+' · '+(suite==='wide'?'常规扰动':'较大扰动')+' · '+card.name
+     $('padScore').textContent=d.ok+' / '+sample.n
+     $('padContrast').textContent='分手型调整后，原先未通过的来球有 '+card.recovered+' 次转为通过，另有 '+card.lost+' 次从通过变为未通过。'
+     const rows=$('tapRows'),chart=$('padBars')
+     rows.replaceChildren();chart.replaceChildren()
+     for(const k of data.levels){
+       const z=card.scores[k],tr=tableRow(rows,[labels[k],z.ok,pretty(z.error),Math.round(z.peak)+' N',z.repeat])
+       tr.title='返回测量高度 '+z.reached+' 次，偏差第 95 百分位 '+pretty(z.p95)
+       const div=document.createElement('div'),bar=document.createElement('i'),fill=document.createElement('b')
+       const name=document.createElement('span'),number=document.createElement('span')
+       name.textContent=labels[k];number.textContent=z.ok;fill.style.width=(100*z.ok/sample.n)+'%'
+       bar.append(fill);div.append(name,bar,number);chart.append(div)
+     }
+     $('tapLimits').textContent='分手型调整后，全部选中部位实际触球 '+d.all_engaged+' 次。'+d.cap+' 次下拍触及单个接触点每轴 12 牛的横向驱动力上限，'+d.wrist_cap+' 次触及腕部上限。被动支撑产生的法向反力另计。'
+  }
+  function speeds(){
+    movie.defaultPlaybackRate=movie.playbackRate=Number($('tapRate').value)
+  }
+  function showFrame(){
+    const meta=data.clips[key]
+    if(!meta)return
+    const i=Math.min(meta.frames-1,Math.max(0,Math.floor(movie.currentTime*meta.fps+1e-5)))
+    const phase=i<meta.first?'来球':i<=meta.last?'下拍':i<meta.switch?'离手':'反弹跟踪'
+    $('tapPhase').textContent=phase+' · '+meta.times[i].toFixed(1)+' ms'
+    for(const [el,label,j]of [['fThumb','拇指',0],['fMiddle','中指',2],['fLittle','小指',4]]){
+       const f=meta.forces[i][j]
+       $(el).textContent=label+' '+f.toFixed(1)+' N'
+       $(el).classList.toggle('contact',f>0)
+    }
+  }
+  const updateMovie=()=>{
+    if(!movie.seeking)showFrame()
+    if(!movie.paused&&movie.requestVideoFrameCallback)handle=movie.requestVideoFrameCallback(updateMovie)
+  }
+  async function film(autoplay=false){
+      const next='touch-'+hand+'-'+view
+      if(next===key)return
+      movie.pause();key=next
+      const rev=++serial
+      for(const b of page.querySelectorAll('[data-tap-movie]'))b.setAttribute('aria-pressed',String(b.dataset.tapMovie===view))
+      const clip=data.clips[key],out=clip.result
+      $('tapSideTitle').textContent=sideText()+' · 拇指、中指和小指下拍'
+      $('filmResult').textContent=labels[view]+'，这一次接触 '+(1000*out.contact).toFixed(1)+' 毫秒，离手时球向下 '+(-out.velocity).toFixed(2)+' 米/秒，回弹偏差 '+pretty(out.error)+'。'
+      movie.poster=host+key+'.jpg';$('tapDownload').href=host+key+'.mp4'
+      $('tapPhase').textContent='载入回放…'
+      const url=host+key+'.mp4'
+      try{
+        const res=await fetch(url)
+        if(!res.ok)throw Error('视频暂不可用')
+        const body=await res.blob()
+        if(rev!==serial)return
+        if(blobURL)URL.revokeObjectURL(blobURL)
+        blobURL=URL.createObjectURL(body)
+        movie.src=blobURL
+      }catch{
+        if(rev!==serial)return
+        movie.src=url
+      }
+      speeds();showFrame()
+      if(autoplay)movie.play().catch(()=>{})
+  }
+  movie.addEventListener('play',()=>{
+     cube.pause()
+     if(handle&&movie.cancelVideoFrameCallback)movie.cancelVideoFrameCallback(handle)
+     updateMovie()
+  })
+  cube.addEventListener('play',()=>movie.pause())
+  movie.addEventListener('timeupdate',()=>{if(!movie.seeking)showFrame()})
+  movie.addEventListener('seeked',showFrame)
+  movie.addEventListener('loadedmetadata',speeds)
+  $('tapRate').onchange=speeds
+  $('padPick').onchange=e=>{mask=Number(e.target.value)||21;updateChoice()}
+  for(const b of page.querySelectorAll('[data-bit]'))b.onclick=()=>{mask=(mask^Number(b.dataset.bit))||mask;updateChoice()}
+  for(const b of page.querySelectorAll('[data-palm]'))b.onclick=()=>{hand=b.dataset.palm;updateRows();film(!movie.paused)}
+  for(const b of page.querySelectorAll('[data-shift]'))b.onclick=()=>{suite=b.dataset.shift;updateRows()}
+  for(const b of page.querySelectorAll('[data-tap-movie]'))b.onclick=()=>{view=b.dataset.tapMovie;film(true)}
+  $('touchStatus').hidden=true
+  $('touchBody').hidden=false
+  updateRows()
+  const observer=new IntersectionObserver(entries=>{
+     if(entries.some(r=>r.isIntersecting)){film();observer.disconnect()}
+  },{rootMargin:'240px'})
+  observer.observe(movie)
+  if(location.hash==='#touch'){cube.pause();page.scrollIntoView()}
+})().catch(e=>{
+  document.getElementById('touchStatus').hidden=false
+  document.getElementById('touchStatus').textContent='手型对照记录暂时无法读取，请刷新页面。'
+  console.error(e)
+})

@@ -15,9 +15,39 @@
 .filmControls a,.hands button{min-height:40px}
 .reviewTitle{font-size:18px;border-top:1px solid #dde3ea;margin:18px 0 0;padding-top:18px}
 @media(max-width:600px){.hands{width:100%}.filmTitle{gap:8px}#cubeVideo{border-radius:8px}.filmTitle .sub{font-size:13px}}
+#touch{scroll-margin-top:14px}
+#touch .hands button{white-space:nowrap;min-width:104px}
+#touch summary{cursor:pointer;color:#183540;font-weight:600}
+#touch details{padding:10px 0;border-top:1px solid #e4ebef}
+#touch .tapSelect{margin:18px 0 12px}
+.touchHero{display:grid;grid-template-columns:1fr 1.25fr;gap:24px;align-items:center;padding:20px;border-radius:12px;background:#edf7f6}
+#padTitle{font-weight:700}
+#padScore{display:block;font-size:clamp(25px,4vw,34px);color:#006b62;font-variant-numeric:tabular-nums;line-height:1.5;margin-top:4px}
+#padContrast{font-size:14px;margin:6px 0 0;color:#435c61}
+#padBars>div{display:grid;grid-template-columns:6em 1fr 2.6em;gap:8px;align-items:center;font-size:14px;color:#2e4553}
+#padBars span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#padBars i{background:#d6e7e5;border-radius:10px;height:8px}
+#padBars b{display:block;height:100%;border-radius:10px;background:#688a9e}
+#padBars div:last-child b{background:#008779}
+#tapSelectors{margin:19px 0 12px}
+#padPick{max-width:100%;font-size:14px;background:#fff}
+.padDigits{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.padDigits button{color:#354b5e;background:#f4f7fa;border:1px solid #ced9df;font-size:15px;padding:8px 0}
+.padDigits [aria-pressed=true]{color:#006b62;background:#e2f5f0;border-color:#42a494;font-weight:600}
+.padDigits [aria-pressed=true]::before{content:'✓ ';font-size:13px}
+#touch table{font-variant-numeric:tabular-nums}
+#touch tr:first-child td{color:inherit;font-weight:400}
+#tapRows tr:last-child td{color:#006e65;font-weight:650}
+#padRank td:first-child button{border:none;padding:0;background:none;color:#006e69;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.tapFilmHead{border-top:1px solid #dce4eb;margin:10px 0 12px;padding-top:18px}
+#tapSideTitle{margin:0;font-size:18px}
+#tapMovie{width:100%;aspect-ratio:16/9;border-radius:10px;display:block;background:#142739}
+#touchForces{gap:5px}#touchForces span{flex:1;text-align:center;background:#eaf1f4;padding:8px 3px;font-size:14px;border-radius:7px;font-variant-numeric:tabular-nums}
+#touchForces .contact{background:#d8f7ef;color:#00695e}
+@media(max-width:700px){.touchHero{grid-template-columns:minmax(0,1fr);padding:13px;gap:16px}.padDigits{grid-template-columns:repeat(3,minmax(0,1fr))}#touchForces span{font-size:12px}#padBars>div{font-size:13px}#touch .padStats th,#touch .padStats td{font-size:12px;padding:8px 4px}}
 </style>
 <header><div><b>灵锶智能　/　Linxai</b><a href="./">返回篮球队</a></div></header>
-<main><h1>手指灵活度实验</h1><p>RTX 5070 训练与筛选 · MuJoCo 接触仿真 · 独立于比赛成绩</p>
+<main><h1>手指灵活度实验</h1><p>RTX 5070 训练与筛选 · MuJoCo 接触仿真 · 独立于比赛成绩　<a href="#touch">看单手下拍对照 ↓</a></p>
 <div id="status">读取实验数据…</div>
 <section><div class="row filmTitle"><div><h2>01　复原三阶魔方</h2><div class="sub">无台架掌内复原　·　测试 1</div></div>
 <div class="hands" role="group" aria-label="视频用手">
@@ -47,11 +77,41 @@
 <p id="accuracy"></p><input type="range" min="0" value="0" id="slider" aria-label="转层进度"><p id="step"></p>
 <div class="row"><button id="prev">上一步</button><button id="auto">播放</button><button id="next">下一步</button></div></div></div>
 <p class="sub">Kociemba 算法规划解法，MuJoCo 模拟重力、掌面和指腹摩擦。魔方可自由移动和转动，每次仅模拟一个活动外层，偏差在 ±3° 内才按卡位对齐。仿真从掌中持方开始，未验证实机指节行程、自碰撞、视觉识别或掉落恢复。</p><a href="palm-feedback.json" download>下载角度与复原记录</a></section>
-<section><h2>02　魔方补偿能否用于下拍？</h2><p>此处沿用早期夹具辅助训练的补偿对照，无台架训练尚未迁移到拍球。使用同一批 200 次来球。单指只接触一次，分离时球向下才计成功。各自用额外 50 次来球选择收指时机。</p>
+<section id="touch" aria-labelledby="tapHeading">
+<div class="row"><h2 id="tapHeading">02　把魔方的指尖反馈用到拍球</h2><a download href="pad-study.json">下载配对数据</a></div>
+<p class="sub">左右手各测 63 种接触组合。每种组合都用同一批 1,000 次来球比较五种控制方式。这里测的是单次下拍，手腕只沿竖向运动。</p>
+<p id="touchStatus">正在读取逐次测试结果…</p>
+<div id="touchBody" hidden>
+<div class="row tapSelect">
+<div class="hands" role="group" aria-label="拍球用手"><button data-palm="left" aria-pressed="true">左手</button><button data-palm="right" aria-pressed="false">右手</button></div>
+<div class="hands" role="group" aria-label="来球扰动"><button data-shift="wide" aria-pressed="true">常规扰动</button><button data-shift="shift" aria-pressed="false">较大扰动</button></div></div>
+<div class="touchHero"><div><div id="padTitle"></div><strong id="padScore"></strong><p id="padContrast"></p></div>
+<div id="padBars" aria-label="各控制方式通过次数"></div></div>
+<div class="row" id="tapSelectors"><b>参与接触的部位</b><select id="padPick" aria-label="常用手型"><option value="21">拇指＋中指＋小指</option><option value="5">拇指＋中指</option><option value="31">五指</option><option value="32">掌面</option><option value="63">五指＋掌面</option><option value="" disabled>自选组合</option></select></div>
+<div class="padDigits" role="group" aria-label="选择手指和掌面，至少保留一个">
+<button data-bit="1">拇指</button><button data-bit="2">食指</button><button data-bit="4">中指</button><button data-bit="8">无名指</button><button data-bit="16">小指</button><button data-bit="32">掌面</button></div>
+<div class="scroll padStats"><table><thead><tr><th>控制方式</th><th>通过</th><th>回弹偏差</th><th>峰值反力</th><th>重复触球</th></tr></thead><tbody id="tapRows"></tbody></table></div>
+<p class="sub" id="tapLimits"></p>
+<details><summary>逐项比较 63 种组合</summary>
+<p class="sub">按分手型调整后的通过次数排序，同次数时回弹偏差小的在前。点名称查看上方的五组对照。排序只描述这批测试。</p>
+<div class="scroll" id="allPads"><table><thead><tr><th>接触部位</th><th>通过</th><th>回弹偏差</th><th>峰值反力</th></tr></thead><tbody id="padRank"></tbody></table></div></details>
+<details><summary>控制方式、参数和判定方法</summary>
+<p class="sub">固定指位保留指腹弹性，不根据来球横向修正。沿用魔方反馈时，保留无台架掌内训练的指腹比例、阻尼、反馈增益和限幅，改用来球位置估计角度误差。统一调整用一套篮球参数和各组合的初始偏移。只调偏移保留最终手型的偏移，关闭动态修正。分手型调整为每种手型与左右手分别训练反馈和偏移。</p>
+<p class="sub">统一参数训练、分手型训练各 50 轮。RTX 5070 负责采样和筛选，MuJoCo 在 CPU 上积分。位置读数来自带噪声与 8 毫秒延时的仿真状态，每秒 250 次。来球在标称触球时刻的水平偏差每轴最多 9 或 16 毫米，竖向速度偏差最多 0.5 或 0.8 米/秒。两档使用独立种子。各手型共用同档来球，不能把组合数当成独立样本数。</p>
+<p class="sub">球直径 22 厘米，质量 485 克。手腕目标向下速度 3 米/秒，腕部驱动力限幅 350 牛。一次连续接触须在球心以上，离手向下，球单次触地后反弹，球心上升至 74 厘米时水平偏差须小于 8 厘米。触点之间发生重叠也不通过。偏差是所有回到该高度来球的中位数，包含偏出目标的球。峰值反力是各接触点法向力之和的逐球峰值中位数。手掌和指腹用弹性接触点近似，未验证实体手指行程、碰撞、载荷或耐久性。</p>
+<p id="tapPreset" class="sub"></p></details>
+<div class="row filmTitle tapFilmHead"><div><h3 id="tapSideTitle">拇指、中指和小指下拍</h3><div class="sub">固定示例 · 常规扰动第 1 球</div></div>
+<div class="hands" role="group" aria-label="视频控制方案"><button data-tap-movie="fixed" aria-pressed="false">固定指位</button><button data-tap-movie="specific" aria-pressed="true">分手型调整</button></div></div>
+<video id="tapMovie" controls muted playsinline loop preload="none" aria-label="手部接触三维慢动作"></video>
+<div class="row filmControls"><label>播放速度<select id="tapRate"><option value="0.5">0.5×</option><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select></label><span class="sub" id="tapPhase"></span><a id="tapDownload" download>下载视频</a></div>
+<div id="touchForces" class="row" aria-live="off"><span id="fThumb"></span><span id="fMiddle"></span><span id="fLittle"></span></div>
+<p class="sub" id="filmResult"></p><p class="sub">触球阶段每秒采样 2,000 帧，离手后降至 400 帧，均以 50 帧/秒编码。青色表示触球中的手指。球与接触点来自仿真，连接手指的外壳为示意。视频随左右手切换，固定演示三指组合。</p>
+</div></section>
+<section><h2>03　早期单指下拍对照</h2><p>此处保留使用夹具辅助训练的旧实验，单独统计。使用同一批 200 次来球。单指只接触一次，分离时球向下才计成功。各自用额外 50 次来球选择收指时机。</p>
 <div class="scroll"><table><thead><tr><th>控制器</th><th>固定 153 ms</th><th>调整收指后</th></tr></thead><tbody id="transfer"></tbody></table></div>
 <p id="decision"></p></section>
-<section><h2>03　五指与掌面组合</h2><p>每手 63 种非空组合，分别测试单手拍球、单手传球、双手对称传球。每种手型先用 12 组扰动选参数，再用相同的测试来球比较。</p>
+<section><h2>04　早期触点组合与传球对照</h2><p>每手 63 种非空组合，分别测试单手拍球、单手传球、双手对称传球。每种手型先用 12 组扰动选参数，再用相同的测试来球比较。</p>
 <div class="row"><select id="task" aria-label="任务"><option value="dribble">单手拍球</option><option value="one">单手传球</option><option value="pair">双手传球</option></select><select id="noise" aria-label="扰动"><option value="verify">入围复测 · 500 次</option><option value="stress">较大扰动 · 200 次</option><option value="results">常规扰动 · 120 次</option></select></div>
 <p id="summary"></p><div class="scroll" id="ranking"><table><thead><tr><th>接触部位</th><th>成功</th><th>平均偏差</th><th>平均用时</th><th>重复触球</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p id="method" class="sub"></p><p class="sub">手腕按给定轨迹运动，指腹与掌面为弹性接触点，按组合重新对中。未建模全部手指的自碰撞和电机极限。常规位置扰动最大 4 毫米，较大扰动最大 9 毫米。单次测试不能换算为 300 秒拍球次数或传接球得分。</p><a href="contact_results.json" download>下载全部组合记录</a></section></main>
-<script src="dex.js?v=feedback2"></script></html>
+<script src="dex.js?v=16.0"></script></html>
