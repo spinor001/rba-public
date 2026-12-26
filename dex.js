@@ -3,7 +3,7 @@
  const video=$('cubeVideo'),mode=$('mode'),rate=$('videoRate'),download=$('videoDownload')
  const host=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
  const hands=document.querySelectorAll('[data-hand]')
- if(['#touch','#palmControl','#palmGpuSeries','#continuous'].includes(location.hash))video.autoplay=false
+ if(['#touch','#palmControl','#palmGpuSeries','#continuous','#materialStudy'].includes(location.hash))video.autoplay=false
  function setRate(){
    video.defaultPlaybackRate=video.playbackRate=Number(rate.value)
  }
@@ -22,7 +22,7 @@
    download.download=file+'.mp4?v=feedback2'
    download.querySelector('span').textContent='下载'+label+'视频'
    setRate()
-   if(!['#touch','#palmControl','#palmGpuSeries','#continuous'].includes(location.hash)||document.activeElement?.matches('[data-hand],#mode'))video.play().catch(()=>{})
+   if(!['#touch','#palmControl','#palmGpuSeries','#continuous','#materialStudy'].includes(location.hash)||document.activeElement?.matches('[data-hand],#mode'))video.play().catch(()=>{})
  }
  video.muted=true
  video.addEventListener('error',()=>{$('videoError').hidden=false})
@@ -514,3 +514,51 @@
      setTimeout(()=>track.disconnect(),4500)
   }
 })().catch(e=>console.warn('连续控球试验暂不可用',e.message))
+
+;(async()=>{
+  const byId=id=>document.getElementById(id)
+  const res=await fetch('pad-material.json',{cache:'no-store'})
+  if(!res.ok)return
+  const {settings:sets}=await res.json()
+  const picker=byId('physicalPick'),pane=byId('materialResults'),matrix=byId('weightMatrix')
+  const base=sets[0],col={sole:'地面与球滑动摩擦系数',grip:'掌面滑动摩擦系数',pad_time:'掌球接触时间常数',floor_damp:'球地接触阻尼比',spring:'掌面法向弹簧刚度'}
+  for(const [i,row]of sets.entries()){
+    const p=row.spec
+    let title='基准 · 球直径 22 cm，485 g，掌球接触时间常数 8 ms'
+    if(row.label.startsWith('size-')){
+       title='换球 · 周长 '+p.cm+' cm，质量 '+p.grams+' g'
+       const tr=matrix.insertRow()
+       for(const cell of [p.cm+' cm',p.grams+' g',row.left.passed+row.right.passed,row.left.no_limit+row.right.no_limit,Math.round(row.left.peak_median)+' N'])tr.insertCell().textContent=cell
+    }else if(i){
+       const key=row.label.split('-')[0]
+       title=col[key]+' '+(key==='pad_time'?1000*p[key]+' ms':p[key]+(key==='spring'?' N/m':''))
+    }
+    picker.add(new Option(title,String(i)))
+  }
+  function showTest(){
+    const selected=sets[Number(picker.value)]
+    pane.replaceChildren()
+    for(const s of ['left','right']){
+       const a=selected[s],card=document.createElement('div'),title=document.createElement('span')
+       const n=document.createElement('strong'),body=document.createElement('p')
+       title.textContent=(s==='left'?'左掌':'右掌')+' · 通过组数'
+       n.textContent=a.passed+' / '+a.n
+       body.textContent='通过且未触顶 '+a.no_limit+' 组，掌面峰值反力 '+Math.round(a.peak_median)+' 牛，模型最大重叠 '+a.overlap_median_mm.toFixed(1)+' 毫米。'
+       card.append(title,n,body)
+       pane.append(card)
+    }
+    const delta=selected.left.peak_median-base.left.peak_median
+    byId('impactChange').textContent=selected===base?'基准设定采用篮球直径 22 厘米和重力加速度 9.81 米/秒²。':'相对基准，左掌峰值反力中位数变化 '+(delta>0?'+':'')+delta.toFixed(1)+' 牛。右掌有 '+selected.right.drive_cap+' 组腕部触顶、'+selected.right.tangent_cap+' 组横向驱动力触顶。两项可能重合。'
+  }
+  picker.onchange=showTest
+  showTest();byId('materialStudy').hidden=false
+  if(location.hash==='#materialStudy'){
+     const target=byId('materialStudy')
+     const scroll=()=>target.scrollIntoView()
+     requestAnimationFrame(scroll)
+     const align=new ResizeObserver(scroll)
+     align.observe(byId('continuous'))
+     setTimeout(()=>align.disconnect(),4000)
+     for(const evt of ['pointerdown','keydown','wheel','touchstart'])window.addEventListener(evt,()=>align.disconnect(),{once:true,passive:true})
+  }
+})().catch(e=>console.warn('换球复测数据暂不可用',e.message))

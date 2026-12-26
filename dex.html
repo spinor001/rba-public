@@ -75,7 +75,7 @@
 @media(max-width:780px){.cyclePreview{grid-template-columns:minmax(0,1fr);gap:4px}.cycleInfo{padding:12px}#cycleFrame{min-height:23px}#continuous .cycleList th,#continuous .cycleList td{padding:7px 4px;font-size:13px}}
 </style>
 <header><div><b>灵锶智能　/　Linxai</b><a href="./">返回篮球队</a></div></header>
-<main><h1>手指灵活度实验</h1><p>RTX 5070 训练与筛选 · MuJoCo 接触仿真 · 独立于比赛成绩　<a href="#touch">看单手下拍对照 ↓</a>　<a href="#palmControl">掌面复测 ↓</a>　<a href="#palmGpuSeries">并行单拍 ↓</a>　<a href="#continuous">连续控球 ↓</a></p>
+<main><h1>手指灵活度实验</h1><p>RTX 5070 训练与筛选 · MuJoCo 接触仿真 · 独立于比赛成绩　<a href="#touch">看单手下拍对照 ↓</a>　<a href="#palmControl">掌面复测 ↓</a>　<a href="#palmGpuSeries">并行单拍 ↓</a>　<a href="#continuous">连续控球 ↓</a>　<a href="#materialStudy">换球复测 ↓</a></p>
 <div id="status">读取实验数据…</div>
 <section><div class="row filmTitle"><div><h2>01　复原三阶魔方</h2><div class="sub">无台架掌内复原　·　测试 1</div></div>
 <div class="hands" role="group" aria-label="视频用手">
@@ -135,6 +135,16 @@
 <p class="sub">横向球位按 250 Hz 采样并加入测量误差和 8 毫秒延时。竖向控制读取仿真中的反弹高度和速度。批量结果来自 RTX 5070 上的 MuJoCo Warp。回放取同批第一组来球，用 CPU 单独执行同一控制器后验证逐步施力，长序列可能因接触求解的差异而分化。视频不能代替整批统计。</p>
 </details>
 </section>
+<section id="materialStudy" hidden>
+<div class="row"><h2>连续 50 拍 · 换球和接触参数</h2><a download href="pad-material.json">下载全部 21 组</a></div>
+<p class="sub">固定第二版控制参数。每组左右手各测 256 次连续 50 拍。下拉框切换已完成的物理复测，比赛成绩和全站参数保持不变。</p>
+<select id="physicalPick" aria-label="选择连续下拍物理复测" style="max-width:100%;width:100%"></select>
+<div class="grid palmPanel" id="materialResults"></div>
+<p class="sub" id="impactChange"></p>
+<details><summary>比较球周长和重量</summary>
+<div class="scroll" style="max-height:none"><table><thead><tr><th>周长</th><th>质量</th><th>完成</th><th>未触顶</th><th>左掌反力</th></tr></thead><tbody id="weightMatrix"></tbody></table></div>
+<p class="sub">完成数、全程未触顶的通过数为左右手合计。反力与重叠均取各次下拍序列的峰值中位数。不同条件共用 256 组来球。每种条件另用 CPU 对每只手的第一组来球单独核算。</p></details>
+<p class="sub">掌球接触时间常数是 MuJoCo 求解接触约束的参数。设为 4 毫秒时几何重叠较小，左掌峰值反力中位数增至约 605 牛。它不代表实测接触时长，也不能直接用来判断哪种材料适合实机。</p></section>
 <section id="touch" aria-labelledby="tapHeading">
 <div class="row"><h2 id="tapHeading">02　把魔方的指尖反馈用到拍球</h2><a download href="pad-study.json">下载配对数据</a></div>
 <p class="sub">左右手各测 63 种接触组合。每种组合都用同一批 1,000 次来球比较五种控制方式。这里测的是单次下拍，手腕只沿竖向运动。</p>
@@ -200,4 +210,4 @@
 <div class="row"><select id="task" aria-label="任务"><option value="dribble">单手拍球</option><option value="one">单手传球</option><option value="pair">双手传球</option></select><select id="noise" aria-label="扰动"><option value="verify">入围复测 · 500 次</option><option value="stress">较大扰动 · 200 次</option><option value="results">常规扰动 · 120 次</option></select></div>
 <p id="summary"></p><div class="scroll" id="ranking"><table><thead><tr><th>接触部位</th><th>成功</th><th>平均偏差</th><th>平均用时</th><th>重复触球</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p id="method" class="sub"></p><p class="sub">手腕按给定轨迹运动，指腹与掌面为弹性接触点，按组合重新对中。未建模全部手指的自碰撞和电机极限。常规位置扰动最大 4 毫米，较大扰动最大 9 毫米。单次测试不能换算为 300 秒拍球次数或传接球得分。</p><a href="contact_results.json" download>下载全部组合记录</a></section></main>
-<script src="dex.js?v=17.2"></script></html>
+<script src="dex.js?v=17.3"></script></html>
