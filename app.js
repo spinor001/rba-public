@@ -330,60 +330,172 @@ loadTraining()
 if(remote)loadTraining(remote)
 setInterval(()=>loadTraining(remote),30000)
 
-// Intentionally local to this deployment. The field set is the current simulation
-// baseline, never inferred backwards from an old replay or from competition rules.
-let configURL,configText
-async function readPhysics(){
- try{
-   const response=await fetch('physics.json',{cache:'no-store',signal:AbortSignal.timeout(15000)})
-   if(!response.ok)throw new Error('not available')
-   const p=await response.json()
-   const text=JSON.stringify(p,null,2)
-   if(configText===text)return
-   const blocks=[]
-   const card=(label,value,unit)=>'<div><dt>'+label+'</dt><dd>'+value+' <span>'+unit+'</span></dd></div>'
-   const group=(name,rows)=>{
-     if(rows.length)blocks.push('<h3>'+name+'</h3><dl>'+rows.join('')+'</dl>')
-   }
-   function fields(name,spec){
-     const rows=spec.filter(([k])=>Number.isFinite(p[k])).map(([k,label,unit])=>card(label,p[k],unit))
-     group(name,rows)
-   }
-   fields('篮球与重力',[
-      ['ball_diameter_m','球直径','m'],['ball_mass_kg','球质量','kg'],['gravity_z_m_s2','竖直重力加速度','m/s²']
-   ])
-   fields('篮圈',[
-      ['rim_height_m','上沿高度','m'],['rim_inner_diameter_m','内径','m']
-   ])
-   const sets=[
-      ['ball','篮球'],['floor','地面'],['sole','脚底'],['palm','常规掌面'],['grip','抓握掌面'],
-      ['ball_floor','球与地面'],['dribble','原地运球左掌']
-   ]
-   const vectors=(suffix,spec)=>{
-     const cards=[]
-     for(const [key,label] of sets){
-       const values=p[key+'_'+suffix]
-       if(!Array.isArray(values)||values.length!==spec.length||!values.every(Number.isFinite))continue
-       const units=spec.map(([desc,unit],i)=>card(desc,values[i],unit)).join('')
-       cards.push('<h4>'+label+'</h4><dl>'+units+'</dl>')
-     }
-     return cards.join('')
-   }
-   const friction=vectors('friction',[['滑动系数','无量纲'],['扭转系数','m'],['滚动系数','m']])
-   const solref=vectors('solref',[['时间常数','s'],['阻尼比','无量纲']])
-   if(!blocks.length)throw new Error('unknown configuration')
-   if(friction)blocks.push('<h3>摩擦参数</h3><small>球与地面默认按三维接触计算，只使用滑动摩擦。修改扭转或滚动参数后，对应实验使用六维接触。部分抓握动作会覆盖常规掌面的设置。</small>'+friction)
-   if(solref)blocks.push('<h3>接触响应 · solref</h3><small>时间常数和阻尼比控制 MuJoCo 求解器的接触响应。两者不能直接换算成篮球气压或地面材料硬度。</small>'+solref)
-   $('#physicalValues').innerHTML=blocks.join('')
-   $('#snapshot').textContent='数据来自本轮发布的物理配置。球体、场地和机器人分别使用下列参数。'
-   if(configURL)URL.revokeObjectURL(configURL)
-   configURL=URL.createObjectURL(new Blob([text],{type:'application/json'}))
-   configText=text
-   $('#config').href=configURL
-   $('#config').hidden=false
- }catch{
-   if(!configURL)$('#snapshot').textContent='参数文件暂时无法读取，页面将自动重试。'
+// Experiment data stays on this device. Never replace a published replay.
+;(()=>{
+ const storageKey='rba.physics.v1', root=$('#physics'), msg=$('#snapshot')
+ const groupButtons=Array.from(root.querySelectorAll('#fieldGroups button'))
+ const defaults=[
+  ['ball_diameter_m','球直径','m'],['ball_mass_kg','球质量','kg'],['gravity_z_m_s2','竖直重力','m/s²'],
+  ['rim_height_m','上沿高度','m'],['rim_inner_diameter_m','篮圈内径','m']]
+ const friction=[['滑动系数',''],['扭转系数','m'],['滚动系数','m']]
+ const contact=[['时间常数','s'],['阻尼比','']]
+ const vec=(k,label)=>[label,(k.endsWith('friction')?friction:contact).map(([name,unit],i)=>[k,name,unit,i])]
+ const groups=[
+  [['篮球与重力',defaults.slice(0,3)],['篮圈几何',defaults.slice(3)]],
+  [vec('ball_friction','篮球摩擦'),vec('floor_friction','地面摩擦'),vec('ball_floor_solref','球与地面接触')],
+  [vec('sole_friction','脚底摩擦'),vec('sole_solref','脚底接触'),vec('palm_friction','掌面摩擦'),vec('palm_solref','掌面接触'),vec('dribble_solref','原地运球左掌接触')]]
+ const notes=['球直径需小于篮圈内径。竖直方向向上为正，重力取负值。','滑动、扭转、滚动系数均须非负。改变扭转或滚动系数后，球地摩擦采用六维接触。时间常数至少 0.001 秒，阻尼比须大于零。','这 12 项可编辑、保存和导出，用于本地整机仿真。网页中的三项实验没有机器人，修改此组不会改变试投结果。部分抓握动作单独设置摩擦。']
+ const fields=[]
+ let base, saved, running=false, resultKey='',revision=0,active=0
+ const val=(p,f)=>f.i==null?p[f.k]:p[f.k][f.i]
+ const normal=p=>JSON.stringify(p,null,2)
+ const say=(text,error=false)=>{msg.textContent=text;msg.classList.toggle('labError',error)}
+ const choose=i=>{
+  active=i
+  groupButtons.forEach((b,j)=>{b.setAttribute('aria-pressed',String(i===j));$('#labGroup'+j).hidden=i!==j})
  }
-}
-readPhysics()
-setInterval(readPhysics,60000)
+ function build(){
+  const block=$('#physicalValues')
+  groups.forEach((sets,g)=>{
+   const el=document.createElement('div')
+   el.id='labGroup'+g
+   for(const [title,controls] of sets){
+    const box=document.createElement('fieldset')
+    box.innerHTML='<legend>'+title+'</legend><div class="labInputs"></div>'
+    for(const [k,name,unit,i] of controls){
+     const label=document.createElement('label'),input=document.createElement('input')
+     input.type='number';input.step='any';input.required=true
+     input.name=k+(i==null?'':'_'+i)
+     input.setAttribute('aria-label',title+' '+name+(unit?' '+unit:''))
+     label.textContent=name+(unit?' · '+unit:'')
+     label.append(input);box.lastElementChild.append(label)
+     fields.push({k,i,input,g,name:title+' · '+name})
+    }
+    el.append(box)
+   }
+   const note=document.createElement('small');note.textContent=notes[g];el.append(note)
+   block.append(el)
+   groupButtons[g].onclick=()=>choose(g)
+  })
+  choose(active)
+ }
+ function validate(p){
+  if(!p||typeof p!=='object'||Array.isArray(p))throw Error('请选择完整的 JSON 参数文件。')
+  const keys=[...new Set(fields.map(f=>f.k))]
+  if(Object.keys(p).length!==keys.length||keys.some(k=>!Object.hasOwn(p,k)))throw Error('配置字段与当前版本不符，请从导出的 JSON 文件开始编辑。')
+  for(const f of fields){
+   const a=p[f.k]
+   if(f.i!=null&&(!Array.isArray(a)||a.length!==(f.k.endsWith('solref')?2:3)))throw Error(f.name+' 的向量长度不正确。')
+   const v=val(p,f)
+   let rule=''
+   if(!Number.isFinite(v))rule='请填写有限数值'
+   else if(f.k.endsWith('friction')&&v<0)rule='不得为负数'
+   else if(f.k.endsWith('solref')&&f.i===0&&v<.001)rule='至少为 0.001 秒'
+   else if(f.k.endsWith('solref')&&f.i===1&&v<=0)rule='必须大于零'
+   else if(f.k==='gravity_z_m_s2'&&v>=0)rule='需为负值'
+   else if(['ball_mass_kg','ball_diameter_m'].includes(f.k)&&v<=0)rule='必须大于零'
+   else if(f.k==='rim_height_m'&&v<=.5)rule='需高于 0.5 米'
+   else if(f.k==='rim_inner_diameter_m'&&(v>=1.2||v<=p.ball_diameter_m))rule='须大于球径且小于 1.2 米'
+   if(rule)throw Object.assign(Error(f.name+'，'+rule+'。'),{field:f})
+  }
+  return p
+ }
+ function read(){
+  const p={}
+  for(const f of fields){
+   const v=f.input.valueAsNumber
+   if(f.i==null)p[f.k]=v
+   else (p[f.k]??=[])[f.i]=v
+  }
+  return p
+ }
+ function changed(){
+  revision++
+  const p=read()
+  let n=0
+  for(const f of fields){
+   const diff=val(p,f)!==val(base,f)
+   f.input.classList.toggle('changed',diff);f.input.removeAttribute('aria-invalid')
+   if(diff)n++
+  }
+  $('#draftInfo').textContent=(n?'已改 '+n+' 项':'当前基准')+(normal(p)===saved?' · 已保存':'')
+  if(resultKey&&normal(p)!==resultKey)clearResult()
+  try{validate(p);say(n?'草稿已更改。点击运行查看本地结果。':'当前为发布基准值。')}
+  catch(e){e.field?.input.setAttribute('aria-invalid','true');say(e.message,true)}
+ }
+ function fill(p){validate(p);fields.forEach(f=>{f.input.value=val(p,f)});changed()}
+ function checked(){
+  try{return validate(read())}
+  catch(e){say(e.message,true);if(e.field){choose(e.field.g);e.field.input.focus()}return null}
+ }
+ function clearResult(){
+  resultKey='';$('#labChart').innerHTML='<p>参数已更改，重新运行后显示新的试投轨迹。</p>'
+  $('#labReadings').replaceChildren();$('#labMode').textContent='待更新'
+ }
+ function graph(p,r){
+  const xs=r.trajectory.map(a=>a[0]),lo=Math.min(-.3,...xs),hi=Math.max(3.85,...xs)
+  const top=Math.max(2,r.peak+.3,p.rim_height_m+.85)
+  const X=x=>40+390*(x-lo)/(hi-lo),Y=y=>225-208*y/top
+  const h=p.rim_height_m,d=p.rim_inner_diameter_m
+  const xy=r.trajectory.map(([x,y])=>X(x).toFixed(2)+','+Y(y).toFixed(2)).join(' ')
+  const grid=[0,.5,1].map(t=>'<path d="M40 '+Y(top*t)+'H430" stroke="#476177" stroke-dasharray="3 4"/><text x="34" y="'+(Y(top*t)+5)+'" text-anchor="end">'+(top*t).toFixed(1)+'</text>').join('')
+  const markers=[0,3].map(x=>'<text x="'+X(x)+'" y="247" text-anchor="middle">'+x+' m</text>').join('')
+  $('#labChart').innerHTML='<svg viewBox="0 0 448 262" role="img" aria-label="球心试投轨迹，横轴为水平距离，纵轴为高度，单位米"><g font-size="14" fill="#d1e0ec">'+grid+markers+'</g><polyline points="'+xy+'" stroke="#ff9251" stroke-width="3.5" fill="none"/><path stroke="#d3e8f5" stroke-width="5" d="M'+X(3+.395+d/2-.225)+' '+Y(h+.75)+'V'+Y(h-.15)+'"/><path stroke="#53dcc2" stroke-width="4" d="M'+X(3-d/2)+' '+Y(h)+'H'+X(3+d/2)+'"/><circle cx="'+X(0)+'" cy="'+Y(1.55)+'" r="6" fill="#ff9251"/></svg>'
+  const metric=(k,v)=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>'
+  const hits=[r.rim?'篮圈':'',r.board?'篮板':'',r.mount?'支架':''].filter(Boolean).join('、')
+  $('#labReadings').innerHTML='<dl>'+metric('反弹高度',r.rebound.toFixed(3)+' m')+metric('水平位移',r.slide.toFixed(3)+' m')+metric('试投结果',r.made?'命中':'未命中')+metric('水平末速',r.slideSpeed.toFixed(2)+' m/s')+metric('球心最高点',r.peak.toFixed(2)+' m')+metric('试投至落地',r.time.toFixed(2)+' s')+'</dl><p>橙线为球心轨迹，绿色为篮圈。'+(hits?'试投触及'+hits+'。':'试投未触及篮架。')+'</p>'
+ }
+ async function run(){
+  const p=checked();if(!p||running)return
+  const rev=revision
+  running=true;$('#runPhysics').disabled=true;$('#labMode').textContent='MuJoCo 计算中…'
+  say('正在加载本地物理引擎并计算，请稍候。')
+  try{
+   const {simulate}=await import('./lab.js')
+   const result=await simulate(p)
+   if(rev!==revision){clearResult();return}
+   graph(p,result);resultKey=normal(p)
+   $('#labMode').textContent=resultKey===normal(base)?'基准 · 本机实算':'草稿 · 本机实算'
+   say('三项实验已完成。编辑参数后请重新运行。')
+  }catch(e){clearResult();say('仿真失败。'+e.message,true);$('#labMode').textContent='计算失败';$('#labChart').innerHTML='<p>请检查参数和网络连接，再点击运行。</p>'}
+  finally{running=false;$('#runPhysics').disabled=false}
+ }
+ $('#physicalValues').oninput=changed
+ $('#runPhysics').onclick=run
+ $('#savePhysics').onclick=()=>{
+  const p=checked();if(!p)return
+  try{localStorage.setItem(storageKey,normal(p));saved=normal(p);changed();say('已保存到本机。下次在此浏览器打开时将载入。')}
+  catch{say('浏览器禁止本地存储，请改用导出 JSON。',true)}
+ }
+ $('#resetPhysics').onclick=()=>{
+  fill(base);say('已恢复基准草稿。点击保存可替换本机记录。')
+ }
+ $('#config').onclick=()=>{
+  const p=checked();if(!p)return
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([normal(p)],{type:'application/json'}))
+  link.download='physics.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+ }
+ $('#importPhysics').onclick=()=>$('#physicsFile').click()
+ $('#physicsFile').onchange=async e=>{
+  const file=e.target.files[0];e.target.value=''
+  if(!file)return
+  try{
+   if(file.size>65536)throw Error('文件超过 64 KB。')
+   fill(JSON.parse(await file.text()));say('已载入本机草稿。点击保存可保留本次导入。')
+  }catch(err){say('导入失败，已保留当前参数。'+(err instanceof SyntaxError?'JSON 格式有误。':err.message),true)}
+ }
+ async function loadBaseline(){
+  try{
+   const res=await fetch('physics.json',{cache:'no-store'})
+   if(!res.ok)throw Error()
+   base=validate(await res.json());fill(base);$('#labEditor').hidden=false
+   try{
+    const data=localStorage.getItem(storageKey)
+    if(data){fill(JSON.parse(data));saved=normal(read());changed();say('已载入本机保存的配置。')}
+   }catch{say('本机配置无法读取，已载入发布基准。')}
+  }catch{say('基准文件暂时无法读取，将自动重试。',true);setTimeout(loadBaseline,15000)}
+ }
+ build();loadBaseline()
+ if(location.hash==='#physics')root.open=true
+})()

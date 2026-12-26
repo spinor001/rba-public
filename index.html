@@ -96,6 +96,51 @@ header .partners{font:italic 800 23px Arial,sans-serif;letter-spacing:-1px;displ
 header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 @media(max-width:780px){header .brand{gap:10px}header .partners{padding-left:10px;font-size:21px}header .partners em{font-size:16px}header b span{display:none}}
 @media(max-width:530px){header .wrap{height:68px;gap:3px}header .brand,header b{gap:6px}header b{font-size:18px}header b svg{width:25px}header .partners{padding-left:8px;flex-direction:column;align-items:start;gap:1px;font-size:18px}header .partners em{font-size:13px}header a{font-size:13px}}
+
+#physics button{padding:7px 13px;background:white;border:1px solid #d6dde5;border-radius:7px;font-size:14px;min-height:40px}
+#physics button:hover{border-color:#e26330}
+#physics button:disabled{opacity:.55;cursor:wait}
+#physics #labTools,#fieldGroups,#labAction,.labCaption{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#labTools{padding:0 0 16px;border-bottom:1px solid #e3e9ed}
+#physics #fieldGroups button[aria-pressed=true],#physics #runPhysics{background:#152b42;color:#fff;border-color:#152b42}
+#fieldGroups button{flex:1;white-space:nowrap}
+#physics #runPhysics{background:#137469;border-color:#137469;padding:10px 20px;font-size:16px;font-weight:600}
+#physics #runPhysics:hover{background:#105c54}
+#labAction{margin-top:18px;gap:14px}
+.labLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px;margin-top:20px}
+.labLayout>div{min-width:0}
+#physicalValues fieldset{padding:0;border:none;margin:18px 0 0;min-width:0}
+#physicalValues legend{font-weight:650;font-size:15px;margin-bottom:7px;padding:0;color:#1b384a}
+#physicalValues label{font-size:14px;color:#45556a;min-width:0}
+#physicalValues .labInputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#physicalValues input{display:block;font:16px/1.5 system-ui;width:100%;padding:8px 10px;border-radius:7px;border:1px solid #cbd4df;color:#122739;background:white;margin:5px 0 0}
+#physicalValues input.changed{border-color:#1b8b7a;background:#f3fbfa}
+#physicalValues input[aria-invalid=true]{border-color:#bf391e;background:#fff5f3}
+#physicalValues small{margin:14px 0 0}
+.labPreview{align-self:start;background:#f5f7f9;border-radius:10px;padding:18px}
+.labCaption{justify-content:space-between;margin-bottom:10px}
+#labMode{font-size:14px;color:#11665c}
+#labChart{background:linear-gradient(140deg,#12263a,#19384b);border-radius:8px;color:white;min-height:160px;display:grid;place-items:center;overflow:hidden}
+#labChart p{padding:15px 22px;color:#e4eef6;font-size:15px}
+#labChart svg{display:block;width:100%;height:auto}
+#physics #labReadings dl{margin:10px 0;gap:0 8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#labReadings dd{font-size:17px}
+#labReadings p{margin:3px 0 13px;font-size:14px}
+#physics .labError{color:#ad3b12;font-weight:600}
+#physics #snapshot{padding-top:12px;border-top:1px solid #e3e9ed}
+@media(max-width:930px){.labLayout{grid-template-columns:1fr;gap:14px}}
+@media(max-width:600px){
+#physics summary span{display:block;margin:4px 0 0}
+#physics #fieldGroups button{padding:6px 3px}
+#fieldGroups{gap:5px}
+#physics #labTools{display:grid;grid-template-columns:1fr 1fr}
+#physicalValues .labInputs{grid-template-columns:1fr 1fr;gap:8px}
+#physicalValues input{padding:8px}
+.labPreview{padding:12px}
+#physics #labReadings dl{grid-template-columns:1fr 1fr}
+#labAction{gap:6px}
+#physics #runPhysics{padding:9px 11px}
+}
 </style>
 <header><div class="wrap"><div class="brand"><b><svg width="34" height="34" viewBox="0 0 36 36"><g transform="rotate(-30 18 18)" stroke="#142133" fill="#ff6729" stroke-width="1.9"><circle cx="18" cy="18" r="16"/><path fill="none" d="M2 18h32M18 2v32M7 6Q21 18 7 30M29 6Q15 18 29 30"/></g></svg>SPINOR<span>篮球实验室</span></b><div class="partners">Linxai<em>灵锶智能</em></div></div><a href="https://www.gdppnet.com/upload/file/20260929/1790647688638.pdf" target="_blank" rel="noopener">RBA 竞赛规则</a></div></header>
 <main class="wrap"><div class="row intro"><div><h1>人形机器人篮球训练场</h1><p>CASBOT 02　/　双臂各 7 自由度　/　MuJoCo 物理仿真</p></div><div><span id="version" class="tag">RBA 2027</span><div class="meta" id="date"></div></div></div>
@@ -106,10 +151,29 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <div id="notice" role="status" hidden></div>
 <div class="grid" hidden><article class="stage"><div class="screen"><div id="withdrawn" role="status" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><path d="M8 8l24 24"/></svg><strong>旧成绩已撤销</strong><span></span></div><video muted loop playsinline preload="metadata"></video><img hidden alt="训练场俯视图"><span class="badge"></span><span class="msg" hidden>视频暂时无法加载，请稍后重试</span></div><div class="ctrl"><button id="play" aria-label="播放或暂停">▶</button><span id="clock">0:00</span><input type="range" value="0" min="0" step=".01" max="1" aria-label="回放进度"><select id="rate" aria-label="播放倍速"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select><button id="view">场地俯视</button><button id="fs" aria-label="全屏">全屏</button></div></article>
 <article class="metrics" aria-live="polite"></article></div>
-<details class="panel" id="physics"><summary>物理参数<span>查看当前基准配置</span></summary>
-<div class="row"><p id="snapshot">正在读取参数…</p><a id="config" download="physics.json" hidden>下载参数</a></div>
+<details class="panel" id="physics"><summary>物理实验室<span>编辑 25 项参数 · 浏览器仿真</span></summary>
+<p class="meta">草稿与实验仅在本机运行。公开训练成绩、回放和其他访客的设置均不受影响。</p>
+<div id="labEditor" hidden>
+<div id="labTools">
+<button type="button" id="savePhysics">保存到本机</button><button type="button" id="resetPhysics">恢复基准</button>
+<button type="button" id="importPhysics">导入 JSON</button><input type="file" id="physicsFile" hidden accept=".json,application/json">
+<button type="button" id="config">导出 JSON</button>
+</div>
+<div class="labLayout">
+<div>
+<div id="fieldGroups" role="group" aria-label="参数分类"><button aria-pressed="true">篮球与篮筐</button><button aria-pressed="false">地面接触</button><button aria-pressed="false">脚底与手掌</button></div>
 <div id="physicalValues"></div>
-<p class="source meta">网页展示当前基准参数，不代表每次历史运行的配置。可在本地编辑 <code>rba/physics.json</code>。更改配置后须在本地重新运行仿真并发布，已有成绩不会随参数修改而自动重算。</p>
+<div id="labAction"><button type="button" id="runPhysics">运行本地仿真</button><span id="draftInfo" class="meta"></span></div>
+</div>
+<div class="labPreview">
+<div class="labCaption"><strong>试投轨迹</strong><span id="labMode">尚未运行</span></div>
+<div id="labChart"><p>点击运行，查看球心轨迹、反弹高度和地面摩擦实验。首次运行需加载约 8.3 MB 的 MuJoCo 引擎。</p></div>
+<div id="labReadings" aria-live="polite"></div>
+<small>固定出手高度 1.55 m，水平距离 3 m，初速 6.526 m/s，仰角 60°。球从 1.8 m 静止释放测回弹。摩擦实验从球贴地、初速 3 m/s 开始，观察 0.4 秒。</small>
+</div></div>
+</div>
+<p class="meta" id="snapshot" role="status" aria-live="polite">正在读取基准参数…</p>
+<small>基准取自本次发布的配置，历史回放可能使用其他参数。本地仿真含篮球、场地、篮圈和篮板，不含整机。可将草稿导出为 JSON，通过 RBA_PHYSICS 载入本地机器人仿真。</small>
 </details>
 <section id="athlete" hidden class="panel">
  <div class="row" style="flex-wrap:wrap"><h2>步态提速实验</h2><strong id="gaitround"></strong></div>
