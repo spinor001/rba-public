@@ -164,3 +164,7 @@
 #startVision .stViews img{aspect-ratio:4/3}
 #startVision.stTwoFrames{grid-template-columns:minmax(340px,1.3fr) minmax(244px,1fr)}
 @media(max-width:760px){#startVision.stTwoFrames{grid-template-columns:minmax(0,1fr)}#startVision .stViews{justify-content:center;gap:6px}#startVision figcaption{font-size:12px}}
+
+#startup #startCadence{margin-block-start:-4px}
+#startup #speedDelta{color:#096c62;font-weight:500}
+@media(max-width:460px){#startup #startCadence button,#startup #startPattern button{padding:6px 8px}}
