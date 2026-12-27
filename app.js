@@ -26,7 +26,7 @@ const datasets = {full:{data:[],src:''},legacy:{data:[],src:''}}
 const bootParams=new URLSearchParams(location.search)
 const hasOpening=!!document.getElementById('startup')&&(!location.hash||location.hash==='#startup')&&
   (bootParams.has('start')||!['show','shots','drill','pick'].some(k=>bootParams.has(k)))
-let mode = 'full', current = ['layup','shot'].includes(bootParams.get('match'))?keys.indexOf(bootParams.get('match')):new URLSearchParams(location.search).has('shots')?3:new URLSearchParams(location.search).get('show')==='combo'?5:location.hash==='#ground'?4:new URLSearchParams(location.search).has('drill')?2:0, speed = 2, chosen = false, downloadURLs = []
+let mode = 'full', current = keys.includes(bootParams.get('match'))?keys.indexOf(bootParams.get('match')):new URLSearchParams(location.search).has('shots')?3:new URLSearchParams(location.search).get('show')==='combo'?5:location.hash==='#ground'?4:new URLSearchParams(location.search).has('drill')?2:0, speed = 2, chosen = false, downloadURLs = []
 
 let showMode='combo'
 const isCombo=()=>mode==='full'&&current===5&&showMode==='combo'
@@ -167,11 +167,11 @@ function updateClock(){
     $('.badge').textContent='预演  /  '+sequence.filter(x=>video.currentTime>=x[0]).at(-1)[1]
     return
  }
- if(eventMovie&&current===1){
-    const shots=datasets.full.data[0].shot.records
+ if(eventMovie&&(current===1||current===3)){
+    const shots=datasets.full.data[0][keys[current]].records
     let n=0,score=0
-    for(const x of shots)if(x.hit<=video.currentTime){n++;score+=x.points}
-    $('.badge').textContent='罚球  /  '+n+' 中 · '+score+' 分'
+    for(const x of shots)if(x.hit<=video.currentTime){n++;score=x.points}
+    $('.badge').textContent=(current===1?'罚球':(shots[Math.min(n,shots.length-1)].position+' · 三分'))+'  /  '+n+' 中 · '+score+' 分'
     const part=Math.min(n+1,shots.length)
     $('#shotFocus').textContent='第 '+part+' 球 · '+seconds(shots[part-1].hit)+' 命中'
     for(const b of $('#shotMoments').children)b.setAttribute('aria-pressed',String(Number(b.textContent)===part))
@@ -185,9 +185,13 @@ function updateClock(){
  const prelude=datasets[mode].data[0]?.[keys[current]]?.prelude_s||0;$('#clock').textContent=video.currentTime<prelude?'预备':Math.min(video.currentTime-prelude,datasets[mode].data[0]?.[keys[current]]?.t||Infinity).toFixed(1)+'s'
  if(!eventMovie)$('.badge').textContent=current===2&&selectedHand!=='both'?(handSet?.fast?.[selectedHand]?.label || (selectedHand==='left'?'左手单拍':'右手单拍')):mode==='full'?'全身仿真  /  '+titles[current]:
    ['固定脚位  /  P'+Math.min(4,1+Math.floor(video.currentTime*4/(video.duration||1))),'定点投篮  /  标准动作','固定脚位  /  左右交替'][current]
- const active=selectedHand==='fastLeft'?handSet?.fast?.fastLeft:handSet?.single?.[selectedHand]
+ const active=selectedHand.startsWith('fast')?handSet?.fast?.[selectedHand]:handSet?.single?.[selectedHand]
+ if(current===2&&mode==='full'&&selectedHand==='both'){
+    const trial=datasets.full.data[0]?.dribble
+    if(trial?.freePickup) $('.badge').textContent='左右交替 · '+Math.max(0,countAt(trial.records.map(r=>r.t),video.currentTime)-1)+' / '+trial.n+' 次'
+ }
  if(current===2&&mode==='full'&&active?.events){
-    const h=active,clock=video.currentTime-h.prelude_s
+    const h=active,clock=video.currentTime-(h.prelude_s||0)
     $('.badge').textContent=clock<0?h.label+' · 准备':'有效拍球　'+countAt(h.events,clock)+' / '+h.n
  }
 }
@@ -212,7 +216,7 @@ function countAt(list,t){
  return a
 }
 fetch('hands.json',{cache:'no-store'}).then(r=>r.json()).then(o=>{handSet=o
- if(!handChanged&&['left','right','fastLeft','fastBoth'].includes(initialDrill)){
+ if(!handChanged&&['left','right','leftHeld','rightHeld','fastLeft','fastBoth'].includes(initialDrill)){
     selectedHand=initialDrill
     if(current===2&&datasets[mode].data.length)show(2)
  }else if(current===2)updateHands()})
@@ -243,13 +247,13 @@ function updateHands(){
     const verdict=gap>0?'超出翻倍目标 '+gap+' 次':gap===0?'达到翻倍目标':'距离翻倍目标还差 '+(-gap)+' 次'
     $('#boostStats').textContent='左手 '+l.n+' 次，交替 '+b.n+' 次。相比原交替纪录 883 次，最快方案提升 '+((best/883-1)*100).toFixed(1)+'%，'+verdict+'。'
  }
- if((!full||!handSet?.fast)&&selectedHand.startsWith('fast'))selectedHand='both'
+ if((!full||!handSet?.fast)&&selectedHand.startsWith('fast')||!full&&selectedHand.endsWith('Held'))selectedHand='both'
  for(const btn of document.querySelectorAll('[data-side]')){
     if(['left','right'].includes(btn.dataset.side)){
         const h=handSet?.single?.[btn.dataset.side]
-        btn.textContent=full&&h?.held?h.label:(btn.dataset.side==='left'?'左手单拍':'右手单拍')
+        btn.textContent=full&&(h?.held||h?.freePickup)?h.label:(btn.dataset.side==='left'?'左手单拍':'右手单拍')
     }
-    btn.hidden=btn.dataset.side.startsWith('fast')&&(!full||!handSet?.fast)
+    btn.hidden=btn.dataset.side.startsWith('fast')&&(!full||!handSet?.fast)||btn.dataset.side.endsWith('Held')&&(!full||!handSet?.single?.[btn.dataset.side])
     btn.setAttribute('aria-pressed',String(btn.dataset.side===selectedHand))
  }
 }
@@ -335,10 +339,10 @@ function stopRound(){
  if(roundBlob)URL.revokeObjectURL(roundBlob)
  roundFetch=null;roundBlob=''
 }
-async function selectShot(t){
+async function selectShot(t,resume=true){
  const seq=++roundSeek,id=roundSequence
  video.pause()
- const jump=()=>{if(seq===roundSeek&&id===roundSequence){video.currentTime=t;setRate();play()}}
+ const jump=()=>{if(seq===roundSeek&&id===roundSequence){video.currentTime=t;setRate();if(resume)play()}}
  if(!roundBlob&&(!video.seekable.length||video.seekable.end(video.seekable.length-1)<t)){
     $('#shotFocus').textContent='正在定位…'
     if(!roundFetch){
@@ -361,14 +365,17 @@ async function selectShot(t){
 }
 function shotsTimeline(data){
  const panel=$('#shotTimeline'),holder=$('#shotMoments')
+ panel.classList.toggle('arcShots',current===3)
+ $('#shotCaption').textContent=current===3?'移动三分 · 逐球回看':'罚球逐球回看'
+ $('#shotPanelNote').textContent=current===3?'第 1–5 球在左区，6–10 球在中区，11–15 球在右区。点选球号回看出手。':'点选球号从出手前回看。每个数字对应同一场连续仿真。'
  panel.hidden=!data
  holder.replaceChildren()
  if(!data)return
  for(const rec of data.records){
     const b=document.createElement('button')
     b.type='button';b.dataset.goal=rec.hit
-    b.textContent=rec.ball
-    b.setAttribute('aria-label','第 '+rec.ball+' 球，'+seconds(rec.hit)+' 命中')
+    b.textContent=rec.ball??rec.number
+    b.setAttribute('aria-label',(rec.position||'')+'第 '+(rec.ball??rec.number)+' 球，'+seconds(rec.hit)+' 命中')
     b.onclick=()=>selectShot(Math.max(0,rec.release-.87))
     holder.append(b)
  }
@@ -388,9 +395,9 @@ function raceDetail(m){
    '<p class="note">'+escapeHTML(m.note)+'</p>'
  $('#version').textContent='最新动作'
  $('#date').textContent=raceIndex.revision.slice(0,10)+' 更新'
- $('#currentResults').textContent=current===1?'全身赛程 · 当前成绩':'历史整场 · 独立计分'
+ $('#currentResults').textContent=[1,3].includes(current)?'全身赛程 · 当前成绩':'历史整场 · 独立计分'
  $('#historytitle').textContent=titles[current]+' · 历史整场'
- if(current===1)$('#hint').textContent='上方为同一场的首球示范。切换“180 秒整场”查看连续供球和逐球定位。'
+ if([1,3].includes(current))$('#hint').textContent='上方为同一场的首球示范。切换“180 秒整场”查看逐球定位。'
  else $('#hint').textContent='当前播放最新动作，下表保留此前整场数据。选择“历史整场”可核对原回放。'
 }
 async function refreshRaceIndex(){
@@ -424,7 +431,7 @@ function show(i){
     liveMotion=null
     eventMovie=series[({latest:0,history:1,third:2})[raceModes[i]]??0]
  }
- shotsTimeline(eventMovie&&current===1?d.shot:null)
+ shotsTimeline(eventMovie&&[1,3].includes(current)?d[keys[current]]:null)
  racePanel.querySelector('[data-race="third"]').hidden=!series
  racePanel.querySelector('[data-race="latest"]').textContent=series?'第一轮 · 最快':isRound?'首球分解':'最新动作'
  racePanel.querySelector('[data-race="history"]').textContent=series?'第二轮 · 减冲':isRound?'180 秒整场':'历史整场'
@@ -527,13 +534,13 @@ function show(i){
  const singleData=single?handSet[folder][selectedHand]:null
  const mediaPath=combo?mediaBase+'combo':single?mediaBase+(singleData.file||folder+'-'+selectedHand):mediaBase+(full?'full-':'fixed-')+keys[i], stamp='?v='+encodeURIComponent(d.date)
  if(single){
-    const m=singleData,tag=(fast||m.held)?m.label:selectedHand==='left'?'左手':'右手'
+    const m=singleData,tag=(fast||m.held||m.freePickup)?m.label:selectedHand==='left'?'左手':'右手'
     if(m.verified_at){$('#version').textContent='专项复测';$('#date').textContent=m.verified_at.slice(0,16).replace('T',' ')+' 更新'}
     $('.metrics').innerHTML='<div><div class="row"><h2>'+tag+(fast?' · 单机测试':' · 单手拍球')+'</h2><span class="meta">300 秒</span></div><div class="big">'+m.n+'<span> 次</span></div><div class="delta">每秒 '+(m.n/300).toFixed(2)+' 次有效拍球</div></div><div class="stats"><div>触球 '+m.total+' 次</div><div>反弹高度下界 '+(m.rebound.minimum_lower_bound_m*100).toFixed(1)+' cm</div><div>躯干最大倾角 '+m.tilt+'°</div></div><p class="note">'+escapeHTML(m.details)+'</p>'
     $('#historytitle').textContent=tag+'专项记录'
     $('#history thead').innerHTML='<tr><th>用手</th><th>有效次数</th><th>比赛时间</th><th>数据</th></tr>'
     $('#history tbody').innerHTML='<tr><td>'+tag+'</td><td>'+m.n+'</td><td>300 秒</td><td><a download="hand.json" href="'+fileURL(m)+'">下载</a></td></tr>'
-    $('#export').href=m.held?'held-'+selectedHand+'.json':fileURL(m)
+    $('#export').href=m.held?'held-'+selectedHand.replace('Held','')+'.json':fileURL(m)
     if(m.held){
         const stats=m.info
         const note=document.createElement('div')
@@ -599,7 +606,13 @@ video.onerror=()=>{
  $('.msg').hidden=video.hidden
 }
 video.ontimeupdate=updateClock
-seek.oninput=()=>video.currentTime=+seek.value
+let resumeSeek=null
+seek.oninput=()=>{
+ const t=+seek.value
+ if(resumeSeek===null)resumeSeek=!video.paused
+ selectShot(t,resumeSeek)
+}
+seek.onchange=()=>{resumeSeek=null}
 $('#rate').onchange=()=>{speed=Number($('#rate').value);setRate()}
 $('#view').onclick=()=>{viewCourt(img.hidden);if(!video.hidden)play()}
 $('#fs').onclick=()=>{

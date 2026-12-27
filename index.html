@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>灵锶篮球队 · RBA 训练场</title>
-<link rel="stylesheet" href="startup.css?v=20.18">
+<link rel="stylesheet" href="startup.css?v=20.19">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#142133;font:16px/1.6 system-ui,"Noto Sans CJK SC",sans-serif}header{background:white;border-bottom:1px solid #dee2e7}.wrap{width:min(1220px,92%);margin:auto}.row,nav,header .wrap,header b,.ctrl{display:flex;align-items:center;gap:14px}header .wrap,.row{justify-content:space-between}header .wrap{height:76px}header b{font:italic 900 24px Arial;letter-spacing:-1px;gap:9px}header span{border-left:1px solid #d9dfe4;padding-left:20px;margin-left:8px;font:600 15px system-ui;letter-spacing:0}a,button,summary{color:inherit;cursor:pointer;text-decoration:none;font:inherit}a:hover,summary:hover{color:#d24814}header a{font-size:14px}h1{font-size:clamp(26px,3vw,40px);line-height:1.25;letter-spacing:-1px;margin:0 0 10px}h2{font-size:21px;line-height:1.3;margin:0}p{margin:0;color:#566376}.intro{margin:34px 0 24px}.meta{font-size:14px;color:#647081}.tag{font:bold 13px monospace;letter-spacing:1px;background:#ffede2;color:#a63709;border-radius:5px;padding:6px 10px}.intro>div:last-child{text-align:right}.intro .meta{margin-top:10px}
 button{background:none;border:none;padding:0}nav{gap:36px;border-bottom:1px solid #d4dbe2;margin-bottom:22px}nav button{font-weight:650;color:#5d6877;display:flex;align-items:center;gap:9px;padding:12px 0 13px;border-bottom:3px solid transparent;margin-bottom:-1px}nav button[aria-selected=true]{border-color:#f56126;color:#172434}nav svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7}nav [aria-selected=true] svg{stroke:#ed531c}
@@ -191,8 +191,10 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <main class="wrap"><div class="row intro"><div><h1>灵锶篮球队</h1><p>CASBOT 02　/　双臂各 7 自由度　/　MuJoCo 物理仿真</p></div><div><span id="version" class="tag">RBA 2027</span><div class="meta" id="date"></div></div></div>
 <div class="quickCourt" role="navigation" aria-label="训练场快捷入口">
 <a class="playGame" href="3v3/"><span>3×3</span> 半场对抗 <b aria-hidden="true">↗</b></a>
-<a href="?start=raise270&amp;variant=upright#startup">持球跳高</a>
+<a href="?start=raise270&amp;variant=quiet#startup">持球跳高</a>
 <a href="?match=shot#match">罚球整场</a>
+<a href="?match=three#match">移动三分</a>
+<a href="?match=dribble#match">运球耐力</a>
 <a href="?start=layup&amp;variant=second#startup">避障上篮</a>
 <a href="?start=carry&amp;variant=roll#startup">拨球练习</a>
 </div>
@@ -201,7 +203,7 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <button role="tab" hidden><svg viewBox="0 0 24 24"><circle cx="5" cy="5" r="3"/><path d="M11 4q10-1 8 8m-6 2h10m-8 0 2 7h3l2-7M3 21V10"/></svg>移动三分球投篮</button>
 <button role="tab" hidden><svg viewBox="0 0 24 24"><path d="M1 21h10M3 20l2-9h2l2 9M4 16h4M12 20q5-2 6-7M15 11h8m-7 0 2 5h2l2-5"/><circle cx="15" cy="5" r="3"/></svg>运球避障上篮</button>
 <button role="tab" hidden><svg viewBox="0 0 24 24"><path d="M10 4Q11 13 20 13 11 14 10 23 9 14 0 13 9 12 10 4ZM19 1v7m-3.5-3.5h7"/></svg>花式篮球表演赛</button></nav><div class="mode" role="group" aria-label="测试模式"><button id="full" aria-pressed="true">全身赛程</button><button id="legacy" disabled aria-pressed="false">固定脚位</button></div></div>
-<div style="margin:0 0 12px"><a id="startShortcut" href="?start=pair#startup">开场训练与步态对照</a>　<a style="font-weight:600;color:#006e69" href="dex.html">掌内魔方与手指训练 →</a>　<a style="font-weight:600;color:#006e69" href="dex.html#touch">63 种拍球组合 →</a>　<a style="font-weight:600;color:#006e69" href="dex.html#palmGpuSeries">掌面 10 万次复测 →</a>　<a style="font-weight:600;color:#006e69" href="dex.html#continuous">连续控球 →</a>　<a style="font-weight:600;color:#006e69" href="dex.html#passBench">传球落点 →</a></div><div id="handPicks" hidden style="margin:0 0 15px;display:flex;gap:6px;flex-wrap:wrap" aria-label="拍球方式"><button data-side="both" aria-pressed="true">左右交替</button><button data-side="left" aria-pressed="false">左手单拍</button><button data-side="right" aria-pressed="false">右手单拍</button><button data-side="fastLeft" aria-pressed="false">左手提速</button><button data-side="fastBoth" aria-pressed="false">交替提速</button></div><div id="notice" role="status" hidden></div>
+<div style="margin:0 0 12px"><a id="startShortcut" href="?start=pair#startup">开场训练与步态对照</a>　<a style="font-weight:600;color:#006e69" href="dex.html">掌内魔方与手指训练 →</a>　<a style="font-weight:600;color:#006e69" href="dex.html#touch">63 种拍球组合 →</a>　<a style="font-weight:600;color:#006e69" href="dex.html#palmGpuSeries">掌面 10 万次复测 →</a>　<a style="font-weight:600;color:#006e69" href="dex.html#continuous">连续控球 →</a>　<a style="font-weight:600;color:#006e69" href="dex.html#passBench">传球落点 →</a></div><div id="handPicks" hidden style="margin:0 0 15px;display:flex;gap:6px;flex-wrap:wrap" aria-label="拍球方式"><button data-side="both" aria-pressed="true">左右交替</button><button data-side="left" aria-pressed="false">左手单拍</button><button data-side="right" aria-pressed="false">右手单拍</button><button data-side="leftHeld" aria-pressed="false" hidden>左手持球起步</button><button data-side="rightHeld" aria-pressed="false" hidden>右手持球起步</button><button data-side="fastLeft" aria-pressed="false">左手提速</button><button data-side="fastBoth" aria-pressed="false">交替提速</button></div><div id="notice" role="status" hidden></div>
 <div id="raceReplay" role="group" aria-label="赛项回放" hidden>
 <button data-race="latest" aria-pressed="true">最新动作</button>
 <button data-race="history" aria-pressed="false">历史整场</button>
@@ -222,8 +224,8 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <p id="runExplain" class="meta"></p>
 </section>
 <section class="panel" id="shotTimeline" hidden>
-<div class="row" style="flex-wrap:wrap"><h2>罚球逐球回看</h2><span id="shotFocus" aria-live="polite"></span></div>
-<p class="meta">点选球号从出手前回看。每个数字对应同一场连续仿真。</p>
+<div class="row" style="flex-wrap:wrap"><h2 id="shotCaption">罚球逐球回看</h2><span id="shotFocus" aria-live="polite"></span></div>
+<p id="shotPanelNote" class="meta">点选球号从出手前回看。每个数字对应同一场连续仿真。</p>
 <div id="shotMoments" role="group" aria-label="逐球定位"></div>
 </section>
 <section class="panel" id="ground" hidden>
@@ -437,8 +439,8 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <p>采用 RBA 9 月 29 日发布稿。场地 15 × 12 米，篮圈高度 2.60 米，5 号球。俯视图用于示意场地分区，取球设施、投篮位置和部分标线依据示意图估算。</p>
 <p>模型由七轴版骨架几何估算关节位置，惯量、驱动、手掌与接触面采用近似值。控制器读取仿真状态，未计入实机感知误差、网络延时和电机发热。单机成绩不代表正式比赛排名。花式组合预演单独展示，成绩仅按实际完成的仿真记录统计。</p>
 <p>成绩区展示最近一次实测。分段训练通过率与完整赛程分数分开统计。</p></details>
-<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=20.18"></script>
+<footer>灵锶篮球队　 /　RBA 2027 备赛记录　 ·　仿真数据，未经实机验证　 <a href="https://spinor001.github.io/rba-public/">备用站点</a></footer></main><script src="app.js?v=20.19"></script>
 
 
 
-<script src="return.js?v=19.1"></script><script src="dunk.js?v=15.2"></script><script src="monitor.js?v=13.5"></script><script src="startup.js?v=20.18"></script></html>
+<script src="return.js?v=19.1"></script><script src="dunk.js?v=15.2"></script><script src="monitor.js?v=13.5"></script><script src="startup.js?v=20.19"></script></html>

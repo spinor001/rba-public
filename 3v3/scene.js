@@ -113,12 +113,14 @@ function stadium(scene){
  const seats=new T.Group()
  scene.add(seats)
  for(const object of [...obs.children])if(object.position.y<=-.8)seats.add(object)
+ const frameStart=obs.children.length
  const dark=normal('#0a293a'),iron=normal('#4a6e7d',{metalness:.68}),white=normal('#f2f6fc')
  box(0,-.95,.26,1.45,2.45,.52,dark,true);box(0,-1.29,1.84,.27,.28,3.55,iron,true)
  box(0,-.84,1.12,.83,.49,2.07,dark,true)
  for(let s of [-1,1]){
     segment(v(0,-1.26,2.15),v(s*.47,1.14,3.29),.05,iron);segment(v(0,-1.26,3.55),v(s*.65,1.14,3.56),.044,iron)
  }
+ const posts=obs.children.slice(frameStart)
  box(0,1.175,3.475,1.8,.05,1.05,normal('#cee9f9',{transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide}))
  for(const z of [2.95,4])box(0,1.195,z,1.84,.057,.036,white)
  for(const x of [-.9,.9])box(x,1.195,3.475,.036,.057,1.05,white)
@@ -133,7 +135,7 @@ function stadium(scene){
  const netMesh=new T.LineSegments(net,new T.LineBasicMaterial({color:0xf1ffff,transparent:true,opacity:.67}));scene.add(netMesh)
  // Static geometry has no player-dependent motion.
  obs.updateMatrixWorld(true);obs.traverse(it=>{it.matrixAutoUpdate=false})
- return {net:netMesh,seats}
+ return {net:netMesh,seats,posts}
 }
 const forward=v(1,0,0),cross=v(0,1,0)
 function ballMesh(scene){
@@ -342,7 +344,7 @@ export function arena(canvas,invalid){
  light.shadow.bias=-.00024;light.shadow.normalBias=.016
  scene.add(light,light.target)
  const edge=new T.DirectionalLight('#c4e6ff',1.12);edge.position.set(3,-4,5);scene.add(edge)
- const {net,seats}=stadium(scene),ball=ballMesh(scene),bank=shapes(scene)
+ const {net,seats,posts}=stadium(scene),ball=ballMesh(scene),bank=shapes(scene)
  const spot=shadowMap(),ballShade=halo(scene,spot,.46)
  const indicators=[],ground=[]
  for(let i=0;i<6;i++){
@@ -432,6 +434,16 @@ export function arena(canvas,invalid){
     dist*=manual.zoom
     camera.position.copy(target).addScaledVector(cameraDirection,dist)
     seats.visible=camera.position.y>-.3
+    // Behind the board the support is between the lens and the ball.
+    // Fade the stanchion only for that camera, keeping the actual rim visible.
+    for(const post of posts){
+        const translucent=mode==='baseline'||camera.position.y<-.3
+        const mat=post.material
+        if(mat.transparent!==translucent){
+            mat.transparent=translucent;mat.depthWrite=!translucent
+            mat.opacity=translucent ? .09 : 1;mat.needsUpdate=true
+        }
+    }
     camera.fov=fov;camera.updateProjectionMatrix();camera.lookAt(target)
     renderer.render(scene,camera)
  }

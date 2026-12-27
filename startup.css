@@ -216,3 +216,7 @@
 .quickCourt a:hover,.quickCourt a:focus-visible{border-color:#05786f;box-shadow:0 2px 9px #13394f19}
 .quickCourt a:not(.playGame):hover{color:#006f65}
 @media(max-width:760px){.quickCourt{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:12px}.quickCourt a{padding:7px 8px;font-size:14px}.quickCourt .playGame{grid-column:1/-1}}
+
+.arcShots #shotMoments{grid-template-columns:repeat(15,minmax(0,1fr))}
+.arcShots #shotMoments button:nth-child(n+6):nth-child(-n+10):not([aria-pressed=true]){background:#fff0e6;color:#843907}
+@media(max-width:860px){.arcShots #shotMoments{grid-template-columns:repeat(5,minmax(0,1fr))}}

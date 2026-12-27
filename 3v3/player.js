@@ -1,4 +1,4 @@
-import {arena,diagram} from './scene.js?v=1'
+import {arena,diagram} from './scene.js?v=2'
 const el=id=>document.getElementById(id)
 const fmt=t=>Math.floor((t+.00001)/60)+':'+String(Math.floor((t+.00001)%60)).padStart(2,'0')
 const teamName=['青队','橙队'],teamColor=['#008372','#d65621']
