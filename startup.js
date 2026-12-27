@@ -5,7 +5,7 @@
  if(!host)return
  const params=new URLSearchParams(location.search)
  if((location.hash&&location.hash!=='#startup')||([...params.keys()].some(k=>['show','shots','drill','pick'].includes(k))&&!params.has('start')))return
- const res=await fetch('startup.json?v=20.1',{cache:'no-cache'})
+ const res=await fetch('startup.json?v=20.2',{cache:'no-cache'})
  if(!res.ok)throw Error('startup data unavailable')
  const data=await res.json(), remote=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
  host.innerHTML=`<div class="stHead"><h2>步态与自主取球</h2><span class="stTag">全身仿真</span><a download href="startup.json">下载训练记录</a></div>
@@ -40,7 +40,7 @@
  <div class="stSources"><a target="_blank" rel="noopener" href="https://www.engineai.com.cn/product-se01">众擎 SE01</a><a target="_blank" rel="noopener" href="https://www.agibot.com.cn/products/X2">智元 X2</a><a target="_blank" rel="noopener" href="https://www.unitree.com/g1/">宇树 G1</a></div></details>`
  const vid=get('startFilm'),rate=get('startRate'),canvas=get('startPlot'),graph=canvas.getContext('2d'),bar=get('startPicks')
  const fm=(v,n=1)=>Number(v).toFixed(n),mm=v=>fm(v*1000,2)+' 毫米',degree=x=>fm(x)+'°',secs=x=>fm(x,3)+' 秒'
- const slots={pair:'步态对照',walk:'走近球台',feet:'脚步近景',shot:'罚球取球',three:'三分取球',layup:'地面捡球',raise270:'起跳 2.70 米',raise260:'起跳 2.60 米'}
+ const slots={pair:'步态对照',walk:'走近球台',feet:'脚步近景',shot:'罚球首球',three:'三分首球',layup:'走近捡球',deep:'屈膝捡球',raise270:'起跳 2.70 米',raise260:'起跳 2.60 米'}
  const labels=[['起步',.95],['行进',2.84],['换步',4.18],['收步',6.52]]
  const stageOrder=k=>k==='pair'?0.04:0
  const button=(label,callback)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=callback;return b}
@@ -61,7 +61,14 @@
    const fmt=a=>a.map(d=>fm(d,1)+'°').join(' / ')
    points=data.traces[key]||data.traces[key.startsWith('raise')?'raise':'walk']
    cues=labels.map(([n,t])=>[n,t-stageOrder(key)])
-   if(key==='pair'){
+   if(key==='deep'){
+     const a=data.deep
+     cues=[['下蹲',1.1],['触球',a.paired],['离地',a.off],['起身',3.73]]
+     title('宽站距 · 触球时屈膝',degree(a.kneeAtContact),'双膝平均',
+         [['骨盆升降',fm(a.pelvisTravel*100)+' 厘米'],['最大前倾',degree(a.leanPeak)],['球离地',secs(a.off)],['双脚最大漂移',mm(a.footDrift)]],
+         '正面与侧面来自同一条轨迹。双脚预先分开 '+fm(a.span*100,0)+' 厘米，脚尖向外。屈髋、屈膝和伸手同步进行，指端夹住球后蹬地起身。',
+         '本段从宽站距开始，验证到球心高 '+fm(a.end[2],3)+' 米，未计入比赛。原地保持更久时球会下滑，接下一动作仍需验证。')
+   }else if(key==='pair'){
      title('中段膝屈角中位数',degree(now.knee),'新版',
        [['旧版膝屈角',degree(old.knee)],['骨盆高度',fm(now.pelvis*100)+' 厘米',fm(old.pelvis*100)],['肩部摆幅',degree(now.arm),degree(old.arm)],['中段速度',fm(now.midSpeed,2)+' m/s',fm(old.midSpeed,2)]],
        '左右按同一时钟播放。留意新版前脚跟先触地、后脚跟抬起，左腿向前时右臂前摆。选 1× 查看实际节奏。','旧版存档在走完后供球。新版开场时球已静置在台面。下方保留历次完整赛程。')
@@ -71,11 +78,12 @@
        '从静止开始，步幅先增大再缩小。靠近球台后双脚收稳，手臂回到体侧。选择罚球取球可继续查看转身和拿球。','初始足底接触建立后逐步检查，行进中双脚同时无载 '+w.noSupport+' 步，力矩截断 '+w.values.clipped+' 步。')
    }else if(key==='shot'||key==='three'){
      const a=data.rack[key],p=a.phases_s,c=a.current_25hz,b=a.original_25hz
-     cues=[['走近',.1],['下沉',p.reach+.22],['双手接触',a.both_s],['起身',a.lifted_s+.3]]
-     title(key==='shot'?'罚球 · 空手至离台':'三分 · 空手至离架',fm(a.lifted_s,3),'秒',
-       [['双膝活动范围',fmt(c.knee)],['骨盆升降',fm(c.hip_m*100)+' 厘米'],['上下肢同时运动',secs(a.hand_leg_overlap_s)],['双手持稳',secs(a.steady_s)]],
-       '先走到'+(key==='shot'?'球台，调整双脚朝向。':'中间球架，转腰移步。')+'屈髋屈膝的同时双手前伸，夹稳篮球再蹬地起身。'+(key==='three'?'右脚保持支撑，左脚再前移 '+fm(a.marked_step_m*100)+' 厘米。':'双脚留在投篮区。'),
-       '按相同的 1.6 秒取球窗口复测，旧版双膝活动范围 '+b.knee.map(x=>fm(x,2)+'°').join(' / ')+'。本段结束于持球站稳。')
+     const finish=data.shots[key]
+     cues=[['走近',.15],['下沉',p.reach+.33],['双手接触',a.both_s],['起身',a.lifted_s+.3],['出手',finish.release_s],['入筐',finish.hoop_cross_s]]
+     title((key==='shot'?'罚球':'移动三分')+' · 空手至命中',fm(finish.score_s,3),'秒',
+       [['双膝活动范围',fmt(c.knee)],['骨盆升降',fm(c.hip_m*100)+' 厘米'],['双手触球',secs(a.both_s)],['入筐中心偏差',mm(finish.hoop_error_m)]],
+       '从空手走近到屈膝取球、起身转向、出手命中，连续使用同一颗球。'+(key==='three'?'右脚支撑，左脚前移 '+fm(a.marked_step_m*100)+' 厘米。':'双脚留在投篮区。')+'按相同的 1.6 秒取球窗口复测，旧版双膝活动范围 '+b.knee.map(x=>fm(x,2)+'°').join(' / ')+'。',
+       '单球示范，未折算整场成绩。出手后腾空 '+fm(finish.flight_ms,1)+' 毫秒，落地后未再次腾空。全段 '+finish.saturated_steps+' 步触及力矩上限。无实体篮网，球在命中后 '+fm(finish.court_contacts_after_score.first_s-finish.score_s,3)+' 秒碰到底座护垫。')
    }else if(key==='layup'){
      const a=data.layup
      cues=[['走近',.15],['屈膝',a.crouch+.8],['双手接触',a.both],['离地',a.lift]]
@@ -97,8 +105,10 @@
      const item=button(label,()=>jump(t));item.title=secs(t);item.dataset.sec=t;markers.append(item)
    }
    const together=key==='pair';get('startStage').classList.toggle('pair',together)
-   get('startA').textContent=together?'原步态':slots[key]
-   get('startB').textContent=together?'新步态':''
+   get('startStage').classList.toggle('stDual',key==='deep')
+   get('startCues').classList.toggle('stLong',cues.length>4)
+   get('startA').textContent=together?'原步态':key==='deep'?'正面':slots[key]
+   get('startB').textContent=together?'新步态':key==='deep'?'侧面':''
    canvas.setAttribute('aria-valuemax',data.media[key].duration)
  }
  function plot(){
@@ -133,7 +143,7 @@
    canvas.setAttribute('aria-valuenow',seconds.toFixed(2))
    const j=cues.findLastIndex(c=>c[1]<=seconds+.012)
    ;[...get('startCues').children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===j)))
-   if(key!=='pair')get('startB').textContent=seconds<.05?'空手开场':seconds.toFixed(2)+' 秒'
+   if(key!=='pair'&&key!=='deep')get('startB').textContent=seconds<.05?'空手开场':seconds.toFixed(2)+' 秒'
  }
  function pace(){vid.defaultPlaybackRate=vid.playbackRate=Number(rate.value)}
  function pauseOthers(){for(const v of document.querySelectorAll('video'))if(v!==vid&&!v.paused)v.pause()}
@@ -171,6 +181,10 @@
     const b=button(label,()=>{choose(k);const url=new URL(location.href);url.searchParams.set('start',k);url.hash='startup';history.replaceState(null,'',url)})
     b.dataset.clip=k;bar.append(b)
  }
+ const cohort=data.pickupTests.posterior2
+ const load=document.createElement('p')
+ load.textContent='宽站距捡球以 1,050 组几何姿态为起点，通过 '+data.deep.training.rounds+' 轮显卡搜索优化握力。走近捡球另用新种子测试 50 组，其中 3 组标称、47 组加入球位与站位扰动。采用状态前瞻后通过 '+cohort.passed+' 组，平均 '+fm(cohort.duration[1],3)+' 秒取稳，未计入预演计算时间。'
+ get('startRounds').after(load)
  const runs=data.training.reduce((sum,x)=>sum+x.epochs,0)
  get('startRounds').textContent='步态搜索累计 '+runs+' 轮，涵盖直行、停步和关节反馈。球台及球架抓取搜索 '+data.rack.shot.training.epochs+' 轮，地面行进取球 '+data.layup.epochs+' 轮。记录保留未通过的候选数，当前视频各为一条验收样本。'
  rate.onchange=pace;vid.onloadedmetadata=()=>{pace();plot()}

@@ -105,3 +105,9 @@
 #startup #startFilm{cursor:pointer}
 #startup .stControls{padding-top:9px}
 @media(max-width:420px){#startup .stTransport{gap:6px}#startup #startReadout{font-size:13px}#startup #startToggle{padding:5px 10px}#startup .stBar button{font-size:14px}}
+
+#startup .stVideo.stDual{aspect-ratio:1312/720}
+#startup .stVideo.stDual:after{content:'';position:absolute;inset:0 auto 0 50%;width:1px;background:#ffffffab;pointer-events:none}
+@media(max-width:520px){
+ #startup .stMarkers.stLong{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+}
