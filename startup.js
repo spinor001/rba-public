@@ -5,7 +5,7 @@
  if(!host)return
  const params=new URLSearchParams(location.search)
  if((location.hash&&location.hash!=='#startup')||([...params.keys()].some(k=>['show','shots','drill','pick'].includes(k))&&!params.has('start')))return
- const res=await fetch('startup-view.json?v=20.12',{cache:'no-cache'})
+ const res=await fetch('startup-view.json?v=20.13',{cache:'no-cache'})
  if(!res.ok)throw Error('startup data unavailable')
  const data=await res.json(), remote=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
  host.innerHTML=`<div class="stHead"><h2>步态与自主取球</h2><span class="stTag">全身仿真</span><button type="button" id="startLatest" hidden>有新结果，点此更新</button><a download href="startup.json">下载训练记录</a></div>
@@ -29,6 +29,7 @@
  <button type="button" id="startFull" aria-label="全屏播放"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
  </div>
  <div class="stControls"><div id="startCues" class="stMarkers" role="group" aria-label="动作时刻"></div>
+ <label id="startQualityControl">画质<select id="startQuality" aria-label="回放画质"><option value="auto">自动</option><option value="lite">省流</option><option value="full">原画</option></select></label>
  <label>播放速度<select id="startRate" aria-label="开场播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select></label></div>
  <p class="stNote" id="startNote"></p></div>
  <div class="stReport"><div class="stRead"><span id="startTitle"></span><span id="startTime"></span></div>
@@ -74,6 +75,9 @@
  const handName={L:'左手',R:'右手',LR:'左右交替'}
  let cadence=['stable','light'].includes(params.get('tempo'))?params.get('tempo'):'fast'
  const selectedDrill=()=>cadence==='light'?data.softDrills[side]:cadence==='stable'&&side==='LR'?data.stableDrills.LR:data.drills[side]
+ const quality=get('startQuality')
+ if(['full','lite'].includes(params.get('quality')))quality.value=params.get('quality')
+ let sourceTicket,decoderWait,preferLite=false,alternate=false,intent=false,targetTime=0
  const full=get('startLong')
  full.checked=params.get('length')==='full'&&!!selectedDrill().full
  const isLong=()=>key==='dribble'&&full.checked&&!!selectedDrill().full
@@ -256,10 +260,10 @@
          '走近后双脚分开到 '+fm(d.initialSpan*100)+' 厘米。屈膝捡球，'+secs(r.floorRelease)+' 放球，'+secs(r.taps[0].contact)+' 完成首拍，'+secs(d.firstUnloaded)+' 才开始抬脚。边运球边收脚，随后过障碍和投篮。',
          '仿真球位比前版向起点移近 '+fm(Math.abs(d.shiftFromPriorMarker[0])*100)+' 厘米，属于场地假设。推进时双脚支撑峰值 '+fm(run.loads.stages.dribble.supportPeak,0)+' N，全段 '+r.torqueLimitSteps.toLocaleString('zh-CN')+' 步触及力矩上限。')
        const earlier=data.deepRoute.summary,latest=data.centered[0],independent=data.centered.find(x=>x.independent)
-       const previous='固定方案通过 '+c.strictPass+' 组，视觉和首拍修正后 '+data.deepRoute.snapshot.passed+' 组，收球及出手优化后 '+earlier.passed+' 组，对准双手后 '+data.centeredBase[0].passed+' 组，增加备选路线后 '+latest.passed+' 组。这批 50 组用于调试，含 1 组标称位置。'
+       const previous='固定方案通过 '+c.strictPass+' 组，视觉和首拍修正后 '+data.deepRoute.snapshot.passed+' 组，收球及出手优化后 '+earlier.passed+' 组，对准双手后 '+data.centeredBase[0].passed+' 组，增加备选路线后 '+data.centeredMargin[0].passed+' 组，调整落脚点后 '+latest.passed+' 组。比上一版新增 '+latest.additional.length+' 组，另有 '+latest.lost.length+' 组退步。这批 50 组含 1 组标称位置。'
        const shown=independent||latest
        test((independent?'偏移组复测':'同组回归')+' · 全程通过 '+shown.passed+' / '+shown.total+' 组',
-           '起点横向最多偏移 2 毫米，球位前后左右最多偏移 5 毫米。原路线通过 '+data.centeredBase.at(-1).passed+' 组。当预演找不到可行路线时，机器人在第一拍前尝试改变绕行方向。'+shown.earlyLoss+' 组未通过开场，'+shown.travelLoss+' 组未进收球区，'+shown.finishLoss+' 组未通过最后检查。点击各项查看标称主片中的动作。')
+           '起点横向最多偏移 2 毫米，球位前后左右最多偏移 5 毫米。对准双手后通过 '+data.centeredBase.at(-1).passed+' 组，增加备选路线后 '+data.centeredMargin.at(-1).passed+' 组。新版根据起始侧偏在迈步时微调落脚点，本组触发 '+shown.adapted+' 次。'+shown.earlyLoss+' 组未通过开场，'+shown.travelLoss+' 组未进收球区，'+shown.finishLoss+' 组未通过最后检查。点击各项查看标称主片中的动作。')
        phases(shown.total,[['捡至 1 米',shown.pickup,p.pickup],['转入拍球',shown.opening,r.firstBounce],['到达收球区',shown.arrivals,r.arrival],['完整通过',shown.passed,r.timing]])
        get('startTesting').append(document.createElement('br'),document.createTextNode('开发组复测 '+previous))
      }else{
@@ -378,8 +382,46 @@
  }
  function pace(){vid.defaultPlaybackRate=vid.playbackRate=Number(rate.value)}
  function pauseOthers(){for(const v of document.querySelectorAll('video'))if(v!==vid&&!v.paused)v.pause()}
+ function clearPending(){
+    clearTimeout(decoderWait)
+    if(sourceTicket)sourceTicket.abort()
+    sourceTicket=null
+    if(blob)URL.revokeObjectURL(blob)
+    blob='';promise=null
+ }
+ function frameSource(m,useLite){
+    const small=data.mobile?.[m.src]
+    preferLite=!!(useLite&&small)
+    const actual=preferLite?'省流':'原画'
+    quality.options[0].textContent='自动 · '+actual
+    get('startQualityControl').hidden=!small
+    vid.dataset.quality=preferLite?'lite':'full'
+    vid.src=remote+(preferLite?'lite/':'')+m.src+'.mp4?v='+(preferLite?small.digest:m.sha)
+    vid.preload='auto';vid.load();pace()
+    const ticket=token
+    clearTimeout(decoderWait)
+    decoderWait=setTimeout(()=>{
+      if(ticket===token&&vid.readyState<2&&!document.hidden&&intent&&!alternate)retryFrame()
+    },12000)
+ }
+ function retryFrame(){
+    if(!key)return
+    const m=data.media[key]
+    if(alternate||!data.mobile?.[m.src]){
+       if(vid.error)get('startNote').textContent='回放暂时未能加载，可重新选择片段或切换画质。'
+       return
+    }
+    alternate=true
+    const t=vid.currentTime||targetTime,play=intent&&!document.hidden
+    token++;seekToken++;clearPending()
+    frameSource(m,!preferLite)
+    if(quality.value!=='auto')quality.value=preferLite?'lite':'full'
+    if(t>.01)jump(t,play);else if(play)vid.play().catch(()=>{})
+    get('startNote').textContent='当前画质加载较慢，已切换为'+(preferLite?'省流':'原画')+'。'+get('startNote').textContent
+ }
  async function jump(sec,resume=false){
     const seq=++seekToken,local=token,at=Math.max(0,Math.min(data.media[key].duration-.021,sec))
+    targetTime=at;intent=resume
     vid.pause()
     // A paused media stream can keep an identical HTTP request pending.
     // Prefer range seeks. Use a separate request for servers without ranges.
@@ -387,7 +429,8 @@
     if(!native&&!blob&&!promise){
        const src=new URL(vid.src)
        src.searchParams.set('seek','1')
-       promise=fetch(src).then(r=>{if(!r.ok)throw Error();return r.blob()}).then(x=>{
+       sourceTicket=new AbortController()
+       promise=fetch(src,{signal:sourceTicket.signal}).then(r=>{if(!r.ok)throw Error();return r.blob()}).then(x=>{
           if(local!==token)return
           blob=URL.createObjectURL(x);vid.src=blob;vid.preload='auto';vid.load()
        }).catch(()=>{if(local===token){vid.preload='auto';vid.load()}})
@@ -399,7 +442,8 @@
     else vid.addEventListener('loadedmetadata',set,{once:true})
  }
  function choose(next,play=true){
-   key=next;token++;seekToken++;dragStart=null;vid.pause()
+   key=next;token++;seekToken++;dragStart=null;intent=play;targetTime=0;alternate=false;vid.pause()
+   clearPending()
    const pick=key==='shot'||key==='three'
    const choices=get('startVariants');choices.replaceChildren()
    choices.hidden=!clips[key]
@@ -442,15 +486,15 @@
      for(const b of get('startRevisions').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.revision===revision))
      get('startTimeGain').textContent='新版首球用时缩短 '+secs(first[key].shot.score_s-fast[key].shot.score_s)
    }
-   if(blob)URL.revokeObjectURL(blob)
-   promise=null;blob=''
    const m=data.media[key]
    for(const b of bar.children)b.setAttribute('aria-pressed',String(b.dataset.clip===key))
    get('startScrub').max=m.duration
    vid.poster=m.src+'.jpg?v='+m.sha
-   vid.src=remote+m.src+'.mp4?v='+m.sha
+   const compact=quality.value==='lite'||quality.value==='auto'&&
+     (matchMedia('(max-width: 860px)').matches||navigator.connection?.saveData||['slow-2g','2g','3g'].includes(navigator.connection?.effectiveType))
+   frameSource(m,compact)
    vid.setAttribute('aria-label',slots[key]+' · 全身模拟')
-   vid.load();pace();describe();plot()
+   describe();plot()
    if(play){pauseOthers();vid.play().catch(()=>{})}
  }
  for(const b of get('startRevisions').querySelectorAll('button'))b.onclick=()=>{revision=b.dataset.revision;navigate(key)}
@@ -467,8 +511,10 @@
    if(k==='dribble')url.searchParams.set('hand',side);else url.searchParams.delete('hand')
    if(k==='dribble'&&cadence!=='fast')url.searchParams.set('tempo',cadence);else url.searchParams.delete('tempo')
    if(isLong())url.searchParams.set('length','full');else url.searchParams.delete('length')
+   if(quality.value==='auto')url.searchParams.delete('quality');else url.searchParams.set('quality',quality.value)
    url.hash='startup';history.replaceState(null,'',url)
  }
+ quality.onchange=()=>navigate(key,true)
  full.onchange=()=>navigate('dribble')
  for(const b of get('startCadence').querySelectorAll('button'))b.onclick=()=>{cadence=b.dataset.cadence;navigate('dribble')}
  for(const b of get('startPattern').querySelectorAll('button'))b.onclick=()=>{side=b.dataset.stroke;navigate('dribble')}
@@ -504,9 +550,9 @@
     toggle.textContent=vid.paused?'播放':'暂停'
     toggle.setAttribute('aria-label',toggle.textContent)
  }
- vid.onplay=()=>{pauseOthers();pace();transport()}
+ vid.onplay=()=>{intent=true;pauseOthers();pace();transport()}
  vid.onpause=transport
- vid.onclick=toggle.onclick=()=>{if(vid.paused)vid.play().catch(()=>{});else vid.pause()}
+ vid.onclick=toggle.onclick=()=>{intent=vid.paused;if(intent)vid.play().catch(()=>{});else vid.pause()}
  get('startScrub').oninput=e=>jump(Number(e.target.value))
  get('startFull').onclick=async()=>{
     if(document.fullscreenElement){await document.exitFullscreen();return}
@@ -514,8 +560,9 @@
     else if(vid.webkitEnterFullscreen)vid.webkitEnterFullscreen()
  }
  document.addEventListener('fullscreenchange',()=>{vid.controls=document.fullscreenElement===vid})
- vid.onerror=()=>{if(vid.error)get('startNote').textContent='回放暂时未能加载，请切换片段或重新加载。'}
- for(const v of document.querySelectorAll('video'))if(v!==vid)v.addEventListener('play',()=>vid.pause())
+ vid.onerror=()=>{if(vid.error)retryFrame()}
+ vid.onloadeddata=()=>clearTimeout(decoderWait)
+ for(const v of document.querySelectorAll('video'))if(v!==vid)v.addEventListener('play',()=>{intent=false;vid.pause()})
  let raf
  vid.addEventListener('playing',()=>{cancelAnimationFrame(raf);const loop=()=>{plot();if(!vid.paused&&!vid.ended)raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop)})
  const scrubChart=e=>jump((dragStart??chartStart)+Math.min(1,Math.max(0,(e.clientX-canvas.getBoundingClientRect().left-4)/(canvas.clientWidth-8)))*chartSpan())
