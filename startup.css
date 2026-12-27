@@ -208,3 +208,11 @@
 
 #startup #startStages:has(button:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
 #startup .stMarkers.stLong:has(button:nth-child(10):last-child) button:last-child{grid-column:span 3}
+
+.quickCourt{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:-6px 0 22px}
+.quickCourt a{border-radius:9px;background:#fff;color:#294056;border:1px solid #d8e0e8;display:flex;align-items:center;justify-content:center;gap:12px;text-decoration:none;font-size:15px;font-weight:630;min-height:44px;padding:8px 18px}
+.quickCourt .playGame{background:#10253a;color:#fff;border-color:#10253a}
+.quickCourt .playGame span{font:italic 900 20px/1 Arial,sans-serif;color:#ff8b52}
+.quickCourt a:hover,.quickCourt a:focus-visible{border-color:#05786f;box-shadow:0 2px 9px #13394f19}
+.quickCourt a:not(.playGame):hover{color:#006f65}
+@media(max-width:760px){.quickCourt{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:12px}.quickCourt a{padding:7px 8px;font-size:14px}.quickCourt .playGame{grid-column:1/-1}}

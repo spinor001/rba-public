@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#091722">
+<title>3×3 半场对抗 · Linxai 灵锶智能</title>
+<link rel="stylesheet" href="arena.css?v=1">
+</head>
+<body>
+<header><div class="top">
+<a class="brand" href="../"><strong>Linxai</strong> 灵锶智能</a><a class="back" href="../">返回训练场 ↗</a>
+</div></header>
+<main>
+<div class="heading">
+ <div><div class="overline"><i></i> 灵锶篮球队 · 队内训练</div><h1>3×3 半场对抗</h1></div>
+ <div class="caption">六机器人战术仿真<span>单篮筐 · 先到 21 分</span></div>
+</div>
+<section id="watch" aria-label="对抗实况">
+ <div class="board" aria-label="比分牌">
+    <div class="side a"><span class="emblem">青</span><div><strong>青队</strong><small id="fa">犯规 0</small></div><b id="sa">0</b></div>
+    <div class="clock"><time id="clock">10:00</time><div><span id="state">检球</span><span class="shot"><span id="shot">12</span> s</span></div></div>
+    <div class="side b"><span class="emblem">橙</span><div><strong>橙队</strong><small id="fb">犯规 0</small></div><b id="sb">0</b></div>
+ </div>
+ <div id="stage">
+  <canvas id="court" tabindex="0" aria-label="六人半场战术回放，可拖动视角"></canvas>
+  <div class="annotation"><span id="indicator"></span><b id="ballState">准备开球</b><span class="tag" id="player"></span></div>
+  <div class="stamp">Linxai <em>3×3</em></div>
+  <div id="progress" role="status"><div class="loading"><b>正在载入比赛</b><progress id="load" value="0" max="100"></progress><small id="percent">0%</small><button id="retry" hidden>重新加载</button></div></div>
+  <div id="end" hidden><span>终场</span><b id="final"></b><button type="button" id="again">重新播放</button></div>
+  <button type="button" id="fullscreen" aria-label="全屏" title="全屏"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+ </div>
+ <div class="transport">
+   <div class="line"><div id="notches"></div><input id="seek" type="range" min="0" value="0" step="0.02" max="1" aria-label="回放时间"></div>
+   <div class="controls">
+    <div class="buttons">
+    <button type="button" id="prev" title="上一次得分" aria-label="上一次得分">‹</button>
+    <button type="button" id="play" aria-label="播放">播放</button>
+    <button type="button" id="next" title="下一次得分" aria-label="下一次得分">›</button>
+    <span class="time" id="time"></span>
+    </div>
+    <label class="rates">倍速 <select aria-label="播放倍速" id="rate"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1">1×</option><option value="1.5">1.5×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select></label>
+    <div class="views" role="group" aria-label="机位">
+     <button data-view="sideline" aria-pressed="true">转播</button>
+     <button data-view="action" aria-pressed="false">跟球</button>
+     <button data-view="baseline" aria-pressed="false">篮下</button>
+     <button data-view="top" aria-pressed="false">俯视</button>
+    </div>
+    <button id="mark" type="button" aria-pressed="true">球员标记</button>
+   </div>
+ </div>
+</section>
+<p class="hint" id="tips">拖动画面旋转视角，双指缩放。比分牌显示比赛时间，进度条包含停表时段。</p>
+<div class="lower">
+<section class="panel moments">
+ <div class="row"><h2>比赛事件</h2><button id="follow" aria-pressed="true">跟随回放</button></div>
+ <div id="filter" role="group" aria-label="事件分类"><button data-kind="scores" aria-pressed="true">得分</button><button data-kind="passes">传球</button><button data-kind="take">抢断与篮板</button><button data-kind="whistle">吹罚</button><button data-kind="all">全部</button></div>
+ <div id="events" aria-label="选择事件回看"></div>
+</section>
+<section class="panel">
+ <div class="row"><h2>本场统计</h2><a id="report" download="Linxai-3x3.json" href="match.json">比赛记录 ↓</a></div>
+ <div id="stats"></div>
+ <div id="people"></div>
+</section>
+</div>
+<section class="panel about">
+ <div class="row"><h2>训练与核验</h2><span class="small">战术模拟</span></div>
+ <p id="review">正在读取复算记录。</p><div id="evaluation"></div>
+ <details><summary>规则和仿真边界</summary>
+ <p>本场采用 <a target="_blank" rel="noopener" href="https://fiba3x3.basketball/en/rules.html">FIBA 3×3</a> 的主要规则。比赛限时 10 分钟，进攻时限 12 秒。弧内进球和罚球计 1 分，弧外进球计 2 分，常规时间内率先达到 21 分获胜。平分时加时先得 2 分获胜。进球后由对方从篮下重新开始，抢断或防守篮板后须先出弧。死球后在弧顶检球。</p>
+ <p>球场 15 × 11 米，篮高 3.05 米。六台机器人按战术模型移动，球的自由飞行、地板反弹和篮圈接触按 500 Hz 计算，画面按 50 Hz 轨迹插值。手掌和脚底采用仿真目标，躯干和四肢用逆运动学生成。犯规按防守距离和概率近似，死球时的送球路径代表未显示的裁判。</p>
+ <p>未模拟暂停换人、技术犯规、违体犯规和全部裁判流程。六机整场未做全关节力矩和 CAD 碰撞复算。这里的赛果只作战术对抗训练，单独统计，不计入 RBA 六项成绩。</p>
+ </details>
+</section>
+<footer><span>灵锶篮球队 · Linxai</span><span>仅仿真，未经实机验证</span></footer>
+</main>
+<script type="module" src="player.js?v=1"></script>
+</body></html>

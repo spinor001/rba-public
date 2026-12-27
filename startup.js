@@ -5,7 +5,7 @@
  if(!host)return
  const params=new URLSearchParams(location.search)
  if((location.hash&&location.hash!=='#startup')||([...params.keys()].some(k=>['show','shots','drill','pick'].includes(k))&&!params.has('start')))return
- const res=await fetch('startup-view.json?v=20.17',{cache:'no-cache'})
+ const res=await fetch('startup-view.json?v=20.18',{cache:'no-cache'})
  if(!res.ok)throw Error('startup data unavailable')
  const data=await res.json(), remote=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
  host.innerHTML=`<div class="stHead"><h2>步态与自主取球</h2><span class="stTag">全身仿真</span><button type="button" id="startLatest" hidden>有新结果，点此更新</button><a download href="startup.json">下载训练记录</a></div>
@@ -59,8 +59,8 @@
  const button=(label,callback)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=callback;return b}
  const first=data.firstPossessions
  const fast={shot:data.paceShot,three:{rack:data.rack.three,shot:data.shots.three,media:data.media.three,trace:data.traces.three}}
- const clips={pair:{relaxed:'舒展步态',fast:'快速走近'},tall:{side:'侧面全身',steps:'足部细节'},carry:{target:'视觉取球',direct:'球位已知',drill:'宽站后运球',camera:'宽站视觉',pov:'第一视角',reclose:'收脚平衡'},layup:{athletic:'第一轮 · 最快',second:'第二轮 · 减冲',third:'第三轮',squat:'宽站对照',soft:'缓冲落地',swing:'配合摆臂',reference:'前版对照'}}
- clips.raise270=clips.raise260={steps:'走近深蹲',close:'近球深蹲',optical:'相机取球'}
+ const clips={pair:{relaxed:'舒展步态',fast:'快速走近'},tall:{side:'侧面全身',steps:'足部细节'},carry:{target:'视觉取球',direct:'球位已知',roll:'单手拨近',drill:'宽站后运球',camera:'宽站视觉',pov:'第一视角',reclose:'收脚平衡'},layup:{athletic:'第一轮 · 最快',second:'第二轮 · 减冲',third:'第三轮',squat:'宽站对照',soft:'缓冲落地',swing:'配合摆臂',reference:'前版对照'}}
+ clips.raise270=clips.raise260={upright:'持球最高',height:'收腿最高',cushion:'减冲落地',steps:'原版走近',close:'近球对照',optical:'相机取球'}
  const activeChoice=Object.fromEntries(Object.entries(clips).map(([name,c])=>[name,Object.keys(c)[0]]))
  activeChoice.layup='second'
  const requested=params.get('start'),version=params.get('variant')
@@ -151,7 +151,16 @@
        [['前版膝屈角',degree(now.knee)],['骨盆高度',fm(c.pelvis*100)+' 厘米',fm(now.pelvis*100)],['肩部摆幅',degree(c.arm),degree(now.arm)],['中段速度',fm(c.midSpeed,2)+' m/s',fm(now.midSpeed,2)],['停位偏差',mm(r.residual)]],
        '观察支撑腿在身体经过脚掌上方时伸展、摆动腿屈膝，以及对侧手臂的前摆。此段以 1× 播放可查看实际步频。',
        '同一段 5.45 米通道走了 '+r.footsteps.reduce((x,y)=>x+y,0)+' 步，用时 '+secs(r.values.time)+'。首次建立接触后双脚同时无载 '+r.values.air+' 步，力矩截断 '+r.values.clipped+' 步。')
-     test('步态实验','与走近球台片段相比，步态更直立，用时多 '+secs(r.values.time-w.values.time)+'，单脚支撑峰值由 '+fm(w.pressure,0)+' 增至 '+fm(r.pressure,0)+' N。当前罚球首球示范使用较快且支撑峰值较低的新版。')
+     test('步态实验','与走近球台片段相比，步态更直立，用时多 '+secs(r.values.time-w.values.time)+'，单脚支撑峰值由 '+fm(w.pressure,0)+' 增至 '+fm(r.pressure,0)+' N。罚球整场开局沿用此处的舒展步态。')
+   }else if(key==='carry'&&activeChoice.carry==='roll'){
+     const a=data.guide.report,t=a.stages
+     points=data.guide.trace
+     cues=[['走近',1.25],['俯身',t.approach],['单手拨球',t.contact],['双手接稳',t.grip],['离地',t.lift],['站起',t.pickup-.05]]
+     title('单手拨近 · 双手捡起',fm(Math.abs(a.gripTravelXY[0])*100,2),'厘米回拨距离',
+       [['两脚间距',fm(a.width*100)+' 厘米'],['初触时屈膝',degree(a.kneeAtTouch[0])],['初触时躯干倾角',degree(a.angle1)],['双手合握',secs(t.grip)],['双手合握时倾角',degree(a.angle2)],['手球接触峰值',fm(a.maxGripN,0)+' N']],
+       '四步走近，屈膝俯身，左手轻拨让球沿地面滚向自己。双手在球两侧接稳，再伸髋、伸膝起身。',
+       '球位已知，单独练习。在双手接稳时仍然弯腰较深，整套动作比直接取球慢，暂未用于比赛。')
+     test('地面接触与身体干涉检查','从左手触球到双手接稳，球始终接触地面。原始结构和外观模型分别复核 '+a.steps.toLocaleString('en-US')+' 步，均未检出干涉。')
    }else if(target){
      const a=data.targetTest,t=a.stages,g=a.holdout,prior=a.sameCases
      points=a.trace
@@ -282,8 +291,8 @@
          [['折算用时',secs(r.corrected)],['脚距',fm(a.stanceWidthM*100)+' 厘米','51.0'],['走近中段屈膝',degree(c.kneeWalk)],['运球中段屈膝',degree(s.knee),'51.2°'],['左右交替',r.pushCount+' 拍'],['收球后换步',r.extraSteps[0]+r.extraSteps[1]+' 次'],['推进反力峰值',fm(s.driveSupportN,0)+' N'],['落地反力峰值',fm(s.landingN,0)+' N']],
          '走 '+c.stepsWalk+' 步直接到球前。'+secs(p.contact)+' 双手触球，'+secs(r.taps[0].contact)+' 完成首拍，'+secs(a.firstStepS)+' 才迈步。收球后原地起跳投篮。',
          '同场地三套已筛选的控制器复测。取球位置按取球区中心建模，距起点 1.389 米，比宽站对照远 9.4 厘米。球由仿真放置，未使用视觉定位。')
-       const stress=data.motionTests.at(-1)
-       test('偏移复测 · 全程 '+stress.passes+' / '+stress.n+' 组','沿用视觉取球测试的 '+stress.n+' 组初始偏移，地面取球和首次回弹通过 '+stress.start+' 组，到达收球区 '+stress.drive+' 组。'+(stress.choices.length?'先预演路线，必要时调整收球位置与出手动作。':'')+'各版全程通过数依次为 '+data.motionTests.map(x=>x.passes).join('、')+'。回放使用标称位置，另行计分。')
+       const stress=data.motionIndependent
+       test('独立起点 · 全程 '+stress.passes+' / '+stress.n+' 组','先固定控制器，再换一批起点。'+stress.start+' 组完成取球和首次回弹，'+stress.drive+' 组到达收球区。未通过的有路线 '+(stress.errors.drive||0)+' 组、收球 '+(stress.errors.gather||0)+' 组、起跳 '+(stress.errors.launch||0)+' 组。开发组各版全程通过数为 '+data.motionTests.map(x=>x.passes).join(' → ')+'，每版 50 组。回放采用标称位置，另行计时。')
        phases(stress.n,[['取球后回弹',stress.start,r.firstBounce],['到收球区',stress.drive,r.arrival],['全程通过',stress.passes,r.timing]])
        get('startTesting').append(document.createElement('br'),document.createTextNode('本轮手球峰值 '+fm(s.driveContactN,0)+' N，推进峰值 '+fm(s.driveSupportN,0)+' N。推进时双脚同时无载最长 '+fm(s.longestAirTicks*data.dt*1000,1)+' 毫秒，'+r.torqueLimitSteps+' 个积分步触及力矩上限。两套几何各检查 '+r.steps.toLocaleString('en-US')+' 步，未发现干涉。'))
      }else if(r.deep){
@@ -310,6 +319,15 @@
        '空手走近地面球，捡球后交替向前推进，绕过两个障碍再收球出手。平均每拍横移 '+fm(100*r.avgLateral)+' 厘米，修正用时 '+secs(r.corrected)+'。'+(activeChoice.layup==='swing'?'非拍球侧手臂随对侧腿前后摆动。':''),
        '触球时双膝约弯曲 '+degree(Math.min(...a.kneeAtFirstDeg))+'。全程手球接触峰值力 '+fm(r.peakGrip,0)+' N，全程有 '+r.torqueLimitSteps.toLocaleString('zh-CN')+' 步触及力矩上限，未替换三轮赛程成绩。')
      }
+   }else if(['upright','height','cushion'].includes(activeChoice[key])){
+     const entry=data.takeoff[activeChoice[key]].variants[key],a=entry.report,h=a.airborne
+     points=entry.trace
+     cues=[['捡球',a.contact_t],['举球',a.raise_t],['蹬地',a.take-.19],['离地',a.take],['持球最高',a.peak_time],['着地',a.touch]]
+     title(fm(a.height,2)+' 米筐 · 尚未灌入',fm(a.held,3),'米持球峰值',
+        [['球底越筐还差',fm(entry.deficit*100,1)+' 厘米'],['起跳竖直速度',fm(h.vertical_at_last_loaded,2)+' m/s'],['人球质心上升',fm(h.system_com_rise*100,1)+' 厘米'],['身体最低点离地峰值',fm(h.complete_min_peak*100,1)+' 厘米'],['腾空时长',fm(a.flight*1000,1)+' 毫秒'],['落地竖向峰值',fm(a.landing/1000,2)+' kN'],['再失去支撑',a.post_air+a.post_single+' 步']],
+        '已知球位，空手走近捡球后收脚，持球蹬伸，屈膝落地。球半径 11 厘米，球心至少需要达到 '+fm(entry.requiredCenter,2)+' 米，之后还需验证入筐方向与手指净距。',
+        '收腿能抬高脚底，持球峰值还取决于起跳速度和手臂伸展。切换高度时沿用相同动作。')
+     test('起跳与落地 · 单次模拟','准备起跳时有 '+a.launch_single+' 个积分步为单脚承重。落地后双脚持续承重，落地合力峰值 '+fm(a.resultant/1000,2)+' kN。全程 '+a.saturation_steps+' 个积分步触及关节力矩上限。未校核实机功率和冲击限值，本练习不计入比赛。')
    }else if(activeChoice[key]!=='optical'){
      const entry=data.takeoff[activeChoice[key]].variants[key],a=entry.report
      points=entry.trace
@@ -494,7 +512,7 @@
      if(key==='pair')data.media.pair=opt==='relaxed'?data.relaxedClips.pair:data.speedPair
      if(key==='tall')data.media.tall=data.relaxedClips[opt]
      if(key==='layup')data.media.layup=data.routes[opt].media
-     if(key==='carry')data.media.carry=opt==='target'?data.targetTest.media:opt==='direct'?data.narrow.media:walkingTap()?data.walkDribble.media:opt==='camera'?data.eyeTest.media:opt==='pov'?data.eyeTest.pov:data.balanceMedia
+     if(key==='carry')data.media.carry=opt==='target'?data.targetTest.media:opt==='direct'?data.narrow.media:opt==='roll'?data.guide.media:walkingTap()?data.walkDribble.media:opt==='camera'?data.eyeTest.media:opt==='pov'?data.eyeTest.pov:data.balanceMedia
      if(key.startsWith('raise'))data.media[key]=opt==='optical'?data.opticalMedia[key]:data.takeoff[opt].variants[key].media
    }
    get('startPattern').hidden=key!=='dribble'
