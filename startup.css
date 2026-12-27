@@ -157,3 +157,10 @@
  #startup #startVariants:has(button:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  #startup #startVariants button{min-height:36px}
 }
+#startup #startStage.stPov{aspect-ratio:4/3;max-height:66vh;margin:0 auto}
+#startVision figure{margin:0;min-width:0}
+#startVision .stViews{display:flex;gap:12px;align-items:flex-start}
+#startVision figcaption{color:#425970;text-align:center;font-size:13px;margin-top:5px}
+#startVision .stViews img{aspect-ratio:4/3}
+#startVision.stTwoFrames{grid-template-columns:minmax(340px,1.3fr) minmax(244px,1fr)}
+@media(max-width:760px){#startVision.stTwoFrames{grid-template-columns:minmax(0,1fr)}#startVision .stViews{justify-content:center;gap:6px}#startVision figcaption{font-size:12px}}

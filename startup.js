@@ -5,7 +5,7 @@
  if(!host)return
  const params=new URLSearchParams(location.search)
  if((location.hash&&location.hash!=='#startup')||([...params.keys()].some(k=>['show','shots','drill','pick'].includes(k))&&!params.has('start')))return
- const res=await fetch('startup-view.json?v=20.8',{cache:'no-cache'})
+ const res=await fetch('startup-view.json?v=20.9',{cache:'no-cache'})
  if(!res.ok)throw Error('startup data unavailable')
  const data=await res.json(), remote=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
  host.innerHTML=`<div class="stHead"><h2>步态与自主取球</h2><span class="stTag">全身仿真</span><button type="button" id="startLatest" hidden>有新结果，点此更新</button><a download href="startup.json">下载训练记录</a></div>
@@ -37,7 +37,7 @@
  <div class="stKeys"><b id="startLeft"></b><b id="startRight"></b></div>
  <div class="stKeys" id="startBallKey" hidden><b>球心高度</b><span id="startRange"></span></div></div>
  <p class="stFine" id="startFine"></p></div></div>
- <div id="startVision" hidden><img id="startEye" src="ground-raise-input.png" loading="lazy" alt="机器人头部彩色相机看到地面篮球的开场画面">
+ <div id="startVision" hidden><div class="stViews"><figure id="startingFrame" hidden><img id="startingImage" alt="开始行走前的相机输入" loading="lazy"><figcaption>起步前 · 判断球位</figcaption></figure><figure><img id="startEye" src="ground-raise-input.png" loading="lazy" alt="机器人头部彩色相机看到地面篮球的开场画面"><figcaption hidden id="eyeArrive">走近后 · 修正手位</figcaption></figure></div>
  <div><b>头部相机 · 640 × 480</b><p id="visionResults"></p><p id="visionLimits"></p></div></div>
  <div id="startCohort" hidden><b id="startScope"></b><p id="startTesting"></p></div>
  <details id="startMethods"><summary>训练方法与适用范围</summary>
@@ -55,7 +55,7 @@
  const button=(label,callback)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=callback;return b}
  const first=data.firstPossessions
  const fast={shot:data.paceShot,three:{rack:data.rack.three,shot:data.shots.three,media:data.media.three,trace:data.traces.three}}
- const clips={carry:{drill:'走近后运球',camera:'相机取球',reclose:'收脚平衡'},layup:{squat:'深蹲取球',soft:'缓冲落地',swing:'配合摆臂',reference:'前版对照'}}
+ const clips={carry:{drill:'走近后运球',camera:'相机取球',pov:'第一视角',reclose:'收脚平衡'},layup:{squat:'深蹲取球',soft:'缓冲落地',swing:'配合摆臂',reference:'前版对照'}}
  clips.raise270=clips.raise260={steps:'走近深蹲',close:'近球深蹲',optical:'相机取球'}
  const activeChoice=Object.fromEntries(Object.entries(clips).map(([name,c])=>[name,Object.keys(c)[0]]))
  const requested=params.get('start'),version=params.get('variant')
@@ -96,7 +96,11 @@
    const fmt=a=>a.map(d=>fm(d,1)+'°').join(' / ')
    points=data.traces[key]||data.traces[key.startsWith('raise')?'raise':'walk']
    cues=labels.map(([n,t])=>[n,t-stageOrder(key)])
-   const useCamera=key==='carry'&&activeChoice[key]==='camera'
+   const useCamera=key==='carry'&&['camera','pov'].includes(activeChoice[key])
+   get('startingFrame').hidden=get('eyeArrive').hidden=!useCamera
+   get('startVision').classList.toggle('stTwoFrames',useCamera)
+   get('startStage').classList.toggle('stPov',useCamera&&activeChoice[key]==='pov')
+   if(useCamera)get('startingImage').src='start-eye-origin.png?v='+data.eyeTest.sample.estimate.startup.input.slice(0,10)
    get('startVision').hidden=!(useCamera||(key.startsWith('raise')&&activeChoice[key]==='optical'))
    if(!get('startVision').hidden)get('startEye').src=useCamera?'start-eye-input.png?v='+data.eyeTest.sample.frame.slice(0,10):'ground-raise-input.png'
    get('startChannels').hidden=!isWalk()
@@ -124,16 +128,18 @@
        '这段包含额外 1 米接近，单独训练动作衔接。原地耐力赛从中心圈启动，见「起步运球」。')
      test('全程同一颗球 · '+a.steps.toLocaleString('zh-CN')+' 步复算','捡球时骨盆升降 '+fm(c.pelvisTravel*100)+' 厘米。拍球阶段脚底最大漂移 '+mm(a.footDrift)+'，最长触球 '+fm(a.longestTouch*1000)+' 毫秒。仅验证标称球位。')
    }else if(useCamera){
-     const eye=data.eyeTest,s=eye.sample,p=eye.groups.find(e=>e.tag===s.source),previous=eye.groups.find(e=>e.tag==='frozen2')
+     const eye=data.eyeTest,s=eye.sample,p=eye.holdout,gate=eye.acquisition
+     const counts=p.names.map(name=>eye.groups.find(g=>g.tag===name).passed)
      points=eye.trace
-     cues=[['走近',1.37],['定位',s.cameraTime],['双手夹球',s.contact],['起身',s.off+.6]]
+     cues=[['起步前',0],['近处定位',s.cameraTime],['夹球',s.contact],['起身',s.off+.6]]
      title('相机引导取球 · 通过检查',p.passed+' / '+p.n,'组',
-       [['识别并捡起',p.raised+' 组'],['球位误差中位数',fm(p.error_mm.median,2)+' 毫米'],['触球时间差中位数',fm(p.contactGap_ms.median)+' 毫秒'],['相差不超过 0.5 毫秒且通过',p.synchronized+' 组']],
-       '空手走近，模拟头部相机在 '+secs(s.cameraTime)+' 采集一帧彩色图。控制器用估计球位调整双肘和手指，最后起身持球。这里仅测取球，不计比赛得分。',
-       '视频为第 1 组。各组球位、球面朝向和相机参数均有变化。手指受力、平衡、关节范围和双套碰撞检查全部满足，才计为通过。双手时间差另行统计。')
-     get('visionResults').textContent='图中为本次仿真的相机输入。该批测试中，用躯干和手臂特征纠正相机偏差，定位误差中位数从 '+fm(p.raw_mm.median,2)+' 减至 '+fm(p.error_mm.median,2)+' 毫米。'
-     get('visionLimits').textContent='推演计算时间未计入片中时钟。模型使用 '+eye.calibrated.train+' 张模拟图训练、'+eye.calibrated.val+' 张验证，不涉及真实相机。'
-     test('独立球位复核 · 全部保留','前版通过 '+previous.passed+' / '+previous.n+' 组，双手触球时间差中位数 '+fm(previous.contactGap_ms.median,1)+' 毫秒。这是另一批球位，不能作逐组对照。当前版本有 '+(p.fails.feet||0)+' 组短暂单脚卸载。')
+       [['识别并捡起',p.raised+' 组'],['近距误差中位数',fm(p.error_mm.median,2)+' 毫米'],['触球时间差中位数',fm(p.contactGap_ms.median)+' 毫秒'],['相差不超过 0.5 毫秒且通过',p.synchronized+' 组']],
+       '机器人先判断球是否处在前方可达区域，再沿预设路线走近 1 米。第 '+fm(s.cameraTime,3)+' 秒重新定位，用估计球位修正手臂，用受力反馈保持支撑。切换相机取球与第一视角可看同一时刻。',
+       '画面来自第一批的第 1 组。控制器只在起步前和走近后使用两帧彩色图。其余第一视角画面用同一安装位置回放，预演用时未计入模拟时钟。')
+     get('visionResults').textContent='两次定位的误差中位数分别为 '+fm(gate.error_mm.median,2)+' 和 '+fm(p.error_mm.median,2)+' 毫米。第一帧中球的上缘超出画面，检测器用可见轮廓估计球心。'
+     get('visionLimits').textContent='另测 '+gate.rejected+' 个看不到球或球位不合适的画面，均未触发走近。对其中 '+gate.stops.length+' 种不同物理初态各复算 2 秒，双脚持续承重。相机与接触均为仿真。'
+     test('两批独立测试 · '+counts.map(x=>x+' / 100').join('、'),
+       '两批共 '+p.steps.toLocaleString('zh-CN')+' 个物理步。'+(p.misses.length?'第二批有一组短暂单脚卸载 0.5 毫秒，按未通过计。':'')+'必须满足双手持续夹持、捡球阶段双脚承重、无干涉及关节合规。另列双手触球相差不超过 0.5 毫秒的子集。统计到起身持球为止。')
    }else if(key==='carry'){
      const c=data.carry
      cues=[['走近',1.45],['迈开',3.51],['双手捡球',c.first],['起身',c.off+.65],['收脚',c.footsteps.at(-1).start+.18],['站稳',c.duration-.5]]
@@ -268,6 +274,7 @@
    get('startStage').classList.toggle('stDual',key==='deep'||key==='stepIn')
    get('startCues').classList.toggle('stLong',cues.length>4)
    get('startA').textContent=together?(key==='pair'?'原步态':'原动作'):['deep','stepIn'].includes(key)?'正面':slots[key]
+   if(useCamera)get('startA').textContent=activeChoice.carry==='pov'?'第一视角':'相机取球'
    get('startB').textContent=together?(key==='pair'?'新步态':'缓冲版'):['deep','stepIn'].includes(key)?'侧面':''
    canvas.setAttribute('aria-valuemax',data.media[key].duration)
  }
@@ -326,7 +333,7 @@
  }
  function pace(){vid.defaultPlaybackRate=vid.playbackRate=Number(rate.value)}
  function pauseOthers(){for(const v of document.querySelectorAll('video'))if(v!==vid&&!v.paused)v.pause()}
- async function jump(sec){
+ async function jump(sec,resume=false){
     const seq=++seekToken,local=token,at=Math.max(0,Math.min(data.media[key].duration-.021,sec))
     vid.pause()
     // A paused media stream can keep an identical HTTP request pending.
@@ -342,7 +349,7 @@
     }
     if(promise)await promise
     if(local!==token||seq!==seekToken)return
-    const set=()=>{if(local!==token||seq!==seekToken)return;vid.pause();vid.currentTime=at;pace();plot()}
+    const set=()=>{if(local!==token||seq!==seekToken)return;vid.pause();vid.currentTime=at;pace();plot();if(resume)vid.play().catch(()=>{})}
     if(vid.readyState>=1)set()
     else vid.addEventListener('loadedmetadata',set,{once:true})
  }
@@ -354,11 +361,15 @@
    if(clips[key]){
      const opt=activeChoice[key]
      for(const [id,label] of Object.entries(clips[key])){
-        const cb=button(label,()=>{activeChoice[key]=id;navigate(key)})
+        const cb=button(label,()=>{
+          if(activeChoice[key]===id)return
+          const same=key==='carry'&&['camera','pov'].includes(activeChoice[key])&&['camera','pov'].includes(id)
+          activeChoice[key]=id;navigate(key,same)
+        })
         cb.setAttribute('aria-pressed',String(id===opt));cb.dataset.variation=id;choices.append(cb)
      }
      if(key==='layup')data.media.layup=data.routes[opt].media
-     if(key==='carry')data.media.carry=walkingTap()?data.walkDribble.media:opt==='camera'?data.eyeTest.media:data.balanceMedia
+     if(key==='carry')data.media.carry=walkingTap()?data.walkDribble.media:opt==='camera'?data.eyeTest.media:opt==='pov'?data.eyeTest.pov:data.balanceMedia
      if(key.startsWith('raise'))data.media[key]=opt==='optical'?data.opticalMedia[key]:data.takeoff[opt].variants[key].media
    }
    get('startPattern').hidden=key!=='dribble'
@@ -391,8 +402,10 @@
  }
  for(const b of get('startRevisions').querySelectorAll('button'))b.onclick=()=>{revision=b.dataset.revision;navigate(key)}
  for(const b of get('startChannels').children)b.onclick=()=>{channel=b.dataset.channel;describe();plot()}
- function navigate(k){
-   choose(k)
+ function navigate(k,same=false){
+   const before=vid.currentTime,playing=!vid.paused
+   choose(k,!same)
+   if(same)jump(before,playing)
    const url=new URL(location.href)
    url.searchParams.set('start',k)
    if(clips[k])url.searchParams.set('variant',activeChoice[k])
