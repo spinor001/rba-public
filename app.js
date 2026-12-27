@@ -417,10 +417,10 @@ function show(i){
  updateClock()
  viewCourt(false)
  setRate()
- if((location.hash!=="#ground"||ground.hidden)&&(location.hash!=="#fullReturn"||current!==0))play()
+ if((location.hash!=="#ground"||ground.hidden)&&(location.hash!=="#fullReturn"||current!==0)&&(chosen||!document.getElementById('startup')||document.getElementById('startup').hidden&&location.hash!=='#startup'))play()
 }
 tabs.forEach((b,i)=>{
- b.onclick=()=>show(i)
+ b.onclick=()=>{show(i);if(!$('#startup')?.hidden)play()}
  b.onkeydown=e=>{
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
     const enabled=tabs.filter(btn=>!btn.hidden)

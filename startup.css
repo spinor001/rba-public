@@ -1,0 +1,107 @@
+#startup{--ink:#152b42;--mute:#516579;--green:#096c62;scroll-margin:12px;font-variant-numeric:tabular-nums}
+#startup.panel{padding:0;overflow:hidden;margin:0 0 24px}
+#startup[hidden],#startup [hidden]{display:none!important}
+#startup button,#startup a,#startup select{transition:background .17s ease,color .17s ease;touch-action:manipulation}
+#startup :focus-visible{outline:3px solid #14786f;outline-offset:2px}
+#startup .stHead{padding:20px 23px 14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#startup .stHead h2{font-size:22px;font-weight:700;letter-spacing:.02em;margin:0}
+#startup .stTag{border-radius:6px;background:#e6f5f2;color:#09685f;font-size:14px;font-weight:600;padding:4px 10px}
+#startup .stHead a{color:#1e5164;margin-left:auto;padding:6px 13px;white-space:nowrap}
+#startup .stBar{display:flex;flex-wrap:wrap;gap:7px;padding:0 23px 16px}
+#startup .stBar button{color:#304760;background:#eff3f7;font-size:15px;line-height:1.6;font-weight:600;min-height:39px;padding:7px 15px;border-radius:8px}
+#startup .stBar button[aria-pressed=true]{background:#142d44;color:white}
+#startup button:not([aria-pressed=true]):hover{background:#e1eff0}
+#startup .stBar button[aria-pressed=true]:before{content:'';display:inline-block;vertical-align:2px;width:7px;height:7px;background:#ff803f;margin-right:8px;border-radius:9px}
+#startup .stLayout{padding:0 23px 18px;display:grid;grid-template-columns:minmax(0,1.91fr) minmax(310px,1fr);gap:22px;align-items:start}
+#startup .stLayout>*{min-width:0}
+#startup .stVideo{position:relative;border-radius:12px;overflow:hidden;background:#102438;aspect-ratio:16/9;isolation:isolate}
+#startup .stVideo.pair{aspect-ratio:2/1}
+#startup video{width:100%;height:100%;object-fit:contain;display:block}
+#startup .stBadges{position:absolute;inset:12px 12px auto;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
+#startup .stBadges span{color:white;font-size:14px;line-height:1.5;background:#102437e6;padding:4px 10px;border-radius:5px;font-weight:500;box-shadow:0 1px 3px #0001}
+#startup .pair .stBadges span:last-child{background:#005d57ed}
+#startup .pair:after{content:'';position:absolute;top:0;bottom:15%;left:50%;width:1px;background:#ffffffa8;pointer-events:none}
+#startup .stControls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:12px}
+#startup .stMarkers{display:flex;gap:6px;flex-wrap:wrap}
+#startup .stControls label{display:inline-flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}
+#startup .stMarkers button,#startup .stControls select{font:500 14px/1.4 system-ui;color:var(--ink);background:#fff;border:1px solid #ccd7df;border-radius:7px;padding:7px 11px;min-height:36px;cursor:pointer}
+#startup .stMarkers button[aria-pressed=true]{color:var(--green);border-color:#139484;background:#eaf8f5}
+#startup .stControls select{padding-right:27px;appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15'%3E%3Cpath d='M3 5l4 4 4-4' fill='none' stroke='%23152b42' stroke-width='1.7'/%3E%3C/svg%3E") no-repeat right 6px center}
+#startup .stNote{font-size:14px;color:var(--mute);line-height:1.7;margin:11px 0 0}
+#startup .stRead{gap:6px;color:var(--green);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px;font-weight:600;margin:0 0 8px}
+#startup .stRead span:last-child{color:#607384;font-size:13px;font-weight:500}
+#startup .stValue{display:flex;align-items:baseline;gap:7px;color:#122c40;margin:0;line-height:1.28;font-weight:700}
+#startup .stValue b{font-size:clamp(32px,3.1vw,44px);letter-spacing:-.035em}
+#startup .stValue small{font-size:16px;color:var(--mute);font-weight:500}
+#startup .stData{margin:8px 0 14px}
+#startup .stData div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #e6ebf1;font-size:15px;line-height:1.45}
+#startup dt,#startup dd{margin:0}
+#startup dt{color:var(--mute)}
+#startup dd{color:var(--ink);text-align:right;font-weight:650}
+#startup dd em{color:#778899;font-weight:400;font-style:normal;font-size:14px;margin-right:10px}
+#startup .stGraph{background:#f2f6f8;border-radius:10px;padding:12px 13px 10px}
+#startup .stGraph label{display:flex;justify-content:space-between;color:#365268;font-size:14px;font-weight:600}
+#startup .stGraph canvas{display:block;width:100%;height:104px;margin:4px 0;cursor:crosshair;touch-action:pan-y}
+#startup .stKeys{display:flex;justify-content:space-between;gap:6px;font-size:14px;flex-wrap:wrap}
+#startup .stKeys b{font-weight:600}
+#startup .stKeys b:before{content:'';display:inline-block;width:14px;height:3px;vertical-align:4px;border-radius:2px;margin-right:5px;background:currentColor}
+#startup #startLeft{color:#006b61}
+#startup #startRight{color:#b54a17}
+#startup .stFine{font-size:14px;color:var(--mute);margin:11px 0 0;line-height:1.58}
+#startup details{border-top:1px solid #e3e8ec;padding:13px 23px 15px;background:#fbfcfd;color:#415365;font-size:14px;line-height:1.72}
+#startup summary{color:#334f68;font-weight:600}
+#startup details p{margin:9px 0}
+#startup details a{color:var(--green);padding:0;border:none;text-decoration:underline;text-underline-offset:.25em}
+#startup .stSources{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#startShortcut{color:#0b6d64;font-weight:650}
+@media(max-width:990px){
+ #startup .stLayout{grid-template-columns:minmax(0,1.49fr) minmax(282px,1fr);gap:16px}
+ #startup .stLayout,#startup .stBar,#startup .stHead,#startup details{padding-inline:16px}
+ #startup .stBar button{font-size:14px;padding:6px 10px}
+ #startup .stBar{gap:6px}
+ #startup .stData div{font-size:14px}
+}
+@media(max-width:800px){
+ #startup .stLayout{grid-template-columns:minmax(0,1fr);gap:16px;padding-inline:13px}
+ #startup .stHead{gap:8px;padding:15px 13px 12px}
+ #startup .stHead h2{font-size:20px}
+ #startup .stHead a{font-size:14px;padding:5px 8px}
+ #startup .stBar{padding:0 13px 12px}
+ #startup .stBar button{min-height:36px}
+ #startup .stReport{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:center}
+ #startup .stReport>.stRead,#startup .stReport>.stFine{grid-column:1/-1}
+ #startup .stReport>.stGraph{grid-column:2;grid-row:2/4}
+ #startup .stData{margin-bottom:0}
+}
+@media(max-width:610px){
+ #startup .stReport{display:block}
+ #startup .stBar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #startup .stBar button{padding:6px 2px;font-size:14px}
+ #startup .stBar button[aria-pressed=true]:before{display:none}
+ #startup .stBadges{inset:7px 7px auto}
+ #startup .stBadges span{font-size:12px;padding:3px 6px}
+ #startup .stMarkers{gap:5px}
+ #startup .stMarkers button{padding:6px 8px}
+ #startup .stControls{gap:8px}
+ #startup .stNote,#startup .stFine{line-height:1.6}
+ #startup .stData{margin:7px 0 12px}
+ #startup .stData div{padding:7px 0;font-size:15px}
+ #startup .stHead .stTag{font-size:12px;padding:3px 6px}
+ #startup .stGraph canvas{height:93px}
+}
+@media(max-width:420px){
+ #startup .stHead h2{font-size:18px}
+ #startup .stHead .stTag{display:none}
+ #startup .stMarkers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
+ #startup .stMarkers button{padding:5px 1px;font-size:14px}
+ #startup .stBar button{font-size:13px}
+ #startup .stControls{align-items:flex-end}
+}
+#startup .stTransport{display:flex;align-items:center;gap:12px;margin-top:10px;color:#365065}
+#startup .stTransport button{height:35px;min-width:36px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;border-radius:7px}
+#startup .stTransport input{accent-color:#087268;flex:1 1 0;min-width:30px;height:26px;margin:0;cursor:pointer}
+#startup #startReadout{font-size:14px;white-space:nowrap}
+#startup #startToggle{background:#143048;color:#fff;padding:6px 14px}
+#startup #startFilm{cursor:pointer}
+#startup .stControls{padding-top:9px}
+@media(max-width:420px){#startup .stTransport{gap:6px}#startup #startReadout{font-size:13px}#startup #startToggle{padding:5px 10px}#startup .stBar button{font-size:14px}}
