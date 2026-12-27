@@ -147,3 +147,9 @@
 @media(max-width:800px){
  #startup .stBar button:nth-child(13),#startup .stBar button:nth-child(14){grid-column:span 3}
 }
+#startup #startChannels{display:flex;align-items:center;gap:3px;background:#e3ebf0;border-radius:6px;padding:3px;margin-bottom:11px}
+#startup #startChannels button{flex:1 0 auto;color:#385064;font-size:13px;border-radius:5px;font-weight:500;padding:6px 3px}
+#startup #startChannels button[aria-pressed=true]{background:white;color:#10685f;box-shadow:0 1px 2px #15314a16}
+#startup #startLatest{background:#096c62;color:white;padding:6px 12px;border-radius:6px}
+#startup #startVariants{gap:7px}
+@media(max-width:370px){#startup #startChannels button{font-size:12px}#startup #startVariants button{font-size:13px}}

@@ -502,7 +502,7 @@ async function refresh(src=''){
 const remote=location.hostname.endsWith('.chatgpt.site')||location.hostname.endsWith('.github.io')?origin:''
 $('#date').textContent='正在读取训练记录…'
 refresh().then(()=>{if(remote)refresh(remote)})
-setInterval(()=>refresh(remote),60000)
+setInterval(()=>{refresh(remote);window.dispatchEvent(new Event('rba-refresh'))},60000)
 
 
 let gaitCount=0
