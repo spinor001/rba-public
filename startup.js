@@ -5,7 +5,7 @@
  if(!host)return
  const params=new URLSearchParams(location.search)
  if((location.hash&&location.hash!=='#startup')||([...params.keys()].some(k=>['show','shots','drill','pick'].includes(k))&&!params.has('start')))return
- const res=await fetch('startup-view.json?v=20.16',{cache:'no-cache'})
+ const res=await fetch('startup-view.json?v=20.17',{cache:'no-cache'})
  if(!res.ok)throw Error('startup data unavailable')
  const data=await res.json(), remote=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
  host.innerHTML=`<div class="stHead"><h2>步态与自主取球</h2><span class="stTag">全身仿真</span><button type="button" id="startLatest" hidden>有新结果，点此更新</button><a download href="startup.json">下载训练记录</a></div>
@@ -283,7 +283,9 @@
          '走 '+c.stepsWalk+' 步直接到球前。'+secs(p.contact)+' 双手触球，'+secs(r.taps[0].contact)+' 完成首拍，'+secs(a.firstStepS)+' 才迈步。收球后原地起跳投篮。',
          '同场地三套已筛选的控制器复测。取球位置按取球区中心建模，距起点 1.389 米，比宽站对照远 9.4 厘米。球由仿真放置，未使用视觉定位。')
        const stress=data.motionTests.at(-1)
-       test('偏移复测 · 全程 '+stress.passes+' / '+stress.n+' 组','同走近捡球中的视觉测试的 '+stress.n+' 个偏移起点。'+stress.start+' 组完成取球和首次回弹，'+stress.drive+' 组到达收球区，'+stress.passes+' 组全程通过。'+(stress.choices.length?'如果第一条路线预演失败，可在第一拍前另选 '+stress.choices.length+' 套动作。':'')+'三轮回放使用标称球位。手球接触峰值 '+fm(s.driveContactN,0)+' N，推进反力峰值 '+fm(s.driveSupportN,0)+' N。推进中双脚同时无载最长 '+fm(s.longestAirTicks*data.dt*1000,1)+' 毫秒，全程有 '+r.torqueLimitSteps+' 个积分步触及力矩上限。两套几何各检查 '+r.steps.toLocaleString('en-US')+' 步，未发现干涉。尚未做实机验证。')
+       test('偏移复测 · 全程 '+stress.passes+' / '+stress.n+' 组','沿用视觉取球测试的 '+stress.n+' 组初始偏移，地面取球和首次回弹通过 '+stress.start+' 组，到达收球区 '+stress.drive+' 组。'+(stress.choices.length?'先预演路线，必要时调整收球位置与出手动作。':'')+'各版全程通过数依次为 '+data.motionTests.map(x=>x.passes).join('、')+'。回放使用标称位置，另行计分。')
+       phases(stress.n,[['取球后回弹',stress.start,r.firstBounce],['到收球区',stress.drive,r.arrival],['全程通过',stress.passes,r.timing]])
+       get('startTesting').append(document.createElement('br'),document.createTextNode('本轮手球峰值 '+fm(s.driveContactN,0)+' N，推进峰值 '+fm(s.driveSupportN,0)+' N。推进时双脚同时无载最长 '+fm(s.longestAirTicks*data.dt*1000,1)+' 毫秒，'+r.torqueLimitSteps+' 个积分步触及力矩上限。两套几何各检查 '+r.steps.toLocaleString('en-US')+' 步，未发现干涉。'))
      }else if(r.deep){
        const d=r.deep,b=data.rapidRouteTest.summary,c=b.all
        cues=[['迈开',3.44],['深蹲捡球',d.firstTouch],['松手',r.floorRelease],['球触地',r.firstBounce],['首拍',r.taps[0].contact],['首次抬脚',d.firstUnloaded],['过障碍',p.passed_2],['收球',r.gather],['入筐',r.timing]]

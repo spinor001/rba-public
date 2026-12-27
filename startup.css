@@ -205,3 +205,6 @@
 #runChoices button[aria-pressed=true]{background:#e2f4ef;color:#006b61;border-color:#529f94;font-weight:600}
 #runComparison #runExplain{margin:12px 0 0;line-height:1.64}
 @media(max-width:580px){#runComparison .trialCols{font-size:13px;padding:9px 5px;gap:2px}#runComparison div.trialCols{font-size:12px}}
+
+#startup #startStages:has(button:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+#startup .stMarkers.stLong:has(button:nth-child(10):last-child) button:last-child{grid-column:span 3}
