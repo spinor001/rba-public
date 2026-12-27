@@ -5,7 +5,7 @@
  if(!host)return
  const params=new URLSearchParams(location.search)
  if((location.hash&&location.hash!=='#startup')||([...params.keys()].some(k=>['show','shots','drill','pick'].includes(k))&&!params.has('start')))return
- const res=await fetch('startup-view.json?v=20.9',{cache:'no-cache'})
+ const res=await fetch('startup-view.json?v=20.10',{cache:'no-cache'})
  if(!res.ok)throw Error('startup data unavailable')
  const data=await res.json(), remote=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
  host.innerHTML=`<div class="stHead"><h2>步态与自主取球</h2><span class="stTag">全身仿真</span><button type="button" id="startLatest" hidden>有新结果，点此更新</button><a download href="startup.json">下载训练记录</a></div>
@@ -55,7 +55,7 @@
  const button=(label,callback)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=callback;return b}
  const first=data.firstPossessions
  const fast={shot:data.paceShot,three:{rack:data.rack.three,shot:data.shots.three,media:data.media.three,trace:data.traces.three}}
- const clips={carry:{drill:'走近后运球',camera:'相机取球',pov:'第一视角',reclose:'收脚平衡'},layup:{squat:'深蹲取球',soft:'缓冲落地',swing:'配合摆臂',reference:'前版对照'}}
+ const clips={pair:{relaxed:'舒展步态',fast:'快速走近'},tall:{side:'侧面全身',steps:'足部细节'},carry:{drill:'走近后运球',camera:'相机取球',pov:'第一视角',reclose:'收脚平衡'},layup:{squat:'深蹲取球',soft:'缓冲落地',swing:'配合摆臂',reference:'前版对照'}}
  clips.raise270=clips.raise260={steps:'走近深蹲',close:'近球深蹲',optical:'相机取球'}
  const activeChoice=Object.fromEntries(Object.entries(clips).map(([name,c])=>[name,Object.keys(c)[0]]))
  const requested=params.get('start'),version=params.get('variant')
@@ -92,7 +92,8 @@
     }
  }
  function describe(){
-   const w=data.pace,now=w.comparison,old=data.compare.earlier
+   const relaxed=key==='pair'&&activeChoice.pair==='relaxed'
+   const w=data.pace,now=(relaxed?data.tall:w).comparison,old=data.compare.earlier
    const fmt=a=>a.map(d=>fm(d,1)+'°').join(' / ')
    points=data.traces[key]||data.traces[key.startsWith('raise')?'raise':'walk']
    cues=labels.map(([n,t])=>[n,t-stageOrder(key)])
@@ -189,7 +190,8 @@
          '本段从宽站距开始，验证到球心高 '+fm(a.end[2],3)+' 米，未计入比赛。延长静止保持时球会下滑，可切到起步运球查看松手与反弹。')
    }else if(key==='pair'){
      const sync=data.coordination.versions
-     test('手脚配合 · 同一路段','新版左腕和右脚、右腕和左脚前后运动的相关系数分别为 '+sync.current.correlations.map(x=>fm(x,3)).join(' 和 ')+'。旧版为 '+sync.old.correlations.map(x=>fm(x,3)).join(' 和 ')+'。切换曲线可以逐步比较。')
+     if(relaxed)points=data.traces.tall
+     test('手脚配合 · 同一路段','新版左腕和右脚、右腕和左脚前后运动的相关系数分别为 '+(relaxed?sync.extended:sync.current).correlations.map(x=>fm(x,3)).join(' 和 ')+'。旧版为 '+sync.old.correlations.map(x=>fm(x,3)).join(' 和 ')+'。切换曲线可以逐步比较。')
      title('中段膝屈角中位数',degree(now.knee),'新版',
        [['旧版膝屈角',degree(old.knee)],['骨盆高度',fm(now.pelvis*100)+' 厘米',fm(old.pelvis*100)],['肩部摆幅',degree(now.arm),degree(old.arm)],['中段速度',fm(now.midSpeed,2)+' m/s',fm(old.midSpeed,2)]],
        '左右按同一时钟播放。留意新版前脚跟先触地、后脚跟抬起，左腿向前时右臂前摆。选 1× 查看实际节奏。','旧版存档在走完后供球。新版开场时球已静置在台面。下方保留历次完整赛程。')
@@ -226,8 +228,9 @@
          [['双手触球',secs(d.firstTouch)],['触球时屈膝',degree(d.kneeAtContact[0])],['左右交替',r.pushCount+' 拍'],['收球后换步',r.extraSteps[0]+r.extraSteps[1]+' 次'],['落地反力峰值',fm(run.loads.postPeak,0)+' N']],
          '走近后双脚分开到 '+fm(d.initialSpan*100)+' 厘米。屈膝捡球，'+secs(r.floorRelease)+' 放球，'+secs(r.taps[0].contact)+' 完成首拍，'+secs(d.firstUnloaded)+' 才开始抬脚。边运球边收脚，随后过障碍和投篮。',
          '仿真球位比前版向起点移近 '+fm(Math.abs(d.shiftFromPriorMarker[0])*100)+' 厘米，属于场地假设。推进时双脚支撑峰值 '+fm(run.loads.stages.dribble.supportPeak,0)+' N，全段 '+r.torqueLimitSteps.toLocaleString('zh-CN')+' 步触及力矩上限。')
-       test('深蹲版首轮复测 · '+c.strictPass+' / '+c.count+' 组全程通过',
-          '球在 '+c.pickupTo1m+' 组被举到 1 米。'+c.releasedAndReady+' 组通过开场与放球检查。全程通过的偏移样本为 '+b.perturbed.strictPass+' / '+b.perturbed.count+' 组，主要问题是起步和捡球时足底失去支撑。该数据与相机取球实验分别统计。')
+       const latest=data.deepRoute.summary
+       test('同组复测 · 当前全程通过 '+latest.passed+' / '+latest.n+' 组',
+           '1 组标称、49 组偏移，球位前后和左右最多偏 5 毫米，起点横向最多偏 2 毫米。固定方案通过 '+c.strictPass+' 组，加入视觉、足底支撑和首拍避让后通过 '+data.deepRoute.snapshot.passed+' 组，修正收球和出手后通过 '+latest.passed+' 组。当前 '+latest.openingPass+' 组严格完成开场，'+latest.reached+' 组到达收球区。仅偏移样本通过 '+latest.withOffset+' / 49 组。复测包含调试用例，不代表独立成功率。')
      }else{
      const suite=data.driveTests.at(-1)
      test('独立于上述短片的回归测试 · 完整通过 '+suite.passed+' / '+suite.n+' 组',
@@ -261,7 +264,7 @@
    }
    get('startTime').textContent=data.media[key].fps+' 帧/秒 · '+fm(data.media[key].duration,2)+' 秒'
    if(signed){
-     const frames=data.coordination[key==='tall'?'tall':'walk']
+     const frames=data.coordination[key==='tall'||relaxed?'tall':'walk']
      points=frames.map(z=>channel==='left'?[0,z[0],z[3]]:[0,z[1],z[2]])
    }
    const step=key==='landing'?500:signed?5:15
@@ -363,11 +366,13 @@
      for(const [id,label] of Object.entries(clips[key])){
         const cb=button(label,()=>{
           if(activeChoice[key]===id)return
-          const same=key==='carry'&&['camera','pov'].includes(activeChoice[key])&&['camera','pov'].includes(id)
+          const same=key==='tall'||key==='carry'&&['camera','pov'].includes(activeChoice[key])&&['camera','pov'].includes(id)
           activeChoice[key]=id;navigate(key,same)
         })
         cb.setAttribute('aria-pressed',String(id===opt));cb.dataset.variation=id;choices.append(cb)
      }
+     if(key==='pair')data.media.pair=opt==='relaxed'?data.relaxedClips.pair:data.speedPair
+     if(key==='tall')data.media.tall=data.relaxedClips[opt]
      if(key==='layup')data.media.layup=data.routes[opt].media
      if(key==='carry')data.media.carry=walkingTap()?data.walkDribble.media:opt==='camera'?data.eyeTest.media:opt==='pov'?data.eyeTest.pov:data.balanceMedia
      if(key.startsWith('raise'))data.media[key]=opt==='optical'?data.opticalMedia[key]:data.takeoff[opt].variants[key].media
@@ -430,7 +435,7 @@
  deep.textContent='缩短捡球时间、迈步、双手同步与放球依次搜索 '+data.releaseTraining.map(x=>x.epochs).join('、')+' 轮。第一拍以双手放开后、球首次落地回弹再由一只手向下拍击为准。原地运球场地按 2 米见方检查。'
  load.after(deep)
  const loadcheck=document.createElement('p')
- loadcheck.textContent='舒展步态先做整段搜索，再针对支撑切换分 '+data.tall.corrections.length+' 段微调，所有结果从初态复算。走近捡球的衔接与收脚各训练 '+data.carry.selection.epochs+' 轮。盲测站位前后、左右和朝向偏差分别为 ±3.5 毫米、±7 毫米、±0.20°。'
+ loadcheck.textContent='舒展步态先做整段搜索，再针对支撑切换分 '+data.tall.corrections.length+' 段微调，所有结果从初态复算。收步减速另做 '+data.tall.braking.epochs+' 轮。走近捡球的衔接与收脚各训练 '+data.carry.selection.epochs+' 轮。盲测站位前后、左右和朝向偏差分别为 ±3.5 毫米、±7 毫米、±0.20°。'
  deep.after(loadcheck)
  const method=document.createElement('p')
  method.textContent='前后位移沿骨盆朝向投影，手腕相对同侧肩，脚相对同侧髋。正数向前，负数向后。相关系数按同一时刻、同一路段的 25 Hz 数据计算，仅用于观察反侧动作是否同步。'
