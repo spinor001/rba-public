@@ -5,7 +5,7 @@
  if(!host)return
  const params=new URLSearchParams(location.search)
  if((location.hash&&location.hash!=='#startup')||([...params.keys()].some(k=>['show','shots','drill','pick'].includes(k))&&!params.has('start')))return
- const res=await fetch('startup-view.json?v=20.7',{cache:'no-cache'})
+ const res=await fetch('startup-view.json?v=20.8',{cache:'no-cache'})
  if(!res.ok)throw Error('startup data unavailable')
  const data=await res.json(), remote=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
  host.innerHTML=`<div class="stHead"><h2>步态与自主取球</h2><span class="stTag">全身仿真</span><button type="button" id="startLatest" hidden>有新结果，点此更新</button><a download href="startup.json">下载训练记录</a></div>
@@ -37,7 +37,7 @@
  <div class="stKeys"><b id="startLeft"></b><b id="startRight"></b></div>
  <div class="stKeys" id="startBallKey" hidden><b>球心高度</b><span id="startRange"></span></div></div>
  <p class="stFine" id="startFine"></p></div></div>
- <div id="startVision" hidden><img src="ground-raise-input.png" loading="lazy" alt="机器人头部彩色相机看到地面篮球的开场画面">
+ <div id="startVision" hidden><img id="startEye" src="ground-raise-input.png" loading="lazy" alt="机器人头部彩色相机看到地面篮球的开场画面">
  <div><b>头部相机 · 640 × 480</b><p id="visionResults"></p><p id="visionLimits"></p></div></div>
  <div id="startCohort" hidden><b id="startScope"></b><p id="startTesting"></p></div>
  <details id="startMethods"><summary>训练方法与适用范围</summary>
@@ -55,7 +55,7 @@
  const button=(label,callback)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=callback;return b}
  const first=data.firstPossessions
  const fast={shot:data.paceShot,three:{rack:data.rack.three,shot:data.shots.three,media:data.media.three,trace:data.traces.three}}
- const clips={carry:{drill:'走近后运球',reclose:'收脚平衡练习'},layup:{soft:'缓冲落地',swing:'配合摆臂',reference:'前版对照'}}
+ const clips={carry:{drill:'走近后运球',camera:'相机取球',reclose:'收脚平衡'},layup:{squat:'深蹲取球',soft:'缓冲落地',swing:'配合摆臂',reference:'前版对照'}}
  clips.raise270=clips.raise260={steps:'走近深蹲',close:'近球深蹲',optical:'相机取球'}
  const activeChoice=Object.fromEntries(Object.entries(clips).map(([name,c])=>[name,Object.keys(c)[0]]))
  const requested=params.get('start'),version=params.get('variant')
@@ -96,7 +96,9 @@
    const fmt=a=>a.map(d=>fm(d,1)+'°').join(' / ')
    points=data.traces[key]||data.traces[key.startsWith('raise')?'raise':'walk']
    cues=labels.map(([n,t])=>[n,t-stageOrder(key)])
-   get('startVision').hidden=!(key.startsWith('raise')&&activeChoice[key]==='optical')
+   const useCamera=key==='carry'&&activeChoice[key]==='camera'
+   get('startVision').hidden=!(useCamera||(key.startsWith('raise')&&activeChoice[key]==='optical'))
+   if(!get('startVision').hidden)get('startEye').src=useCamera?'start-eye-input.png?v='+data.eyeTest.sample.frame.slice(0,10):'ground-raise-input.png'
    get('startChannels').hidden=!isWalk()
    signed=usesArms()
    for(const el of get('startChannels').children)el.setAttribute('aria-pressed',String(channel===el.dataset.channel))
@@ -121,6 +123,17 @@
        '从距球 1.295 米处空手启动。四步接近，两步打开站距，屈髋屈膝、伸手夹球再站起。脚留在原处，松手后左右交替下拍。',
        '这段包含额外 1 米接近，单独训练动作衔接。原地耐力赛从中心圈启动，见「起步运球」。')
      test('全程同一颗球 · '+a.steps.toLocaleString('zh-CN')+' 步复算','捡球时骨盆升降 '+fm(c.pelvisTravel*100)+' 厘米。拍球阶段脚底最大漂移 '+mm(a.footDrift)+'，最长触球 '+fm(a.longestTouch*1000)+' 毫秒。仅验证标称球位。')
+   }else if(useCamera){
+     const eye=data.eyeTest,s=eye.sample,p=eye.groups.find(e=>e.tag===s.source),previous=eye.groups.find(e=>e.tag==='frozen2')
+     points=eye.trace
+     cues=[['走近',1.37],['定位',s.cameraTime],['双手夹球',s.contact],['起身',s.off+.6]]
+     title('相机引导取球 · 通过检查',p.passed+' / '+p.n,'组',
+       [['识别并捡起',p.raised+' 组'],['球位误差中位数',fm(p.error_mm.median,2)+' 毫米'],['触球时间差中位数',fm(p.contactGap_ms.median)+' 毫秒'],['相差不超过 0.5 毫秒且通过',p.synchronized+' 组']],
+       '空手走近，模拟头部相机在 '+secs(s.cameraTime)+' 采集一帧彩色图。控制器用估计球位调整双肘和手指，最后起身持球。这里仅测取球，不计比赛得分。',
+       '视频为第 1 组。各组球位、球面朝向和相机参数均有变化。手指受力、平衡、关节范围和双套碰撞检查全部满足，才计为通过。双手时间差另行统计。')
+     get('visionResults').textContent='图中为本次仿真的相机输入。该批测试中，用躯干和手臂特征纠正相机偏差，定位误差中位数从 '+fm(p.raw_mm.median,2)+' 减至 '+fm(p.error_mm.median,2)+' 毫米。'
+     get('visionLimits').textContent='推演计算时间未计入片中时钟。模型使用 '+eye.calibrated.train+' 张模拟图训练、'+eye.calibrated.val+' 张验证，不涉及真实相机。'
+     test('独立球位复核 · 全部保留','前版通过 '+previous.passed+' / '+previous.n+' 组，双手触球时间差中位数 '+fm(previous.contactGap_ms.median,1)+' 毫秒。这是另一批球位，不能作逐组对照。当前版本有 '+(p.fails.feet||0)+' 组短暂单脚卸载。')
    }else if(key==='carry'){
      const c=data.carry
      cues=[['走近',1.45],['迈开',3.51],['双手捡球',c.first],['起身',c.off+.65],['收脚',c.footsteps.at(-1).start+.18],['站稳',c.duration-.5]]
@@ -188,7 +201,7 @@
        const result=data.pairedShots.independent[key].summary,pre=result.preflight01
        const label=key==='shot'&&revision==='quick'?'本片采用更快的走近方案，仅验证标称单球。下列测试采用前版走近方案。':'本片为标称单球。'
        test('另批偏移测试 · 空手至命中并站稳 '+pre.passed+' / '+pre.total+' 组',
-            label+'单测取球 '+blind.passed+' / '+blind.total+' 组通过。再用 '+pre.total+' 个新起点测试完整首球，加入出手预演后严格通过数从 '+result.frozen.passed+' 增至 '+pre.passed+'。'+(pre.passed<pre.total?'有一球虽投进，但蓄力时脚底曾短暂失去承重。':'')+'均未计入预演计算时间。')
+            label+'单测取球 '+blind.passed+' / '+blind.total+' 组通过。再用 '+pre.total+' 个新起点测试完整首球，加入出手预演后严格通过数从 '+result.frozen.passed+' 增至 '+pre.passed+'。'+(pre.passed<pre.total?'有一球虽投进，但蓄力时脚底曾短暂失去承重。':'')+'另用备用补偿方案测试 '+data.reserveShots[key].summary.total+' 个新起点，通过 '+data.reserveShots[key].summary.passed+' 个，单独计数。未计入预演计算时间。')
      }else{
        test('原方案取球 · 开发样本','同一批 '+stress.base.total+' 组扰动有 '+stress.base.retained+' 组取稳。再检查夹稳与离架先后、持续支撑和关节限制，'+stress.base.passed+' 组严格通过。上方可切换到新方案。')
      }
@@ -200,6 +213,16 @@
    }else if(key==='layup'){
      const run=data.routes[activeChoice.layup],a=data.layup,r=run.drive,p=r.phases
      points=run.trace
+     if(r.deep){
+       const d=r.deep,b=data.rapidRouteTest.summary,c=b.all
+       cues=[['迈开',3.44],['深蹲捡球',d.firstTouch],['松手',r.floorRelease],['球触地',r.firstBounce],['首拍',r.taps[0].contact],['首次抬脚',d.firstUnloaded],['过障碍',p.passed_2],['收球',r.gather],['入筐',r.timing]]
+       title('深蹲开场 · 标称单轮命中',fm(r.timing,3),'秒',
+         [['双手触球',secs(d.firstTouch)],['触球时屈膝',degree(d.kneeAtContact[0])],['左右交替',r.pushCount+' 拍'],['收球后换步',r.extraSteps[0]+r.extraSteps[1]+' 次'],['落地反力峰值',fm(run.loads.postPeak,0)+' N']],
+         '走近后双脚分开到 '+fm(d.initialSpan*100)+' 厘米。屈膝捡球，'+secs(r.floorRelease)+' 放球，'+secs(r.taps[0].contact)+' 完成首拍，'+secs(d.firstUnloaded)+' 才开始抬脚。边运球边收脚，随后过障碍和投篮。',
+         '仿真球位比前版向起点移近 '+fm(Math.abs(d.shiftFromPriorMarker[0])*100)+' 厘米，属于场地假设。推进时双脚支撑峰值 '+fm(run.loads.stages.dribble.supportPeak,0)+' N，全段 '+r.torqueLimitSteps.toLocaleString('zh-CN')+' 步触及力矩上限。')
+       test('深蹲版首轮复测 · '+c.strictPass+' / '+c.count+' 组全程通过',
+          '球在 '+c.pickupTo1m+' 组被举到 1 米。'+c.releasedAndReady+' 组通过开场与放球检查。全程通过的偏移样本为 '+b.perturbed.strictPass+' / '+b.perturbed.count+' 组，主要问题是起步和捡球时足底失去支撑。该数据与相机取球实验分别统计。')
+     }else{
      const suite=data.driveTests.at(-1)
      test('独立于上述短片的回归测试 · 完整通过 '+suite.passed+' / '+suite.n+' 组',
           '带前瞻的控制器另做 1 组标称、10 组固定偏移和 39 组随机偏移，起点横向最多偏 2 毫米，球位最多偏 5 毫米。'+suite.pickup+' 组取到胸前，'+suite.reached+' 组到收球区，'+suite.made+' 组穿筐。历版严格通过数为 '+data.driveTests.map(x=>x.passed).join(' → ')+'，同组重复用于调试，未作为独立成功率。')
@@ -208,6 +231,7 @@
        [['双手取稳',secs(a.duration)],['左右交替',r.pushCount+' 拍'],['平均每拍前进',fm(100*r.avgAdvance)+' 厘米'],['落地峰值',fm(run.loads.postPeak,0)+' N'],['收球后换步',r.extraSteps[0]+r.extraSteps[1]+' 次']],
        '空手走近地面球，捡球后交替向前推进，绕过两个障碍再收球出手。平均每拍横移 '+fm(100*r.avgLateral)+' 厘米，修正用时 '+secs(r.corrected)+'。'+(activeChoice.layup==='swing'?'非拍球侧手臂随对侧腿前后摆动。':''),
        '触球时双膝约弯曲 '+degree(Math.min(...a.kneeAtFirstDeg))+'。全程手球接触峰值力 '+fm(r.peakGrip,0)+' N，全程有 '+r.torqueLimitSteps.toLocaleString('zh-CN')+' 步触及力矩上限，未替换三轮赛程成绩。')
+     }
    }else if(activeChoice[key]!=='optical'){
      const entry=data.takeoff[activeChoice[key]].variants[key],a=entry.report
      points=entry.trace
@@ -334,7 +358,7 @@
         cb.setAttribute('aria-pressed',String(id===opt));cb.dataset.variation=id;choices.append(cb)
      }
      if(key==='layup')data.media.layup=data.routes[opt].media
-     if(key==='carry')data.media.carry=walkingTap()?data.walkDribble.media:data.balanceMedia
+     if(key==='carry')data.media.carry=walkingTap()?data.walkDribble.media:opt==='camera'?data.eyeTest.media:data.balanceMedia
      if(key.startsWith('raise'))data.media[key]=opt==='optical'?data.opticalMedia[key]:data.takeoff[opt].variants[key].media
    }
    get('startPattern').hidden=key!=='dribble'
