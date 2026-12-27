@@ -111,3 +111,20 @@
 @media(max-width:520px){
  #startup .stMarkers.stLong{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
 }
+#startup .stPickVersion{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 23px 13px;font-size:14px;color:#4e6372}
+#startup .stPickVersion button{color:#405468;border-radius:7px;padding:5px 10px;border:1px solid #d9e1e8}
+#startup .stPickVersion button[aria-pressed=true]{color:#05635c;border-color:#39988e;background:#e5f6f2;font-weight:600}
+#startup #startTimeGain{color:#146c66}
+@media(max-width:800px){#startup .stPickVersion{margin:0 13px 12px}}
+#startVision{display:grid;grid-template-columns:minmax(180px,.7fr) 2fr;align-items:center;gap:20px;padding:18px 23px;border-top:1px solid #e3e8ec;font-size:15px}
+#startVision img{display:block;width:100%;height:auto;max-width:320px;border-radius:10px}
+#startVision p{color:#40566d;margin:8px 0 0}
+@media(max-width:640px){#startVision{grid-template-columns:minmax(0,1fr);gap:11px;padding:14px}#startVision img{margin-inline:auto}}
+#startup .stBar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#startup .stBar button{padding-inline:3px}
+@media(max-width:700px){#startup .stBar{grid-template-columns:repeat(3,minmax(0,1fr))}#startup .stBar button:nth-child(9){grid-column:span 2}#startup .stBar button{padding-inline:1px;font-size:14px}}
+@media(max-width:700px){
+ #startup .stBar{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #startup .stBar button{grid-column:span 2}
+ #startup .stBar button:nth-child(n+7){grid-column:span 3}
+}
