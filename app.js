@@ -167,6 +167,11 @@ function updateClock(){
     $('.badge').textContent='预演  /  '+sequence.filter(x=>video.currentTime>=x[0]).at(-1)[1]
     return
  }
+ if(liveMotion){
+    $('#clock').textContent=video.currentTime.toFixed(1)+'s'
+    $('.badge').textContent=liveMotion.title
+    return
+ }
  const prelude=datasets[mode].data[0]?.[keys[current]]?.prelude_s||0;$('#clock').textContent=video.currentTime<prelude?'预备':Math.min(video.currentTime-prelude,datasets[mode].data[0]?.[keys[current]]?.t||Infinity).toFixed(1)+'s'
  $('.badge').textContent=current===2&&selectedHand!=='both'?(handSet?.fast?.[selectedHand]?.label || (selectedHand==='left'?'左手单拍':'右手单拍')):mode==='full'?'全身仿真  /  '+titles[current]:
    ['固定脚位  /  P'+Math.min(4,1+Math.floor(video.currentTime*4/(video.duration||1))),'定点投篮  /  标准动作','固定脚位  /  左右交替'][current]
@@ -311,6 +316,37 @@ for(const b of document.querySelectorAll('[data-pick]'))b.onclick=()=>{
  pickMode=b.dataset.pick;choosePickup()
  $('#groundClip').play().catch(()=>{})
 }
+let raceIndex={},liveMotion=null
+const raceModes={}
+const racePanel=$('#raceReplay')
+for(const button of racePanel.querySelectorAll('button')){
+ button.onclick=()=>{
+    raceModes[current]=button.dataset.race
+    chosen=true;show(current)
+ }
+}
+function raceDetail(m){
+ $('.metrics').innerHTML='<div class="row"><h2>'+escapeHTML(m.title)+'</h2><b class="ok">全身仿真</b></div>'+
+   '<div class="big">'+escapeHTML(m.value)+'</div><p class="meta">'+escapeHTML(m.key)+'</p>'+
+   '<div class="stats">'+m.stats.map(([name,value])=>'<div><span class="meta">'+escapeHTML(name)+'</span><strong>'+escapeHTML(value)+'</strong></div>').join('')+'</div>'+
+   '<p class="note">'+escapeHTML(m.note)+'</p>'
+ $('#version').textContent='最新动作'
+ $('#date').textContent=raceIndex.revision.slice(0,10)+' 更新'
+ $('#currentResults').textContent='历史整场 · 独立计分'
+ $('#historytitle').textContent=titles[current]+' · 历史整场'
+ $('#hint').textContent='当前播放最新动作，下表保留此前整场数据。选择“历史整场”可核对原回放。'
+}
+async function refreshRaceIndex(){
+ try{
+    const res=await fetch('startup-events.json',{cache:'no-cache',signal:AbortSignal.timeout(15000)})
+    if(!res.ok)return
+    const index=await res.json()
+    if(!index.revision||index.revision<=raceIndex.revision)return
+    const reload=mode==='full'&&index[keys[current]]&&!raceIndex[keys[current]]
+    raceIndex=index
+    if(reload&&datasets.full.data.length)show(current)
+ }catch{}
+}
 function show(i){
  const {data,src}=datasets[mode],full=mode==='full'
  const d=data[0]
@@ -318,6 +354,13 @@ function show(i){
  $('nav').classList.toggle('expanded',tabs.slice(3).some(btn=>!btn.hidden))
  if(tabs[i].hidden)i=0
  current=i
+ const entry=full&&raceIndex[keys[i]]
+ racePanel.hidden=!entry
+ liveMotion=entry&&raceModes[i]!=='history'?entry:null
+ if(entry){
+   $('#raceInfo').href='?start='+keys[i]+'#startup'
+   for(const b of racePanel.querySelectorAll('button'))b.setAttribute('aria-pressed',String((b.dataset.race==='latest')===!!liveMotion))
+ }
  const combo=isCombo()
  const ground=$('#groundClip')
  $('#ground').hidden=!full||![2,4].includes(i)
@@ -363,6 +406,7 @@ function show(i){
  $('#fullinfo').hidden=!full
  historyTable(i)
  if(combo)showPreview();else if(full)fullStats(i);else legacyStats(i)
+ if(liveMotion)raceDetail(liveMotion)
  $('#relay').hidden=i!==0||!full
  $('#official').href=i===5?'https://rba.gdppnet.com/#/match/news/138':'https://rba.gdppnet.com/#/match/event/detail/'+[3,1,4,2,1881][i]
  $('#spacing').hidden=i!==2||!full
@@ -372,7 +416,7 @@ function show(i){
  $('#styleBox').hidden=i!==1||!full
  if(i!==1||!full)$('#formVideo').pause()
  if(i!==0||!full)$('#chain').pause()
- const a=d[keys[i]], invalid=Boolean(!combo&&full&&a.invalid)
+ const a=d[keys[i]], invalid=Boolean(!liveMotion&&!combo&&full&&a.invalid)
  $('#withdrawn').hidden=!invalid
  $('.ctrl').hidden=invalid
  if(invalid){
@@ -411,12 +455,14 @@ function show(i){
     }
     $('#hint').textContent='各模式单独计数。当前成绩总览保留交替运球纪录。'
  }
- video.poster=mediaPath+'.jpg'+stamp
+ const compact=liveMotion?.lite&&(matchMedia('(max-width: 860px)').matches||navigator.connection?.saveData)
+ const fresh=liveMotion&&mediaBase+liveMotion.media.src
+ video.poster=liveMotion?fresh+'.jpg?v='+liveMotion.media.sha:mediaPath+'.jpg'+stamp
  $('#view').hidden=i>=3
  if(i<3)img.src=keys[i]+'-court.jpg'
- video.src=mediaPath+'.mp4'+stamp
+ video.src=liveMotion?(compact?mediaBase+'lite/'+liveMotion.media.src+'.mp4?v='+liveMotion.lite.digest:fresh+'.mp4?v='+liveMotion.media.sha):mediaPath+'.mp4'+stamp
  if(i===5)$('#showDownload').href=video.src
- video.setAttribute('aria-label',titles[i]+(combo?'组合预演':'仿真回放'))
+ video.setAttribute('aria-label',liveMotion?liveMotion.title:titles[i]+(combo?'组合预演':'仿真回放'))
  updateClock()
  viewCourt(false)
  setRate()
@@ -450,7 +496,15 @@ video.onloadedmetadata=()=>{
  setRate();updateClock()
  if(isCombo())$('#comboTime').textContent=seconds(video.duration)
 }
-video.onerror=()=>$('.msg').hidden=video.hidden
+video.onerror=()=>{
+ if(liveMotion&&video.src.includes('/lite/')){
+   const active=!video.paused
+   video.src=video.src.replace('/lite/','/').split('?')[0]+'?v='+liveMotion.media.sha
+   if(active)play()
+   return
+ }
+ $('.msg').hidden=video.hidden
+}
 video.ontimeupdate=updateClock
 seek.oninput=()=>video.currentTime=+seek.value
 $('#rate').onchange=()=>{speed=Number($('#rate').value);setRate()}
@@ -501,8 +555,9 @@ async function refresh(src=''){
 }
 const remote=location.hostname.endsWith('.chatgpt.site')||location.hostname.endsWith('.github.io')?origin:''
 $('#date').textContent='正在读取训练记录…'
+refreshRaceIndex()
 refresh().then(()=>{if(remote)refresh(remote)})
-setInterval(()=>{refresh(remote);window.dispatchEvent(new Event('rba-refresh'))},60000)
+setInterval(()=>{refresh(remote);refreshRaceIndex();window.dispatchEvent(new Event('rba-refresh'))},60000)
 
 
 let gaitCount=0

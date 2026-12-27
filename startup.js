@@ -5,12 +5,12 @@
  if(!host)return
  const params=new URLSearchParams(location.search)
  if((location.hash&&location.hash!=='#startup')||([...params.keys()].some(k=>['show','shots','drill','pick'].includes(k))&&!params.has('start')))return
- const res=await fetch('startup-view.json?v=20.13',{cache:'no-cache'})
+ const res=await fetch('startup-view.json?v=20.14',{cache:'no-cache'})
  if(!res.ok)throw Error('startup data unavailable')
  const data=await res.json(), remote=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
  host.innerHTML=`<div class="stHead"><h2>步态与自主取球</h2><span class="stTag">全身仿真</span><button type="button" id="startLatest" hidden>有新结果，点此更新</button><a download href="startup.json">下载训练记录</a></div>
  <div id="startPicks" class="stBar" role="group" aria-label="开场动作"></div>
- <div class="stPickVersion" id="startRevisions" hidden><span>取球与出手</span><button data-revision="quick" type="button">新版</button><button data-revision="guarded" type="button">预压取球</button><button data-revision="first" type="button">原方案</button><span id="startTimeGain"></span></div>
+ <div class="stPickVersion" id="startRevisions" hidden><span>取球与出手</span><button data-revision="flow" type="button">舒展步态</button><button data-revision="quick" type="button">新版</button><button data-revision="guarded" type="button">预压取球</button><button data-revision="first" type="button">原方案</button><span id="startTimeGain"></span></div>
  <div class="stPickVersion" id="startPattern" hidden role="group" aria-label="运球手选择">
  <span>拍球方式</span><button type="button" data-stroke="LR">左右交替</button><button type="button" data-stroke="L">左手</button><button type="button" data-stroke="R">右手</button>
  <label id="startLongWrap"><input type="checkbox" id="startLong">五分钟全程</label></div>
@@ -71,7 +71,8 @@
  const usesArms=()=>isWalk()&&['left','right'].includes(channel)
  const feetView=()=>isWalk()&&channel==='force'
  const walkSignals=()=>data.pressure[key==='tall'||(key==='pair'&&activeChoice.pair==='relaxed')?'relaxed':'fast']
- let revision=['first','guarded'].includes(version)?version:'quick', side=['L','R','LR'].includes(params.get('hand'))?params.get('hand'):'LR'
+ const shotModes={shot:requested==='shot'&&['quick','first','guarded'].includes(version)?version:'flow',three:requested==='three'&&version==='first'?'first':'quick'}
+ let revision=shotModes.shot, side=['L','R','LR'].includes(params.get('hand'))?params.get('hand'):'LR'
  const handName={L:'左手',R:'右手',LR:'左右交替'}
  let cadence=['stable','light'].includes(params.get('tempo'))?params.get('tempo'):'fast'
  const selectedDrill=()=>cadence==='light'?data.softDrills[side]:cadence==='stable'&&side==='LR'?data.stableDrills.LR:data.drills[side]
@@ -238,7 +239,7 @@
      const blind=data.rackRobust.blind[key].summary.checked
      if(revision!=='first'){
        const result=data.pairedShots.independent[key].summary,pre=result.preflight01
-       const label=key==='shot'&&revision==='quick'?'本片采用更快的走近方案，仅验证标称单球。下列测试采用前版走近方案。':'本片为标称单球。'
+       const label=revision==='flow'?'这里的偏移组使用先前的接近动作，当前舒展版单独核验首球。':key==='shot'&&revision==='quick'?'本片采用更快的走近方案，仅验证标称单球。下列测试采用前版走近方案。':'本片为标称单球。'
        test('另批偏移测试 · 空手至命中并站稳 '+pre.passed+' / '+pre.total+' 组',
             label+'单测取球 '+blind.passed+' / '+blind.total+' 组通过。再用 '+pre.total+' 个新起点测试完整首球，加入出手预演后严格通过数从 '+result.frozen.passed+' 增至 '+pre.passed+'。'+(pre.passed<pre.total?'有一球虽投进，但蓄力时脚底曾短暂失去承重。':'')+'另用备用补偿方案测试 '+data.reserveShots[key].summary.total+' 个新起点，通过 '+data.reserveShots[key].summary.passed+' 个，单独计数。未计入预演计算时间。')
      }else{
@@ -247,7 +248,7 @@
      cues=[['走近',.15],['下沉',p.reach+.33],['双手接触',a.both_s],['起身',a.lifted_s+.3],['出手',finish.release_s],['入筐',finish.hoop_cross_s]]
      title((key==='shot'?'罚球':'移动三分')+' · 空手至命中',fm(finish.score_s,3),'秒',
        [['双膝活动范围',fmt(c.knee)],['骨盆升降',fm(c.hip_m*100)+' 厘米'],['双手触球',secs(a.both_s)],['入筐中心偏差',mm(finish.hoop_error_m)],['落地反力峰值',fm(finish.foot_peak_after,0)+' N',revision==='quick'?fm(orig.foot_peak_after,0)+' N':'']],
-       '从空手走近到屈膝取球、起身转向、出手命中，连续使用同一颗球。'+(key==='three'?'右脚支撑，左脚前移 '+fm(a.marked_step_m*100)+' 厘米。':'双脚留在投篮区。')+'按相同的 1.6 秒取球窗口复测，旧版双膝活动范围 '+b.knee.map(x=>fm(x,2)+'°').join(' / ')+'。',
+       (revision==='flow'?'前 '+data.flowShot.prefixTicks.toLocaleString('en-US')+' 个物理步与舒展步态逐步一致。中段屈膝 '+degree(data.tall.comparison.knee)+'，随后从固定球台取球、转身投篮。':'从空手走近到屈膝取球、起身转向、出手命中，连续使用同一颗球。')+(key==='three'?'右脚支撑，左脚前移 '+fm(a.marked_step_m*100)+' 厘米。':'双脚留在投篮区。')+'按相同的 1.6 秒取球窗口复测，旧版双膝活动范围 '+b.knee.map(x=>fm(x,2)+'°').join(' / ')+'。',
        '单球示范，未折算整场成绩。出手后腾空 '+fm(finish.flight_ms,1)+' 毫秒，落地后未再次腾空。全段 '+finish.saturated_steps+' 步触及力矩上限。无实体篮网，球在命中后 '+fm(finish.court_contacts_after_score.first_s-finish.score_s,3)+' 秒碰到底座护垫。')
    }else if(key==='layup'){
      const run=data.routes[activeChoice.layup],a=data.layup,r=run.drive,p=r.phases
@@ -478,13 +479,14 @@
    }
    get('startRevisions').hidden=!pick
    if(pick){
-     if(key==='three'&&revision==='guarded')revision='quick'
+     revision=shotModes[key]
+     get('startRevisions').querySelector('[data-revision="flow"]').hidden=key==='three'
      get('startRevisions').querySelector('[data-revision="guarded"]').hidden=key==='three'
      get('startRevisions').querySelector('[data-revision="quick"]').textContent=key==='shot'?'快速走近':'预压取球'
-     const option=revision==='guarded'?data.guardedShot:(revision==='quick'?fast:first)[key]
+     const option=revision==='flow'?data.flowShot:revision==='guarded'?data.guardedShot:(revision==='quick'?fast:first)[key]
      data.shots[key]=option.shot;data.rack[key]=option.rack;data.media[key]=option.media;data.traces[key]=option.trace
      for(const b of get('startRevisions').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.revision===revision))
-     get('startTimeGain').textContent='新版首球用时缩短 '+secs(first[key].shot.score_s-fast[key].shot.score_s)
+     get('startTimeGain').textContent=revision==='flow'?'与步态对照一致 · '+secs(option.rack.approach.time)+' 走近':revision==='first'?'原始记录':'比原方案缩短 '+secs(first[key].shot.score_s-option.shot.score_s)
    }
    const m=data.media[key]
    for(const b of bar.children)b.setAttribute('aria-pressed',String(b.dataset.clip===key))
@@ -497,7 +499,7 @@
    describe();plot()
    if(play){pauseOthers();vid.play().catch(()=>{})}
  }
- for(const b of get('startRevisions').querySelectorAll('button'))b.onclick=()=>{revision=b.dataset.revision;navigate(key)}
+ for(const b of get('startRevisions').querySelectorAll('button'))b.onclick=()=>{shotModes[key]=b.dataset.revision;navigate(key)}
  for(const b of get('startChannels').children)b.onclick=()=>{channel=b.dataset.channel;describe();plot()}
  function navigate(k,same=false){
    const before=vid.currentTime,playing=!vid.paused
