@@ -28,7 +28,7 @@ const hasOpening=!!document.getElementById('startup')&&(!location.hash||location
   (bootParams.has('start')||!['show','shots','drill','pick'].some(k=>bootParams.has(k)))
 let mode = 'full', current = keys.includes(bootParams.get('match'))?keys.indexOf(bootParams.get('match')):new URLSearchParams(location.search).has('shots')?3:new URLSearchParams(location.search).get('show')==='combo'?5:location.hash==='#ground'?4:new URLSearchParams(location.search).has('drill')?2:0, speed = 2, chosen = false, downloadURLs = []
 
-let showMode='combo'
+let showMode=bootParams.get('show')==='combo'?'combo':'measured'
 const isCombo=()=>mode==='full'&&current===5&&showMode==='combo'
 for(const button of document.querySelectorAll('[data-show]')){
  button.onclick=()=>{
@@ -50,7 +50,7 @@ function showPreview(){
    const b=document.createElement('button')
    b.textContent=Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+' '+label
    b.style.cssText='background:#e9f4f2;color:#005d55;font-size:13px;padding:8px 3px;border-radius:7px'
-   b.onclick=()=>{video.currentTime=t;play()}
+   b.onclick=()=>selectShot(t)
    $('#jumpCombo').append(b)
  }
  $('#rules').textContent=rules[5]
@@ -102,14 +102,21 @@ function fullStats(i){
  }else{
     stats=[[i?'投篮命中':'成功接稳',a.n+' / '+a.total+' 球'],[i?'最长连中':'最长连续',a.streak+' 球'],[i?'未命中':'未接稳',Math.max(a.total-a.n,0)+' 球']]
  }
- if(i===0&&a.sourceVersion===11){
+ if(i===0&&a.collisionVerified){
+    title='本局得分'
+    comparison='<span class="meta">每球 1 分，连续接稳额外加分</span>'
+    stats.push(['双手稳持最短',seconds(a.minHold)],['末球放落',seconds(a.latest_drop)])
+ }else if(i===5&&a.physicalReplay){
+    title='单机自由基座 · 完成段数';unit='/ '+a.total+' 段'
+    stats=[['表演时长',seconds(a.t)],['运球循环',a.cycles+' 次'],['手间切换',a.handoffs+' 次'],['收球',seconds(a.hold)],['投进',seconds(a.shot)]]
+ }else if(i===0&&a.sourceVersion===11){
     title='历史判分 · 待复核'
     comparison='<span class="alert">存档几何复查发现前臂与躯干重叠</span>'
     warning=true
  }else if(i===3&&a.multiBallContinuous){
     title='移动三分 · '+(a.total===15&&a.score===59?'本赛制满分':'本局得分')
-    comparison='<span class="meta">45 分命中得分 + 14 分连中奖励</span>'
-    stats.push(['最后一球',seconds(a.lastHit)],['分区命中','左 5　中 5　右 5'])
+    comparison='<span class="meta">'+a.n*3+' 分命中得分 + '+(a.score-a.n*3)+' 分连中奖励</span>'
+    stats.push(['最后一球',seconds(a.lastHit)],['分区命中',a.each.map((n,i)=>['左','中','右'][i]+' '+n).join('　')])
  }
  stats.push(['躯干最大倾角',angle(a.tilt)])
  $('.metrics').innerHTML = `
@@ -124,6 +131,9 @@ function fullStats(i){
    <p class="note"><strong class="${warning?'alert':''}">${escapeHTML(a.reason)}</strong>${escapeHTML(a.details)}</p>`
  if(i===0&&a.sourceVersion===11){
     $('.metrics .note').textContent='原规则判定 49 球接稳。用 25 帧/秒存档复查时，4,500 帧中有 4,087 帧骨架和 2,033 帧外壳出现重叠，不能认定为全程无干涉。'
+ }
+ if(i===1&&a.streak===a.total&&a.total===25){
+    $('.metrics .note').append(' 本场最大过筐偏差 48.8 毫米，末球比终场早 0.329 秒。')
  }
  if(i===3&&a.multiBallContinuous){
     $('.metrics .note').append(' 右踝峰值约 104.96 N·m，接近 105 N·m 上限，未验证实机余量。')
@@ -174,6 +184,74 @@ function setRate(){
  video.playbackRate=speed
  $('#rate').value=String(speed)
 }
+const shownValue=(e,i)=>i===2?e.n+' 次':i===4?e.score.toFixed(3)+' 秒':i===5?e.n+' / '+e.total+' 段':e.score+' 分'
+function overview(rec){
+ const board=$('#scoreOverview')
+ if(board.dataset.version==rec.version)return
+ board.dataset.version=rec.version
+ const short=['人机传接','定点罚球','原地运球','移动三分','避障上篮','花式篮球']
+ board.replaceChildren(...keys.map((k,i)=>{
+   const a=rec[k],link=document.createElement('a')
+   link.href='?match='+k+'#match';link.setAttribute('aria-label',titles[i]+'，'+shownValue(a,i)+'，查看回放')
+   const texts=[short[i],shownValue(a,i),i===0&&a.sourceVersion===11?'历史 · 复查中':i===5?'裁判待评分':i===4?a.n+' / '+a.total+' 轮完成':i===2?'自取 · 300 秒':a.n+' / '+a.total+' 球'+(i===3&&a.score===59?' · 满分':'')]
+   for(const [j,t]of texts.entries()){
+      const n=document.createElement(['span','strong','small'][j]);n.textContent=t;link.append(n)
+   }
+   return link
+ }))
+ board.hidden=false
+}
+let sectionType=null,chapterKey=-1,directFilm=null
+function chapterList(rec,entry){
+ const box=$('#chapters'),list=$('#pieceRows')
+ chapterKey=-1;sectionType=null;directFilm=null;box.hidden=true
+ if(mode!=='full'||isCombo()||!rec)return
+ const info=raceIndex.reviews?.[keys[current]]
+ if(!info||info.version!==rec.sourceVersion)return
+ directFilm={media:info.film,lite:info.lite}
+ const pass=current===0
+ sectionType=pass?'passes':'festival'
+ box.hidden=false;box.dataset.style=sectionType
+ $('#pieceName').textContent=pass?'逐球看传接':'表演段落'
+ $('#pieceFocus').textContent=''
+ $('#pieceHint').textContent=pass?'P1 正面　P2 左 45°　P3 右 45°　P4 正面击地。点击球号从发球前回看。':'点选段落回看对应动作。24 个编排段共用一颗物理球，开场取球单列。'
+ const sequence=pass?rec.records:[rec.opening,...rec.records]
+ list.replaceChildren(...sequence.map((r,j)=>{
+    const btn=document.createElement('button')
+    btn.type='button';btn.dataset.p=pass?'P'+r.p:String(j)
+    btn.textContent=pass?r.ball_number+' · P'+r.p:r.name
+    const start=pass?Math.max(0,r.launch-.37):r.start
+    btn.dataset.t=start
+    btn.setAttribute('aria-label',pass?'第 '+r.ball_number+' 球，'+r.point+'，稳持 '+seconds(r.hold):r.name+'，'+seconds(r.start))
+    btn.addEventListener('click',()=>selectShot(start))
+    return btn
+ }))
+ let text=''
+ if(pass){
+    const trials=info.trials,ind=trials.fresh5,vs=trials.paired5,recent=trials.fresh6
+    text='本局与另一个基准起点各完成 '+rec.n+' 球。另测相同供球条件，整局通过从 '+trials.checkpoint4.clean+' / '+vs.rounds+' 提高到 '+vs.clean+' / '+vs.rounds+'。再换 '+ind.rounds+' 个新种子，'+ind.clean+' 局全程通过，'+ind.passed+' / '+ind.attempts+' 个已发球有效。'+(ind.failures?'一记偏高击地球导致关节力矩到限，已计入失败。':'')+'另有 '+ind.unissued_before_horn+' 次因余时不足未发球。'
+    if(recent)text='两个基准场次各接稳 50 球。冻结修正版后再跑 '+recent.rounds+' 场，'+recent.clean+' 场全部通过，已发 '+recent.attempts+' 球中有效 '+recent.passed+' 球。一次在终场前来不及放球。另有 '+recent.unissued_before_horn+' 次因余时不足未发，均未计分。此前版本在另外 '+ind.rounds+' 场中有 '+ind.clean+' 场完整通过。'
+ }else{
+    text='球底最低反弹 '+(info.minRebound*100).toFixed(1)+' 厘米，站定后足部最大漂移 '+(info.shift*1000).toFixed(2)+' 毫米。全程 '+rec.steps.toLocaleString('zh-CN')+' 步，复核未发现身体干涉。裁判从技术、难度、创意、艺术和稳定性评分，这里只列动作与实测数据。'
+ }
+ $('#pieceStats').textContent=text
+}
+function markChapter(t){
+ if(!sectionType)return
+ const match=datasets.full.data[0][keys[current]]
+ const passes=sectionType==='passes'
+ const rows=passes?match.records:[match.opening,...match.records]
+ let j=0
+ while(j+1<rows.length&&(passes?rows[j].drop_t:rows[j].end)<=t)j++
+ const e=rows[j]
+ const n=passes?(t>=e.drop_t?j+1:j):0
+ const blurb=passes?(t<e.launch?'供球准备':t<e.hold_start?'接球':t<e.hold_end?'稳持':t<e.drop_t?'放落':'放落完成'):e.name
+ $('.badge').textContent=passes?'P'+e.p+' '+blurb+' · '+(n?rows[n-1].points:0)+' 分':blurb
+ if(j===chapterKey)return
+ chapterKey=j
+ $('#pieceFocus').textContent=passes?'第 '+(j+1)+' 球 · '+e.point+' · 稳持 '+seconds(e.hold):e.name+' · '+seconds(e.end-e.start)
+ for(const [z,btn]of Array.from($('#pieceRows').children).entries())btn.setAttribute('aria-pressed',String(z===j))
+}
 function updateClock(){
  seek.max=video.duration||1
  seek.value=video.currentTime
@@ -205,6 +283,7 @@ function updateClock(){
     const trial=datasets.full.data[0]?.dribble
     if(trial?.freePickup) $('.badge').textContent='左右交替 · '+Math.max(0,countAt(trial.records.map(r=>r.t),video.currentTime)-1)+' / '+trial.n+' 次'
  }
+ markChapter(video.currentTime)
  if(current===2&&mode==='full'&&active?.events){
     const h=active,clock=video.currentTime-(h.prelude_s||0)
     $('.badge').textContent=clock<0?h.label+' · 准备':'有效拍球　'+countAt(h.events,clock)+' / '+h.n
@@ -421,7 +500,8 @@ async function refreshRaceIndex(){
     if(!res.ok)return
     const index=await res.json()
     if(!index.revision||index.revision<=raceIndex.revision)return
-    const reload=mode==='full'&&index[keys[current]]&&!raceIndex[keys[current]]
+    const k=keys[current]
+    const reload=mode==='full'&&((index[k]&&!raceIndex[k])||(index.reviews?.[k]?.version!==raceIndex.reviews?.[k]?.version))
     raceIndex=index
     if(reload&&datasets.full.data.length)show(current)
  }catch{}
@@ -484,6 +564,8 @@ function show(i){
     $('#'+key).disabled=!datasets[key].data.length
  }
  if(!d)return
+ if(full)overview(d)
+ chapterList(d[keys[i]],entry)
  $('#training').hidden=combo
  $('#currentResults').textContent=(full?'全身赛程':'固定脚位')+' · 当前成绩'
  $('#latestCards').innerHTML=keys.flatMap((k,j)=>{
@@ -568,7 +650,7 @@ function show(i){
     }
     $('#hint').textContent='各模式单独计数。当前成绩总览保留交替运球纪录。'
  }
- const feed=liveMotion||eventMovie
+ const feed=liveMotion||eventMovie||directFilm
  const compact=feed?.lite&&(matchMedia('(max-width: 860px)').matches||navigator.connection?.saveData)
  const fresh=feed&&mediaBase+feed.media.src
  video.poster=feed?fresh+'.jpg?v='+feed.media.sha:mediaPath+'.jpg'+stamp
@@ -611,7 +693,7 @@ video.onloadedmetadata=()=>{
  if(isCombo())$('#comboTime').textContent=seconds(video.duration)
 }
 video.onerror=()=>{
- const feed=liveMotion||eventMovie
+ const feed=liveMotion||eventMovie||directFilm
  if(feed&&video.src.includes('/lite/')){
    const active=!video.paused
    video.src=video.src.replace('/lite/','/').split('?')[0]+'?v='+feed.media.sha
