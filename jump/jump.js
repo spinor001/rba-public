@@ -122,7 +122,7 @@ function choose(next,auto=true){
  const stats=[['离地竖直速度',m(x.launchSpeed,2)+' m/s'],[held?'人球质心上升':'质心上升',m(x.comRise*100,1)+' 厘米'],['腾空时间',m(x.flight*1000,1)+' 毫秒'],['着地竖向峰值',m(x.force/1000,2)+' kN'],['着地合力峰值',m(x.resultant/1000,2)+' kN'],['触地后再次腾空',x.after+' 个采样']]
  if(held)stats.unshift(['持球期间身体净空',m(x.heldFoot,3)+' 米'])
  at('stats').innerHTML=stats.map(([k,n])=>'<div><dt>'+k+'</dt><dd>'+n+'</dd></div>').join('')
- at('notice').textContent=(held?'截取从 8.50 秒开始的起跳段。身体最大净空 '+m(x.height)+' 米出现在离手后。未灌入。':'首脚触地后有 '+m(x.afterSingle*.5,1)+' 毫秒为单脚支撑。')+'全程有 '+x.saturated+' 个采样达到力矩上限，峰值正机械功率 '+m(x.powerW/1000,2)+' kW。'
+ at('notice').textContent=(held?'截取从 8.50 秒开始的起跳段。身体最大净空 '+m(x.height)+' 米出现在'+(x.heldAtMax?'双手仍持球时':'离手后')+'。未灌入。':'首脚触地后有 '+m(x.afterSingle*.5,1)+' 毫秒为单脚支撑。')+'全程有 '+x.saturated+' 个采样达到力矩上限，峰值正机械功率 '+m(x.powerW/1000,2)+' kW。'
  at('sampling').textContent='曲线按 10 毫秒取点，地面反力取区间峰值。回放每秒 '+x.media.fps+' 帧。关键时刻取自完整轨迹，与最近的视频帧有毫秒级时差。'
  at('sha').textContent='关节力矩 SHA-256　'+x.tauSHA256
  plot.setAttribute('aria-valuemin',x.fromS);plot.setAttribute('aria-valuemax',x.media.duration)

@@ -5,7 +5,7 @@
  if(!host)return
  const params=new URLSearchParams(location.search)
  if((location.hash&&location.hash!=='#startup')||([...params.keys()].some(k=>['show','shots','drill','pick'].includes(k))&&!params.has('start')))return
- const res=await fetch('startup-view.json?v=20.21',{cache:'no-cache'})
+ const res=await fetch('startup-view.json?v=20.22',{cache:'no-cache'})
  if(!res.ok)throw Error('startup data unavailable')
  const data=await res.json(), remote=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
  host.innerHTML=`<div class="stHead"><h2>步态与自主取球</h2><span class="stTag">全身仿真</span><button type="button" id="startLatest" hidden>有新结果，点此更新</button><a download href="startup.json">下载训练记录</a></div>
@@ -60,7 +60,7 @@
  const first=data.firstPossessions
  const fast={shot:data.paceShot,three:{rack:data.rack.three,shot:data.shots.three,media:data.priorArc,trace:data.traces.three}}
  const clips={pair:{relaxed:'舒展步态',fast:'快速走近'},tall:{side:'侧面全身',steps:'足部细节'},carry:{target:'视觉取球',direct:'球位已知',roll:'单手拨近',drill:'宽站后运球',camera:'宽站视觉',pov:'第一视角',reclose:'收脚平衡'},layup:{athletic:'第一轮 · 最快',second:'第二轮 · 减冲',third:'第三轮',squat:'宽站对照',soft:'缓冲落地',swing:'配合摆臂',reference:'前版对照'}}
- clips.raise270=clips.raise260={brace:'持球最高',quiet:'低冲击对照',upright:'前版起跳',height:'收腿最高',cushion:'减冲落地',steps:'原版走近',close:'近球对照',optical:'相机取球'}
+ clips.raise270=clips.raise260={firm8:'持球最高',brace:'前版持球',quiet:'低冲击对照',upright:'前版起跳',height:'收腿最高',cushion:'减冲落地',steps:'原版走近',close:'近球对照',optical:'相机取球'}
  const activeChoice=Object.fromEntries(Object.entries(clips).map(([name,c])=>[name,Object.keys(c)[0]]))
  activeChoice.layup='second'
  const requested=params.get('start'),version=params.get('variant')
@@ -301,7 +301,9 @@
          '走 '+c.stepsWalk+' 步直接到球前。'+secs(p.contact)+' 双手触球，'+secs(r.taps[0].contact)+' 完成首拍，'+secs(a.firstStepS)+' 才迈步。收球后原地起跳投篮。',
          '同场地三套已筛选的控制器复测。取球位置按取球区中心建模，距起点 1.389 米，比宽站对照远 9.4 厘米。球由仿真放置，未使用视觉定位。')
        const stress=data.motionIndependent
-       test('独立起点 · 全程 '+stress.passes+' / '+stress.n+' 组','先固定控制器，再换一批起点。'+stress.start+' 组完成取球和首次回弹，'+stress.drive+' 组到达收球区。未通过的有路线 '+(stress.errors.drive||0)+' 组、收球 '+(stress.errors.gather||0)+' 组、起跳 '+(stress.errors.launch||0)+' 组。开发组各版全程通过数为 '+data.motionTests.map(x=>x.passes).join(' → ')+'，每版 50 组。回放采用标称位置，另行计时。')
+       const bank=data.unseenRoutes
+       test('独立起点 · 全程 '+stress.passes+' / '+stress.n+' 组','换一批起点前先固定动作选择规则。旧版通过 '+data.motionFirstTest.passes+' / '+data.motionFirstTest.n+' 组。新版离线先试算 '+bank.forecasts+' 条路线，排除 '+bank.planning.rejectedBeforeIssue+' 条，'+bank.planning.firstForecastPasses+' 组首选路线可行。穿筐时间中位数 '+secs(bank.score.timing.median)+'。这批记录另行统计，主片仍为标称位置。')
+       get('startTesting').append(document.createElement('br'),document.createTextNode('单例路线规划和复演用时中位数 '+fm(bank.cost.examplesS.median,1)+' 秒。控制器读取模型状态，尚未实时运行。推进峰值最高 '+fm(bank.loads.driveSupportN.maximum,0)+' N，双脚同时无载最长 '+fm(bank.loads.longestAirTicks.maximum*data.dt*1000,1)+' 毫秒，落地后未再次腾空。'))
        phases(stress.n,[['取球后回弹',stress.start,r.firstBounce],['到收球区',stress.drive,r.arrival],['全程通过',stress.passes,r.timing]])
        get('startTesting').append(document.createElement('br'),document.createTextNode('本轮手球峰值 '+fm(s.driveContactN,0)+' N，推进峰值 '+fm(s.driveSupportN,0)+' N。推进时双脚同时无载最长 '+fm(s.longestAirTicks*data.dt*1000,1)+' 毫秒，'+r.torqueLimitSteps+' 个积分步触及力矩上限。两套几何各检查 '+r.steps.toLocaleString('en-US')+' 步，未发现干涉。'))
      }else if(r.deep){
@@ -328,7 +330,7 @@
        '空手走近地面球，捡球后交替向前推进，绕过两个障碍再收球出手。平均每拍横移 '+fm(100*r.avgLateral)+' 厘米，修正用时 '+secs(r.corrected)+'。'+(activeChoice.layup==='swing'?'非拍球侧手臂随对侧腿前后摆动。':''),
        '触球时双膝约弯曲 '+degree(Math.min(...a.kneeAtFirstDeg))+'。全程手球接触峰值力 '+fm(r.peakGrip,0)+' N，全程有 '+r.torqueLimitSteps.toLocaleString('zh-CN')+' 步触及力矩上限，未替换三轮赛程成绩。')
      }
-   }else if(['brace','quiet','upright','height','cushion'].includes(activeChoice[key])){
+   }else if(['firm8','brace','quiet','upright','height','cushion'].includes(activeChoice[key])){
      const entry=data.takeoff[activeChoice[key]].variants[key],a=entry.report,h=a.airborne,previous=activeChoice[key]==='quiet'?data.takeoff.upright.variants[key].report:null
      points=entry.trace
      cues=[['捡球',a.contact_t],['举球',a.raise_t],['蹬地',a.take-.19],['离地',a.take],['持球最高',a.peak_time],['着地',a.touch]]
@@ -336,7 +338,7 @@
         [['球底越筐还差',fm(entry.deficit*100,1)+' 厘米'],['起跳竖直速度',fm(h.vertical_at_last_loaded,2)+' m/s'],['人球质心上升',fm(h.system_com_rise*100,1)+' 厘米'],['身体最低点离地峰值',fm(h.complete_min_peak*100,1)+' 厘米'],['腾空时长',fm(a.flight*1000,1)+' 毫秒'],['落地竖向峰值',fm(a.landing/1000,2)+' kN',previous?fm(previous.landing/1000,2)+' kN':''],['再失去支撑',a.post_air+a.post_single+' 步']],
         '已知球位，空手走近捡球后收脚，持球蹬伸，屈膝落地。球半径 11 厘米，球心至少需要达到 '+fm(entry.requiredCenter,2)+' 米，之后还需验证入筐方向与手指净距。',
         '收腿能抬高脚底，持球峰值还取决于起跳速度和手臂伸展。切换高度时沿用相同动作。')
-     test('起跳与落地 · 单次模拟','准备起跳时有 '+a.launch_single+' 个积分步为单脚承重。落地后双脚持续承重，落地合力峰值 '+fm(a.resultant/1000,2)+' kN。全程 '+a.saturation_steps+' 个积分步触及关节力矩上限。'+(activeChoice[key]==='brace'?'最高净空出现在离手后，仍持球时净空最高 '+fm(a.held_clearance*100,1)+' 厘米。关节速度峰值 '+fm(a.peak_joint_rate,2)+' rad/s。':['quiet','upright'].includes(activeChoice[key])?'蓄力时骨盆最低 39.1 厘米，低于旧跳跃筛选的 46 厘米。':'')+'未校核实机功率和冲击限值，本练习不计入比赛。')
+     test('起跳与落地 · 单次模拟','准备起跳时有 '+a.launch_single+' 个积分步为单脚承重。落地后双脚持续承重，落地合力峰值 '+fm(a.resultant/1000,2)+' kN。全程 '+a.saturation_steps+' 个积分步触及关节力矩上限。'+(activeChoice[key]==='firm8'?'双手持球时身体最低点最高离地 '+fm(a.held_clearance*100,1)+' 厘米，峰值关节速度 '+fm(a.peak_joint_rate,2)+' rad/s。':activeChoice[key]==='brace'?'最高净空出现在离手后，仍持球时净空最高 '+fm(a.held_clearance*100,1)+' 厘米。关节速度峰值 '+fm(a.peak_joint_rate,2)+' rad/s。':['quiet','upright'].includes(activeChoice[key])?'蓄力时骨盆最低 39.1 厘米，低于旧跳跃筛选的 46 厘米。':'')+'未校核实机功率和冲击限值，本练习不计入比赛。')
    }else if(activeChoice[key]!=='optical'){
      const entry=data.takeoff[activeChoice[key]].variants[key],a=entry.report
      points=entry.trace

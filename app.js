@@ -103,8 +103,8 @@ function fullStats(i){
     stats=[[i?'投篮命中':'成功接稳',a.n+' / '+a.total+' 球'],[i?'最长连中':'最长连续',a.streak+' 球'],[i?'未命中':'未接稳',Math.max(a.total-a.n,0)+' 球']]
  }
  if(i===0&&a.collisionVerified){
-    title='本局得分'
-    comparison='<span class="meta">每球 1 分，连续接稳额外加分</span>'
+    title=a.controller==='clock1'?'末球复测 · 本局得分':'本局得分'
+    comparison='<span class="meta">'+a.n+' 球 + '+(a.score-a.n)+' 分连续接稳奖励</span>'
     stats.push(['双手稳持最短',seconds(a.minHold)],['末球放落',seconds(a.latest_drop)])
  }else if(i===5&&a.physicalReplay){
     title='单机自由基座 · 完成段数';unit='/ '+a.total+' 段'
@@ -132,8 +132,15 @@ function fullStats(i){
  if(i===0&&a.sourceVersion===11){
     $('.metrics .note').textContent='原规则判定 49 球接稳。用 25 帧/秒存档复查时，4,500 帧中有 4,087 帧骨架和 2,033 帧外壳出现重叠，不能认定为全程无干涉。'
  }
+ if(i===1&&a.streak===a.total&&a.total===26){
+    $('.metrics .note').append(' 最大过筐偏差 48.93 毫米，末球比终场早 0.373 秒。')
+ }
  if(i===1&&a.streak===a.total&&a.total===25){
     $('.metrics .note').append(' 本场最大过筐偏差 48.8 毫米，末球比终场早 0.329 秒。')
+ }
+ if(i===1&&raceIndex.shot?.independent){
+    const test=raceIndex.shot.independent
+    $('#shotPanelNote').textContent+=' '+test.label+' 的另批复测中，仅改变补球序列通过 '+test.supply+' / '+test.supplyN+' 局。同步扰动起点、朝向和首球位置时通过 '+test.open+' / '+test.openN+' 局，两组都出现起步时双脚短暂卸载。'
  }
  if(i===3&&a.multiBallContinuous){
     $('.metrics .note').append(' 右踝峰值约 104.96 N·m，接近 105 N·m 上限，未验证实机余量。')
@@ -231,6 +238,10 @@ function chapterList(rec,entry){
     const trials=info.trials,ind=trials.fresh5,vs=trials.paired5,recent=trials.fresh6
     text='本局与另一个基准起点各完成 '+rec.n+' 球。另测相同供球条件，整局通过从 '+trials.checkpoint4.clean+' / '+vs.rounds+' 提高到 '+vs.clean+' / '+vs.rounds+'。再换 '+ind.rounds+' 个新种子，'+ind.clean+' 局全程通过，'+ind.passed+' / '+ind.attempts+' 个已发球有效。'+(ind.failures?'一记偏高击地球导致关节力矩到限，已计入失败。':'')+'另有 '+ind.unissued_before_horn+' 次因余时不足未发球。'
     if(recent)text='两个基准场次各接稳 50 球。冻结修正版后再跑 '+recent.rounds+' 场，'+recent.clean+' 场全部通过，已发 '+recent.attempts+' 球中有效 '+recent.passed+' 球。一次在终场前来不及放球。另有 '+recent.unissued_before_horn+' 次因余时不足未发，均未计分。此前版本在另外 '+ind.rounds+' 场中有 '+ind.clean+' 场完整通过。'
+    if(info.recovery){
+       const c=trials.clock,fix=info.recovery,attempt=fix.decision
+       text='回放是原来超时的场次。供球员在同一位置准备时省下 '+seconds(fix.credit)+'，第 '+attempt.number+' 球于 '+seconds(attempt.launch)+' 发出，'+seconds(attempt.drop)+' 落地，完成 '+rec.score+' 分。独立测试换了 '+c.rounds+' 个新种子，'+c.clean+' 局全部完成，'+c.passed+' / '+c.attempts+' 球有效，每局 '+c.points.mean+' 分。另有 '+c.unissued_before_horn+' 次准备时余时不够，未发球。最高关节力矩达到上限的 '+(100*info.worstTorque).toFixed(4)+'%，最低单脚载荷 '+info.minSupport.toFixed(4)+' N，不能保证实机稳定。'
+    }
  }else{
     text='球底最低反弹 '+(info.minRebound*100).toFixed(1)+' 厘米，站定后足部最大漂移 '+(info.shift*1000).toFixed(2)+' 毫米。全程 '+rec.steps.toLocaleString('zh-CN')+' 步，复核未发现身体干涉。裁判从技术、难度、创意、艺术和稳定性评分，这里只列动作与实测数据。'
  }
