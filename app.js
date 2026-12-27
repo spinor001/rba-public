@@ -102,6 +102,15 @@ function fullStats(i){
  }else{
     stats=[[i?'投篮命中':'成功接稳',a.n+' / '+a.total+' 球'],[i?'最长连中':'最长连续',a.streak+' 球'],[i?'未命中':'未接稳',Math.max(a.total-a.n,0)+' 球']]
  }
+ if(i===0&&a.sourceVersion===11){
+    title='历史判分 · 待复核'
+    comparison='<span class="alert">存档几何复查发现前臂与躯干重叠</span>'
+    warning=true
+ }else if(i===3&&a.multiBallContinuous){
+    title='移动三分 · '+(a.total===15&&a.score===59?'本赛制满分':'本局得分')
+    comparison='<span class="meta">45 分命中得分 + 14 分连中奖励</span>'
+    stats.push(['最后一球',seconds(a.lastHit)],['分区命中','左 5　中 5　右 5'])
+ }
  stats.push(['躯干最大倾角',angle(a.tilt)])
  $('.metrics').innerHTML = `
    <div><div class="row"><h2>${title}</h2>
@@ -113,6 +122,12 @@ function fullStats(i){
      <div class="track"><i style="width:${Math.min(100,100*progress/(maximum||1))}%"></i></div></div>
    <div class="stats">${stats.map(([name,n])=>'<div><span class="meta">'+name+'</span><strong>'+n+'</strong></div>').join('')}</div>
    <p class="note"><strong class="${warning?'alert':''}">${escapeHTML(a.reason)}</strong>${escapeHTML(a.details)}</p>`
+ if(i===0&&a.sourceVersion===11){
+    $('.metrics .note').textContent='原规则判定 49 球接稳。用 25 帧/秒存档复查时，4,500 帧中有 4,087 帧骨架和 2,033 帧外壳出现重叠，不能认定为全程无干涉。'
+ }
+ if(i===3&&a.multiBallContinuous){
+    $('.metrics .note').append(' 右踝峰值约 104.96 N·m，接近 105 N·m 上限，未验证实机余量。')
+ }
  $('#rules').textContent = rules[i]
  $('#limits').textContent = d.limitations || ''
  $('#limits').hidden = !d.limitations
@@ -474,8 +489,8 @@ function show(i){
  $('#latestCards').innerHTML=keys.flatMap((k,j)=>{
     const a=d[k];if(!a)return []
     const value=a.invalid?'已撤销':j===2?a.n+' 次':j===4?(a.score?seconds(a.score):'未完赛'):j===5?a.n+' / '+a.total+' 段':full?a.score+' 分':a.n+' / '+a.total+' 球'
-    const label=a.invalid?'不计分':j===2?seconds(a.t)+(a.failures?.length?' · 有淘汰':''):j===4?'完赛 '+a.n+' / '+a.total+' 轮':j===5?'未计裁判分':full?a.n+' / '+a.total+' 球':'独立扰动测试'
-    return '<div><span>'+titles[j]+'</span><b class="'+(a.invalid||j===4&&a.n<a.total?'alert':'ok')+'">'+value+'</b><i>'+label+'</i></div>'
+    const label=a.invalid?'不计分':full&&j===0&&a.sourceVersion===11?'历史记录 · 几何待修正':full&&j===3&&a.score===59?'15 / 15 球 · 满分':j===2?seconds(a.t)+(a.failures?.length?' · 有淘汰':''):j===4?'完赛 '+a.n+' / '+a.total+' 轮':j===5?'未计裁判分':full?a.n+' / '+a.total+' 球':'独立扰动测试'
+    return '<div><span>'+titles[j]+'</span><b class="'+(a.invalid||full&&j===0&&a.sourceVersion===11||j===4&&a.n<a.total?'alert':'ok')+'">'+value+'</b><i>'+label+'</i></div>'
  }).join('')
  $('#date').textContent=combo?'不计入实测成绩':time(d)+' 更新'
  $('#version').textContent=combo?'动作编排':'迭代 '+ver(d.version)

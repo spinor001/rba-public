@@ -5,7 +5,7 @@
  if(!host)return
  const params=new URLSearchParams(location.search)
  if((location.hash&&location.hash!=='#startup')||([...params.keys()].some(k=>['show','shots','drill','pick'].includes(k))&&!params.has('start')))return
- const res=await fetch('startup-view.json?v=20.19',{cache:'no-cache'})
+ const res=await fetch('startup-view.json?v=20.20',{cache:'no-cache'})
  if(!res.ok)throw Error('startup data unavailable')
  const data=await res.json(), remote=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
  host.innerHTML=`<div class="stHead"><h2>步态与自主取球</h2><span class="stTag">全身仿真</span><button type="button" id="startLatest" hidden>有新结果，点此更新</button><a download href="startup.json">下载训练记录</a></div>
@@ -15,7 +15,7 @@
  <span>拍球方式</span><button type="button" data-stroke="LR">左右交替</button><button type="button" data-stroke="L">左手</button><button type="button" data-stroke="R">右手</button>
  <label id="startLongWrap"><input type="checkbox" id="startLong">五分钟全程</label></div>
  <div class="stPickVersion" id="startCadence" hidden role="group" aria-label="下拍节奏">
- <span>下拍节奏</span><button type="button" data-cadence="fast">竞赛节奏</button><button type="button" data-cadence="former">前版提频</button><button type="button" data-cadence="stable">强化支撑</button><button type="button" data-cadence="light">轻拍</button><span id="speedDelta"></span></div>
+ <span>下拍节奏</span><button type="button" data-cadence="fast">低位提速</button><button type="button" data-cadence="medium">中位节奏</button><button type="button" data-cadence="former">前版提频</button><button type="button" data-cadence="stable">强化支撑</button><button type="button" data-cadence="light">轻拍</button><span id="speedDelta"></span></div>
  <div id="startVariants" class="stPickVersion" hidden role="group" aria-label="动作版本"></div>
  <div class="stLayout">
  <div><div class="stVideo" id="startStage">
@@ -60,7 +60,7 @@
  const first=data.firstPossessions
  const fast={shot:data.paceShot,three:{rack:data.rack.three,shot:data.shots.three,media:data.priorArc,trace:data.traces.three}}
  const clips={pair:{relaxed:'舒展步态',fast:'快速走近'},tall:{side:'侧面全身',steps:'足部细节'},carry:{target:'视觉取球',direct:'球位已知',roll:'单手拨近',drill:'宽站后运球',camera:'宽站视觉',pov:'第一视角',reclose:'收脚平衡'},layup:{athletic:'第一轮 · 最快',second:'第二轮 · 减冲',third:'第三轮',squat:'宽站对照',soft:'缓冲落地',swing:'配合摆臂',reference:'前版对照'}}
- clips.raise270=clips.raise260={quiet:'持球最高 · 缓冲',upright:'持球最高 · 原落地',height:'收腿最高',cushion:'减冲落地',steps:'原版走近',close:'近球对照',optical:'相机取球'}
+ clips.raise270=clips.raise260={brace:'持球最高',quiet:'低冲击对照',upright:'前版起跳',height:'收腿最高',cushion:'减冲落地',steps:'原版走近',close:'近球对照',optical:'相机取球'}
  const activeChoice=Object.fromEntries(Object.entries(clips).map(([name,c])=>[name,Object.keys(c)[0]]))
  activeChoice.layup='second'
  const requested=params.get('start'),version=params.get('variant')
@@ -75,8 +75,8 @@
  const shotModes={shot:requested==='shot'&&['quick','first','guarded'].includes(version)?version:'flow',three:requested==='three'&&['first','quick'].includes(version)?version:'arc'}
  let revision=shotModes.shot, side=['L','R','LR'].includes(params.get('hand'))?params.get('hand'):'LR'
  const handName={L:'左手',R:'右手',LR:'左右交替'}
- let cadence=['former','stable','light'].includes(params.get('tempo'))?params.get('tempo'):'fast'
- const selectedDrill=()=>cadence==='former'?data.formerDrills[side]:cadence==='light'?data.softDrills[side]:cadence==='stable'&&side==='LR'?data.stableDrills.LR:data.drills[side]
+ let cadence=['medium','former','stable','light'].includes(params.get('tempo'))?params.get('tempo'):'fast'
+ const selectedDrill=()=>cadence==='medium'?data.mediumDrills[side]:cadence==='former'?data.formerDrills[side]:cadence==='light'?data.softDrills[side]:cadence==='stable'&&side==='LR'?data.stableDrills.LR:data.drills[side]
  const quality=get('startQuality')
  if(['full','lite'].includes(params.get('quality')))quality.value=params.get('quality')
  let sourceTicket,decoderWait,preferLite=false,alternate=false,intent=false,targetTime=0
@@ -216,15 +216,15 @@
      points=isLong()?m.fullTrace:m.trace
      cues=[['开步',.5],['触球',a.grasp],['球离地',a.lift],['松手',a.release],['第一拍',a.first],['第 50 拍',a.events[49].t]]
      if(isLong())cues.push(['1 分钟',60],['3 分钟',180],['5 分钟',300])
-     const oldRun=data.formerDrills[side].full,compare=cadence==='fast'?oldRun:data.drills[side].full
+     const oldRun=data.mediumDrills[side].full,compare=cadence==='fast'?oldRun:data.drills[side].full
      const delta=run.cycles300-compare.cycles300
-     get('speedDelta').textContent=(cadence==='fast'?'比前版多 ':'比竞赛版少 ')+Math.abs(delta)+' 次'
+     get('speedDelta').textContent=(cadence==='fast'?'比中位多 ':'比低位少 ')+Math.abs(delta)+' 次'
      title(handName[side]+' · 起步计时 300 秒',run.cycles300,'个完整循环',
        [['第一拍',secs(a.first)],['最低反弹高度',fm(run.minBounceHeight*100)+' 厘米'],['手球接触峰值',fm(run.peakForce,0)+' N'],['单脚最小支撑力',fm(run.minFoot,1)+' N'],['拍球阶段脚漂',mm(run.footDrift)]],
-       '从直径 50 厘米的圈内迈开，屈髋屈膝，双手捡球起立，放球后单手下拍。'+(isLong()?'完整片段包含 300 秒以后的延长复核。':'短片展示前 50 拍、49 个循环。可勾选五分钟全程。'),
+       '从直径 50 厘米的圈内迈开，屈髋屈膝，双手捡球起立，放球后单手下拍。'+(m.dribbleOnly?.peakKneeDeg?'运球时髋部逐步降低 14 厘米，拍球阶段最大屈膝 '+degree(m.dribbleOnly.peakKneeDeg)+'，取球阶段屈膝更深。':'')+(isLong()?'完整片段包含 300 秒以后的延长复核。':'短片展示前 50 拍、49 个循环。可勾选五分钟全程。'),
        '按手触球、球落地、再触球计一次。比赛计时包含取球。若从第一拍另计 300 秒，则为 '+run.cyclesFromFirst+' 个循环。反弹高度量到球底，最小支撑力只统计拍球阶段。')
      test('同一起步 · '+run.steps.toLocaleString('zh-CN')+' 步复算',
-         (m.power?'前 300 秒关节正机械功率平均 '+fm(m.power.positiveMeanW,1)+' W，峰值 '+fm(m.power.positivePeakW,1)+' W。':'')+(cadence==='fast'?'前版':'竞赛版')+'为 '+compare.cycles300+' 次，手球接触峰值 '+fm(compare.peakForce,0)+' N。当前动作最长触球 '+fm(run.longestTouch*1000)+' 毫秒，最大拍间隔 '+secs(run.maxInterval)+'。含预演的计算耗时 '+fm(run.seconds,1)+' 秒，未计入模拟赛钟。每种模式各一条标称轨迹。')
+         (m.power?'前 300 秒关节正机械功率平均 '+fm(m.power.positiveMeanW,1)+' W，峰值 '+fm(m.power.positivePeakW,1)+' W。':'')+(cadence==='fast'?'中位节奏':'低位提速')+'为 '+compare.cycles300+' 次，手球接触峰值 '+fm(compare.peakForce,0)+' N。当前动作最长触球 '+fm(run.longestTouch*1000)+' 毫秒，最大拍间隔 '+secs(run.maxInterval)+'。含预演的计算耗时 '+fm(run.seconds,1)+' 秒，未计入模拟赛钟。每种模式各一条标称轨迹。')
    }else if(key==='landing'){
      const a=data.cushion,t=a.trace,v=a.paired
      const old=Math.max(...t.old),now=Math.max(...t.new)
@@ -328,7 +328,7 @@
        '空手走近地面球，捡球后交替向前推进，绕过两个障碍再收球出手。平均每拍横移 '+fm(100*r.avgLateral)+' 厘米，修正用时 '+secs(r.corrected)+'。'+(activeChoice.layup==='swing'?'非拍球侧手臂随对侧腿前后摆动。':''),
        '触球时双膝约弯曲 '+degree(Math.min(...a.kneeAtFirstDeg))+'。全程手球接触峰值力 '+fm(r.peakGrip,0)+' N，全程有 '+r.torqueLimitSteps.toLocaleString('zh-CN')+' 步触及力矩上限，未替换三轮赛程成绩。')
      }
-   }else if(['quiet','upright','height','cushion'].includes(activeChoice[key])){
+   }else if(['brace','quiet','upright','height','cushion'].includes(activeChoice[key])){
      const entry=data.takeoff[activeChoice[key]].variants[key],a=entry.report,h=a.airborne,previous=activeChoice[key]==='quiet'?data.takeoff.upright.variants[key].report:null
      points=entry.trace
      cues=[['捡球',a.contact_t],['举球',a.raise_t],['蹬地',a.take-.19],['离地',a.take],['持球最高',a.peak_time],['着地',a.touch]]
@@ -336,7 +336,7 @@
         [['球底越筐还差',fm(entry.deficit*100,1)+' 厘米'],['起跳竖直速度',fm(h.vertical_at_last_loaded,2)+' m/s'],['人球质心上升',fm(h.system_com_rise*100,1)+' 厘米'],['身体最低点离地峰值',fm(h.complete_min_peak*100,1)+' 厘米'],['腾空时长',fm(a.flight*1000,1)+' 毫秒'],['落地竖向峰值',fm(a.landing/1000,2)+' kN',previous?fm(previous.landing/1000,2)+' kN':''],['再失去支撑',a.post_air+a.post_single+' 步']],
         '已知球位，空手走近捡球后收脚，持球蹬伸，屈膝落地。球半径 11 厘米，球心至少需要达到 '+fm(entry.requiredCenter,2)+' 米，之后还需验证入筐方向与手指净距。',
         '收腿能抬高脚底，持球峰值还取决于起跳速度和手臂伸展。切换高度时沿用相同动作。')
-     test('起跳与落地 · 单次模拟','准备起跳时有 '+a.launch_single+' 个积分步为单脚承重。落地后双脚持续承重，落地合力峰值 '+fm(a.resultant/1000,2)+' kN。全程 '+a.saturation_steps+' 个积分步触及关节力矩上限。'+(['quiet','upright'].includes(activeChoice[key])?'蓄力时骨盆最低 39.1 厘米，低于旧跳跃筛选的 46 厘米。':'')+'未校核实机功率和冲击限值，本练习不计入比赛。')
+     test('起跳与落地 · 单次模拟','准备起跳时有 '+a.launch_single+' 个积分步为单脚承重。落地后双脚持续承重，落地合力峰值 '+fm(a.resultant/1000,2)+' kN。全程 '+a.saturation_steps+' 个积分步触及关节力矩上限。'+(activeChoice[key]==='brace'?'最高净空出现在离手后，仍持球时净空最高 '+fm(a.held_clearance*100,1)+' 厘米。关节速度峰值 '+fm(a.peak_joint_rate,2)+' rad/s。':['quiet','upright'].includes(activeChoice[key])?'蓄力时骨盆最低 39.1 厘米，低于旧跳跃筛选的 46 厘米。':'')+'未校核实机功率和冲击限值，本练习不计入比赛。')
    }else if(activeChoice[key]!=='optical'){
      const entry=data.takeoff[activeChoice[key]].variants[key],a=entry.report
      points=entry.trace

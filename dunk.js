@@ -62,7 +62,8 @@
     #impactCompare button{font-size:14px;padding:7px 9px}
     @media(max-width:880px){#impactCompare .impactGrid{grid-template-columns:minmax(0,1fr);gap:18px}}
   </style>
-  <div class="dkLine"><h2 id="dkTitle">灌篮训练</h2><span class="tag">队内仿真 · 不计赛分</span></div>
+  <div class="dkLine"><h2 id="dkTitle">灌篮训练 · 早期动作</h2><span class="tag">队内仿真 · 不计赛分</span></div>
+  <p style="margin:12px 0">此处保留早期原地、助跑和远距版本。最新起跳成绩与传感器曲线请看 <a style="color:#006d62;font-weight:650" href="jump/">空手跳高</a> 和 <a style="color:#006d62;font-weight:650" href="jump/?mode=carry">持球起跳 ↗</a>。</p>
   <div class="dkLine dkModes">
    <div class="dkSwitch" role="group" aria-label="灌篮动作">
      <button type="button" data-kind="stand">原地起跳</button>
