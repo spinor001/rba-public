@@ -5,7 +5,7 @@
  if(!host)return
  const params=new URLSearchParams(location.search)
  if((location.hash&&location.hash!=='#startup')||([...params.keys()].some(k=>['show','shots','drill','pick'].includes(k))&&!params.has('start')))return
- const res=await fetch('startup-view.json?v=20.11',{cache:'no-cache'})
+ const res=await fetch('startup-view.json?v=20.12',{cache:'no-cache'})
  if(!res.ok)throw Error('startup data unavailable')
  const data=await res.json(), remote=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
  host.innerHTML=`<div class="stHead"><h2>步态与自主取球</h2><span class="stTag">全身仿真</span><button type="button" id="startLatest" hidden>有新结果，点此更新</button><a download href="startup.json">下载训练记录</a></div>
@@ -34,14 +34,15 @@
  <div class="stReport"><div class="stRead"><span id="startTitle"></span><span id="startTime"></span></div>
  <div class="stValue"><b id="startValue"></b><small id="startUnit"></small></div>
  <dl id="startMetrics" class="stData"></dl>
- <div class="stGraph"><div id="startChannels" hidden role="group" aria-label="曲线选择"><button type="button" data-channel="left">左手与右脚</button><button type="button" data-channel="right">右手与左脚</button><button type="button" data-channel="knee">双膝</button></div><label><span id="startChannel">左右膝屈曲角</span><output id="startClock"></output></label>
+ <div class="stGraph"><div id="startChannels" hidden role="group" aria-label="曲线选择"><button type="button" data-channel="left">左手与右脚</button><button type="button" data-channel="right">右手与左脚</button><button type="button" data-channel="knee">双膝</button><button type="button" data-channel="force">足底力</button></div><label><span id="startChannel">左右膝屈曲角</span><output id="startClock"></output></label>
  <canvas id="startPlot" tabindex="0" role="slider" aria-label="拖动膝关节角度曲线定位回放" aria-valuemin="0"></canvas>
  <div class="stKeys"><b id="startLeft"></b><b id="startRight"></b></div>
  <div class="stKeys" id="startBallKey" hidden><b>球心高度</b><span id="startRange"></span></div></div>
+ <p class="stFine" id="startLoadNote" hidden></p>
  <p class="stFine" id="startFine"></p></div></div>
  <div id="startVision" hidden><div class="stViews"><figure id="startingFrame" hidden><img id="startingImage" alt="开始行走前的相机输入" loading="lazy"><figcaption>起步前 · 判断球位</figcaption></figure><figure><img id="startEye" src="ground-raise-input.png" loading="lazy" alt="机器人头部彩色相机看到地面篮球的开场画面"><figcaption hidden id="eyeArrive">走近后 · 修正手位</figcaption></figure></div>
  <div><b>头部相机 · 640 × 480</b><p id="visionResults"></p><p id="visionLimits"></p></div></div>
- <div id="startCohort" hidden><b id="startScope"></b><p id="startTesting"></p></div>
+ <div id="startCohort" hidden><b id="startScope"></b><div id="startStages" hidden role="group" aria-label="按阶段查看主片"></div><p id="startTesting"></p></div>
  <details id="startMethods"><summary>训练方法与适用范围</summary>
  <p>每段从空手站立开始，使用 27 个受限关节力矩，基座和篮球自由运动。RTX 5070 负责候选搜索和参数更新，球台抓取另用 MuJoCo Warp 在显卡上模拟接触。整段用 CPU MuJoCo 每秒 2,000 步独立复算，检查双脚受力、关节限位和非预期碰撞。</p>
  <p id="startRounds"></p>
@@ -66,7 +67,9 @@
  const walkingTap=()=>key==='carry'&&activeChoice.carry==='drill'
  const taps=()=>key==='dribble'||walkingTap()
  let channel='left',signed=false
- const usesArms=()=>isWalk()&&channel!=='knee'
+ const usesArms=()=>isWalk()&&['left','right'].includes(channel)
+ const feetView=()=>isWalk()&&channel==='force'
+ const walkSignals=()=>data.pressure[key==='tall'||(key==='pair'&&activeChoice.pair==='relaxed')?'relaxed':'fast']
  let revision=['first','guarded'].includes(version)?version:'quick', side=['L','R','LR'].includes(params.get('hand'))?params.get('hand'):'LR'
  const handName={L:'左手',R:'右手',LR:'左右交替'}
  let cadence=['stable','light'].includes(params.get('tempo'))?params.get('tempo'):'fast'
@@ -80,8 +83,26 @@
  let chartStart=0,dragStart=null
  const test=(name,summary)=>{
    get('startCohort').hidden=!name
+   get('startStages').hidden=true
    get('startScope').textContent=name
    get('startTesting').textContent=summary
+ }
+ const phases=(total,rows)=>{
+   const list=get('startStages')
+   list.replaceChildren()
+   for(const [title,n,t] of rows){
+     const cell=button('',()=>{jump(t);get('startStage').scrollIntoView({block:'center',behavior:'smooth'})})
+     const head=document.createElement('span'),count=document.createElement('strong')
+     head.textContent=title
+     count.textContent=n+' / '+total
+     cell.setAttribute('aria-label',title+' '+n+' / '+total+'，查看主片第 '+fm(t,2)+' 秒')
+     cell.title='查看主片 · '+fm(t,2)+' 秒'
+     cell.dataset.sec=String(t)
+     cell.style.setProperty('--portion',Math.round(1000*n/total)/10+'%')
+     cell.append(head,count)
+     list.append(cell)
+   }
+   list.hidden=false
  }
  let key='',points=[],cues=[],limit=1,blob='',token=0,promise,seekToken=0
  const title=(name,value,unit,rows,note,fine)=>{
@@ -109,11 +130,12 @@
    get('startVision').hidden=!(useCamera||(key.startsWith('raise')&&activeChoice[key]==='optical'))
    if(!get('startVision').hidden)get('startEye').src=useCamera?'start-eye-input.png?v='+data.eyeTest.sample.frame.slice(0,10):'ground-raise-input.png'
    get('startChannels').hidden=!isWalk()
+   get('startLoadNote').hidden=!feetView()
    signed=usesArms()
    for(const el of get('startChannels').children)el.setAttribute('aria-pressed',String(channel===el.dataset.channel))
    get('startBallKey').hidden=!taps()
    test('','')
-   get('startChannel').textContent=key==='landing'?'双脚合计竖向反力':taps()?'双膝屈角':signed?'前后位移 · 厘米':'左右膝屈曲角'
+   get('startChannel').textContent=key==='landing'?'双脚合计竖向反力':feetView()?'足底承重 · 牛':taps()?'双膝屈角':signed?'前后位移 · 厘米':'左右膝屈曲角'
    canvas.setAttribute('aria-label','拖动'+get('startChannel').textContent+'曲线定位回放')
    if(key==='tall'){
      const r=data.tall,c=r.comparison
@@ -144,7 +166,7 @@
      get('visionResults').textContent='两次定位的误差中位数分别为 '+fm(gate.error_mm.median,2)+' 和 '+fm(p.error_mm.median,2)+' 毫米。第一帧中球的上缘超出画面，检测器用可见轮廓估计球心。'
      get('visionLimits').textContent='另测 '+gate.rejected+' 个看不到球或球位不合适的画面，均未触发走近。对其中 '+gate.stops.length+' 种不同物理初态各复算 2 秒，双脚持续承重。相机与接触均为仿真。'
      test('两批独立测试 · '+counts.map(x=>x+' / 100').join('、'),
-       '两批共 '+p.steps.toLocaleString('zh-CN')+' 个物理步。'+(p.misses.length?'第二批有一组短暂单脚卸载 0.5 毫秒，按未通过计。':'')+'必须满足双手持续夹持、捡球阶段双脚承重、无干涉及关节合规。另列双手触球相差不超过 0.5 毫秒的子集。统计到起身持球为止。')
+       '两批共 '+p.steps.toLocaleString('zh-CN')+' 个物理步。'+(p.misses.length?'第二批有一组短暂单脚卸载 0.5 毫秒，按未通过计。':'')+'必须满足双手持续夹持、捡球阶段双脚承重、无干涉及关节合规。另列双手触球相差不超过 0.5 毫秒的子集。统计到起身持球为止。另用较小的力矩修正量测试 '+eye.alternate.n+' 组，通过 '+eye.alternate.passed+' 组。')
    }else if(key==='carry'){
      const c=data.carry
      cues=[['走近',1.45],['迈开',3.51],['双手捡球',c.first],['起身',c.off+.65],['收脚',c.footsteps.at(-1).start+.18],['站稳',c.duration-.5]]
@@ -234,10 +256,12 @@
          '走近后双脚分开到 '+fm(d.initialSpan*100)+' 厘米。屈膝捡球，'+secs(r.floorRelease)+' 放球，'+secs(r.taps[0].contact)+' 完成首拍，'+secs(d.firstUnloaded)+' 才开始抬脚。边运球边收脚，随后过障碍和投篮。',
          '仿真球位比前版向起点移近 '+fm(Math.abs(d.shiftFromPriorMarker[0])*100)+' 厘米，属于场地假设。推进时双脚支撑峰值 '+fm(run.loads.stages.dribble.supportPeak,0)+' N，全段 '+r.torqueLimitSteps.toLocaleString('zh-CN')+' 步触及力矩上限。')
        const earlier=data.deepRoute.summary,latest=data.centered[0],independent=data.centered.find(x=>x.independent)
-       const previous='固定方案 '+c.strictPass+' 组，视觉和首拍修正后 '+data.deepRoute.snapshot.passed+' 组，收球及出手优化后 '+earlier.passed+' 组，再调整双手夹球时机后 '+latest.passed+' 组。均为重复使用的 50 组条件，含 1 组标称位置。'
+       const previous='固定方案通过 '+c.strictPass+' 组，视觉和首拍修正后 '+data.deepRoute.snapshot.passed+' 组，收球及出手优化后 '+earlier.passed+' 组，对准双手后 '+data.centeredBase[0].passed+' 组，增加备选路线后 '+latest.passed+' 组。这批 50 组用于调试，含 1 组标称位置。'
        const shown=independent||latest
-       test((independent?'全新偏移测试':'同组回归')+' · 全程通过 '+shown.passed+' / '+shown.total+' 组',
-         '起点横向最多偏移 2 毫米，球位前后左右最多偏移 5 毫米。'+shown.opening+' 组严格完成开场，'+shown.arrivals+' 组到达收球区。'+(independent?'另列开发组的变化。':'')+previous)
+       test((independent?'偏移组复测':'同组回归')+' · 全程通过 '+shown.passed+' / '+shown.total+' 组',
+           '起点横向最多偏移 2 毫米，球位前后左右最多偏移 5 毫米。原路线通过 '+data.centeredBase.at(-1).passed+' 组。当预演找不到可行路线时，机器人在第一拍前尝试改变绕行方向。'+shown.earlyLoss+' 组未通过开场，'+shown.travelLoss+' 组未进收球区，'+shown.finishLoss+' 组未通过最后检查。点击各项查看标称主片中的动作。')
+       phases(shown.total,[['捡至 1 米',shown.pickup,p.pickup],['转入拍球',shown.opening,r.firstBounce],['到达收球区',shown.arrivals,r.arrival],['完整通过',shown.passed,r.timing]])
+       get('startTesting').append(document.createElement('br'),document.createTextNode('开发组复测 '+previous))
      }else{
      const suite=data.driveTests.at(-1)
      test('独立于上述短片的回归测试 · 完整通过 '+suite.passed+' / '+suite.n+' 组',
@@ -274,7 +298,14 @@
      const frames=data.coordination[key==='tall'||relaxed?'tall':'walk']
      points=frames.map(z=>channel==='left'?[0,z[0],z[3]]:[0,z[1],z[2]])
    }
-   const step=key==='landing'?500:signed?5:15
+   if(feetView()){
+     const sample=walkSignals(),shift=stageOrder(key)
+     points=sample.signal.map(x=>[0,x[0],x[1]])
+     const step=sample.steps[6],opposite=sample.steps[7]
+     cues=[['左脚离地',step.off-shift],['左脚着地',step.on-shift],['右脚离地',opposite.off-shift],['右脚着地',opposite.on-shift]]
+     get('startLoadNote').textContent='每分钟约 '+fm(sample.cadence,0)+' 步。左右脚按 2,000 Hz 复算，曲线按 50 Hz 取点。点击着地时刻会定位到最近的视频帧。'
+   }
+   const step=key==='landing'?500:feetView()?100:signed?5:15
    limit=Math.ceil(Math.max(...points.map(x=>Math.max(Math.abs(x[1]),Math.abs(x[2]))))/step)*step
    const markers=get('startCues');markers.replaceChildren()
    for(const [label,t]of cues){
@@ -323,6 +354,10 @@
    if(signed){
       get('startLeft').textContent=(channel==='left'?'左腕 ':'右腕 ')+fm(point[1])
       get('startRight').textContent=(channel==='left'?'右脚 ':'左脚 ')+fm(point[2])
+   }
+   if(feetView()){
+     get('startLeft').textContent='左脚 '+fm(point[1],0)+' N'
+     get('startRight').textContent='右脚 '+fm(point[2],0)+' N'
    }
    get('startClock').textContent=seconds.toFixed(2)+' 秒'
    const scrub=get('startScrub')
