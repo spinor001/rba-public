@@ -128,3 +128,21 @@
  #startup .stBar button{grid-column:span 2}
  #startup .stBar button:nth-child(n+7){grid-column:span 3}
 }
+#startup .stBar{grid-template-columns:repeat(6,minmax(0,1fr))}
+#startup #startLongWrap{display:inline-flex;align-items:center;gap:6px;color:#213b50;font-weight:500;cursor:pointer}
+#startup #startLong{width:17px;height:17px;accent-color:#096c62}
+#startCohort{padding:15px 23px 17px;border-top:1px solid #e2ebf0;font-size:15px;line-height:1.7;color:var(--ink)}
+#startCohort p{margin:3px 0 0;color:#40566d;font-size:14px}
+@media(max-width:800px){
+ #startup .stBar{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #startup .stBar button,#startup .stBar button:nth-child(n+7){grid-column:auto;padding:6px 1px;font-size:14px}
+ #startup .stBar button[aria-pressed=true]:before{display:none}
+ #startCohort{padding:13px}
+}
+@media(max-width:370px){
+ #startup .stBar button:nth-child(n){font-size:13px}
+ #startup .stPickVersion{gap:6px}
+ #startup .stPickVersion button{padding:6px}
+}
+#startup #startBallKey{color:#5b52be;margin-top:5px}
+#startup #startRange{color:#546779}

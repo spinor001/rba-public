@@ -23,6 +23,9 @@ const seconds = t => (Number.isFinite(t) ? +t.toFixed(3)+' 秒' : '—')
 const angle = t => (Number.isFinite(t) ? +t.toFixed(2)+'°' : '—')
 const origin = 'https://rba.spinor4d.com/'
 const datasets = {full:{data:[],src:''},legacy:{data:[],src:''}}
+const bootParams=new URLSearchParams(location.search)
+const hasOpening=!!document.getElementById('startup')&&(!location.hash||location.hash==='#startup')&&
+  (bootParams.has('start')||!['show','shots','drill','pick'].some(k=>bootParams.has(k)))
 let mode = 'full', current = new URLSearchParams(location.search).has('shots')?3:new URLSearchParams(location.search).get('show')==='combo'?5:location.hash==='#ground'?4:new URLSearchParams(location.search).has('drill')?2:0, speed = 2, chosen = false, downloadURLs = []
 
 let showMode='combo'
@@ -417,10 +420,10 @@ function show(i){
  updateClock()
  viewCourt(false)
  setRate()
- if((location.hash!=="#ground"||ground.hidden)&&(location.hash!=="#fullReturn"||current!==0)&&(chosen||!document.getElementById('startup')||document.getElementById('startup').hidden&&location.hash!=='#startup'))play()
+ if((location.hash!=="#ground"||ground.hidden)&&(location.hash!=="#fullReturn"||current!==0)&&(chosen||!hasOpening))play()
 }
 tabs.forEach((b,i)=>{
- b.onclick=()=>{show(i);if(!$('#startup')?.hidden)play()}
+ b.onclick=()=>{chosen=true;show(i)}
  b.onkeydown=e=>{
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
     const enabled=tabs.filter(btn=>!btn.hidden)
