@@ -26,7 +26,7 @@ const datasets = {full:{data:[],src:''},legacy:{data:[],src:''}}
 const bootParams=new URLSearchParams(location.search)
 const hasOpening=!!document.getElementById('startup')&&(!location.hash||location.hash==='#startup')&&
   (bootParams.has('start')||!['show','shots','drill','pick'].some(k=>bootParams.has(k)))
-let mode = 'full', current = new URLSearchParams(location.search).has('shots')?3:new URLSearchParams(location.search).get('show')==='combo'?5:location.hash==='#ground'?4:new URLSearchParams(location.search).has('drill')?2:0, speed = 2, chosen = false, downloadURLs = []
+let mode = 'full', current = ['layup','shot'].includes(bootParams.get('match'))?keys.indexOf(bootParams.get('match')):new URLSearchParams(location.search).has('shots')?3:new URLSearchParams(location.search).get('show')==='combo'?5:location.hash==='#ground'?4:new URLSearchParams(location.search).has('drill')?2:0, speed = 2, chosen = false, downloadURLs = []
 
 let showMode='combo'
 const isCombo=()=>mode==='full'&&current===5&&showMode==='combo'
@@ -167,13 +167,23 @@ function updateClock(){
     $('.badge').textContent='预演  /  '+sequence.filter(x=>video.currentTime>=x[0]).at(-1)[1]
     return
  }
+ if(eventMovie&&current===1){
+    const shots=datasets.full.data[0].shot.records
+    let n=0,score=0
+    for(const x of shots)if(x.hit<=video.currentTime){n++;score+=x.points}
+    $('.badge').textContent='罚球  /  '+n+' 中 · '+score+' 分'
+    const part=Math.min(n+1,shots.length)
+    $('#shotFocus').textContent='第 '+part+' 球 · '+seconds(shots[part-1].hit)+' 命中'
+    for(const b of $('#shotMoments').children)b.setAttribute('aria-pressed',String(Number(b.textContent)===part))
+ }
  if(liveMotion){
     $('#clock').textContent=video.currentTime.toFixed(1)+'s'
     $('.badge').textContent=liveMotion.title
     return
  }
+ if(eventMovie&&current===4){$('.badge').textContent='避障上篮  /  第 '+(1+raceIndex.layup.rounds.indexOf(eventMovie))+' 轮';$('#clock').textContent=Math.min(eventMovie.time,video.currentTime).toFixed(1)+'s';return}
  const prelude=datasets[mode].data[0]?.[keys[current]]?.prelude_s||0;$('#clock').textContent=video.currentTime<prelude?'预备':Math.min(video.currentTime-prelude,datasets[mode].data[0]?.[keys[current]]?.t||Infinity).toFixed(1)+'s'
- $('.badge').textContent=current===2&&selectedHand!=='both'?(handSet?.fast?.[selectedHand]?.label || (selectedHand==='left'?'左手单拍':'右手单拍')):mode==='full'?'全身仿真  /  '+titles[current]:
+ if(!eventMovie)$('.badge').textContent=current===2&&selectedHand!=='both'?(handSet?.fast?.[selectedHand]?.label || (selectedHand==='left'?'左手单拍':'右手单拍')):mode==='full'?'全身仿真  /  '+titles[current]:
    ['固定脚位  /  P'+Math.min(4,1+Math.floor(video.currentTime*4/(video.duration||1))),'定点投篮  /  标准动作','固定脚位  /  左右交替'][current]
  const active=selectedHand==='fastLeft'?handSet?.fast?.fastLeft:handSet?.single?.[selectedHand]
  if(current===2&&mode==='full'&&active?.events){
@@ -318,6 +328,52 @@ for(const b of document.querySelectorAll('[data-pick]'))b.onclick=()=>{
 }
 let raceIndex={},liveMotion=null
 const raceModes={}
+let eventMovie=null,roundFetch=null,roundBlob='',roundSequence=0,roundSeek=0
+function stopRound(){
+ roundSequence++;roundSeek++
+ if(roundFetch)roundFetch.controller.abort()
+ if(roundBlob)URL.revokeObjectURL(roundBlob)
+ roundFetch=null;roundBlob=''
+}
+async function selectShot(t){
+ const seq=++roundSeek,id=roundSequence
+ video.pause()
+ const jump=()=>{if(seq===roundSeek&&id===roundSequence){video.currentTime=t;setRate();play()}}
+ if(!roundBlob&&(!video.seekable.length||video.seekable.end(video.seekable.length-1)<t)){
+    $('#shotFocus').textContent='正在定位…'
+    if(!roundFetch){
+        const url=new URL(video.src);url.searchParams.set('part','all')
+        const controller=new AbortController()
+        const ready=fetch(url,{signal:controller.signal}).then(r=>{if(!r.ok)throw Error();return r.blob()}).then(data=>{
+             if(id!==roundSequence)return
+             roundBlob=URL.createObjectURL(data);video.src=roundBlob;video.load()
+        })
+        roundFetch={controller,ready}
+    }
+    try{await roundFetch.ready}catch{
+        if(id===roundSequence){roundFetch=null;$('#shotFocus').textContent='暂时无法定位，请重试'}
+        return
+    }
+ }
+ if(seq!==roundSeek||id!==roundSequence)return
+ if(video.readyState>=1)jump()
+ else video.addEventListener('loadedmetadata',jump,{once:true})
+}
+function shotsTimeline(data){
+ const panel=$('#shotTimeline'),holder=$('#shotMoments')
+ panel.hidden=!data
+ holder.replaceChildren()
+ if(!data)return
+ for(const rec of data.records){
+    const b=document.createElement('button')
+    b.type='button';b.dataset.goal=rec.hit
+    b.textContent=rec.ball
+    b.setAttribute('aria-label','第 '+rec.ball+' 球，'+seconds(rec.hit)+' 命中')
+    b.onclick=()=>selectShot(Math.max(0,rec.release-.87))
+    holder.append(b)
+ }
+}
+
 const racePanel=$('#raceReplay')
 for(const button of racePanel.querySelectorAll('button')){
  button.onclick=()=>{
@@ -332,9 +388,10 @@ function raceDetail(m){
    '<p class="note">'+escapeHTML(m.note)+'</p>'
  $('#version').textContent='最新动作'
  $('#date').textContent=raceIndex.revision.slice(0,10)+' 更新'
- $('#currentResults').textContent='历史整场 · 独立计分'
+ $('#currentResults').textContent=current===1?'全身赛程 · 当前成绩':'历史整场 · 独立计分'
  $('#historytitle').textContent=titles[current]+' · 历史整场'
- $('#hint').textContent='当前播放最新动作，下表保留此前整场数据。选择“历史整场”可核对原回放。'
+ if(current===1)$('#hint').textContent='上方为同一场的首球示范。切换“180 秒整场”查看连续供球和逐球定位。'
+ else $('#hint').textContent='当前播放最新动作，下表保留此前整场数据。选择“历史整场”可核对原回放。'
 }
 async function refreshRaceIndex(){
  try{
@@ -356,17 +413,29 @@ function show(i){
  current=i
  const entry=full&&raceIndex[keys[i]]
  racePanel.hidden=!entry
- liveMotion=entry&&raceModes[i]!=='history'?entry:null
+ stopRound()
+ const isRound=entry?.round&&entry.version===d?.[keys[i]]?.sourceVersion
+ const series=entry?.rounds&&entry.version===d?.[keys[i]]?.sourceVersion?entry.rounds:null
+ liveMotion=entry&&(raceModes[i]||(isRound?'history':'latest'))==='latest'?entry:null
+ eventMovie=isRound&&!liveMotion?{media:entry.round,lite:entry.roundLite}:null
+ if(series){
+    liveMotion=null
+    eventMovie=series[({latest:0,history:1,third:2})[raceModes[i]]??0]
+ }
+ shotsTimeline(eventMovie&&current===1?d.shot:null)
+ racePanel.querySelector('[data-race="third"]').hidden=!series
+ racePanel.querySelector('[data-race="latest"]').textContent=series?'第一轮':isRound?'首球分解':'最新动作'
+ racePanel.querySelector('[data-race="history"]').textContent=series?'第二轮':isRound?'180 秒整场':'历史整场'
  if(entry){
-   $('#raceInfo').href='?start='+keys[i]+'#startup'
-   for(const b of racePanel.querySelectorAll('button'))b.setAttribute('aria-pressed',String((b.dataset.race==='latest')===!!liveMotion))
+   $('#raceInfo').href='?start='+keys[i]+(series?'&variant='+eventMovie.variant:'')+'#startup'
+   for(const b of racePanel.querySelectorAll('button'))b.setAttribute('aria-pressed',String(series?b.dataset.race===(raceModes[i]||'latest'):(b.dataset.race==='latest')===!!liveMotion))
  }
  const combo=isCombo()
  const ground=$('#groundClip')
  $('#ground').hidden=!full||![2,4].includes(i)
  if(!$('#ground').hidden){
     choosePickup()
-    $('#groundMethod').textContent=i===4?'上方历史赛程采用假设的 1 米供球台。本专项采用取球区中心地面球，尚未计入赛程成绩。':'上方原地运球的开场托球杆是模拟供球装置。此处单独演示无需供球装置的取球动作。'
+    $('#groundMethod').textContent=i===4&&(liveMotion||series)?'上方已接入地面自主取球，以下为独立方案对照。':i===4?'上方历史赛程采用假设的 1 米供球台。本专项采用取球区中心地面球，尚未计入赛程成绩。':'上方原地运球的开场托球杆是模拟供球装置。此处单独演示无需供球装置的取球动作。'
     if(location.hash==='#ground'&&!ground.dataset.visited){
        ground.dataset.visited='1'
        requestAnimationFrame(()=>{$('#ground').scrollIntoView();video.pause();ground.play().catch(()=>{})})
@@ -407,6 +476,13 @@ function show(i){
  historyTable(i)
  if(combo)showPreview();else if(full)fullStats(i);else legacyStats(i)
  if(liveMotion)raceDetail(liveMotion)
+ if(series){
+    const lead=document.createElement('div')
+    lead.className='raceSummary'
+    lead.textContent=['第一轮','第二轮','第三轮'][series.indexOf(eventMovie)]+' · '+seconds(eventMovie.time)+' 命中 · '+eventMovie.taps+' 拍 · 折算 '+seconds(eventMovie.adjusted)
+    $('.metrics').prepend(lead)
+    $('#hint').textContent='同场地、同一初始球位，三个筛选方案各跑一轮。下表按三轮中最快修正时间比较。'
+ }
  $('#relay').hidden=i!==0||!full
  $('#official').href=i===5?'https://rba.gdppnet.com/#/match/news/138':'https://rba.gdppnet.com/#/match/event/detail/'+[3,1,4,2,1881][i]
  $('#spacing').hidden=i!==2||!full
@@ -455,12 +531,13 @@ function show(i){
     }
     $('#hint').textContent='各模式单独计数。当前成绩总览保留交替运球纪录。'
  }
- const compact=liveMotion?.lite&&(matchMedia('(max-width: 860px)').matches||navigator.connection?.saveData)
- const fresh=liveMotion&&mediaBase+liveMotion.media.src
- video.poster=liveMotion?fresh+'.jpg?v='+liveMotion.media.sha:mediaPath+'.jpg'+stamp
+ const feed=liveMotion||eventMovie
+ const compact=feed?.lite&&(matchMedia('(max-width: 860px)').matches||navigator.connection?.saveData)
+ const fresh=feed&&mediaBase+feed.media.src
+ video.poster=feed?fresh+'.jpg?v='+feed.media.sha:mediaPath+'.jpg'+stamp
  $('#view').hidden=i>=3
  if(i<3)img.src=keys[i]+'-court.jpg'
- video.src=liveMotion?(compact?mediaBase+'lite/'+liveMotion.media.src+'.mp4?v='+liveMotion.lite.digest:fresh+'.mp4?v='+liveMotion.media.sha):mediaPath+'.mp4'+stamp
+ video.src=feed?(compact?mediaBase+'lite/'+feed.media.src+'.mp4?v='+feed.lite.digest:fresh+'.mp4?v='+feed.media.sha):mediaPath+'.mp4'+stamp
  if(i===5)$('#showDownload').href=video.src
  video.setAttribute('aria-label',liveMotion?liveMotion.title:titles[i]+(combo?'组合预演':'仿真回放'))
  updateClock()
@@ -497,9 +574,10 @@ video.onloadedmetadata=()=>{
  if(isCombo())$('#comboTime').textContent=seconds(video.duration)
 }
 video.onerror=()=>{
- if(liveMotion&&video.src.includes('/lite/')){
+ const feed=liveMotion||eventMovie
+ if(feed&&video.src.includes('/lite/')){
    const active=!video.paused
-   video.src=video.src.replace('/lite/','/').split('?')[0]+'?v='+liveMotion.media.sha
+   video.src=video.src.replace('/lite/','/').split('?')[0]+'?v='+feed.media.sha
    if(active)play()
    return
  }

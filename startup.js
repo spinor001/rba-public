@@ -5,12 +5,12 @@
  if(!host)return
  const params=new URLSearchParams(location.search)
  if((location.hash&&location.hash!=='#startup')||([...params.keys()].some(k=>['show','shots','drill','pick'].includes(k))&&!params.has('start')))return
- const res=await fetch('startup-view.json?v=20.14',{cache:'no-cache'})
+ const res=await fetch('startup-view.json?v=20.15',{cache:'no-cache'})
  if(!res.ok)throw Error('startup data unavailable')
  const data=await res.json(), remote=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':''
  host.innerHTML=`<div class="stHead"><h2>步态与自主取球</h2><span class="stTag">全身仿真</span><button type="button" id="startLatest" hidden>有新结果，点此更新</button><a download href="startup.json">下载训练记录</a></div>
  <div id="startPicks" class="stBar" role="group" aria-label="开场动作"></div>
- <div class="stPickVersion" id="startRevisions" hidden><span>取球与出手</span><button data-revision="flow" type="button">舒展步态</button><button data-revision="quick" type="button">新版</button><button data-revision="guarded" type="button">预压取球</button><button data-revision="first" type="button">原方案</button><span id="startTimeGain"></span></div>
+ <div class="stPickVersion" id="startRevisions" hidden><span>取球与出手</span><button data-revision="flow" type="button">舒展步态</button><button data-revision="quick" type="button">新版</button><button data-revision="guarded" type="button">预压取球</button><button data-revision="first" type="button">原方案</button><a id="startMatch" href="?match=shot#match">看 180 秒整场 ↗</a><span id="startTimeGain"></span></div>
  <div class="stPickVersion" id="startPattern" hidden role="group" aria-label="运球手选择">
  <span>拍球方式</span><button type="button" data-stroke="LR">左右交替</button><button type="button" data-stroke="L">左手</button><button type="button" data-stroke="R">右手</button>
  <label id="startLongWrap"><input type="checkbox" id="startLong">五分钟全程</label></div>
@@ -59,7 +59,7 @@
  const button=(label,callback)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=callback;return b}
  const first=data.firstPossessions
  const fast={shot:data.paceShot,three:{rack:data.rack.three,shot:data.shots.three,media:data.media.three,trace:data.traces.three}}
- const clips={pair:{relaxed:'舒展步态',fast:'快速走近'},tall:{side:'侧面全身',steps:'足部细节'},carry:{drill:'走近后运球',camera:'相机取球',pov:'第一视角',reclose:'收脚平衡'},layup:{squat:'深蹲取球',soft:'缓冲落地',swing:'配合摆臂',reference:'前版对照'}}
+ const clips={pair:{relaxed:'舒展步态',fast:'快速走近'},tall:{side:'侧面全身',steps:'足部细节'},carry:{direct:'窄站俯身',drill:'宽站后运球',camera:'相机取球',pov:'第一视角',reclose:'收脚平衡'},layup:{athletic:'第一轮 · 窄站',second:'第二轮',third:'第三轮',squat:'宽站对照',soft:'缓冲落地',swing:'配合摆臂',reference:'前版对照'}}
  clips.raise270=clips.raise260={steps:'走近深蹲',close:'近球深蹲',optical:'相机取球'}
  const activeChoice=Object.fromEntries(Object.entries(clips).map(([name,c])=>[name,Object.keys(c)[0]]))
  const requested=params.get('start'),version=params.get('variant')
@@ -150,6 +150,15 @@
        '观察支撑腿在身体经过脚掌上方时伸展、摆动腿屈膝，以及对侧手臂的前摆。此段以 1× 播放可查看实际步频。',
        '同一段 5.45 米通道走了 '+r.footsteps.reduce((x,y)=>x+y,0)+' 步，用时 '+secs(r.values.time)+'。首次建立接触后双脚同时无载 '+r.values.air+' 步，力矩截断 '+r.values.clipped+' 步。')
      test('步态实验','与走近球台片段相比，步态更直立，用时多 '+secs(r.values.time-w.values.time)+'，单脚支撑峰值由 '+fm(w.pressure,0)+' 增至 '+fm(r.pressure,0)+' N。当前罚球首球示范使用较快且支撑峰值较低的新版。')
+   }else if(key==='carry'&&activeChoice.carry==='direct'){
+     const shot=data.narrow.proof,a=shot.entryAudit,d=shot.stages
+     points=data.narrow.trace
+     cues=[['起步',.87],['到位',d.approach],['屈髋',d.contact-.75],['触球',d.contact],['举起',d.lift+.6],['松手',d.release],['回弹',d.first_bounce]]
+     title('地面取球 · 双脚间距',fm(a.widthM*100),'厘米',
+       [['到位步数',a.stepsWalk+' 步','6 步'],['走近用时',secs(d.approach),secs(data.stepIn.split*data.dt)],['走近中段屈膝',degree(a.kneeWalk)],['俯身阶段最大屈膝',degree(a.kneeMax)],['首次同时触球',secs(d.contact)],['双脚最小承重',fm(a.minFoot,0)+' N']],
+       '最后两步直接落在球前，双脚基本朝前。屈髋下探，双手夹起地面球，起身再放球。选“避障上篮”继续看同一条轨迹。',
+       '球放在取球区中心，距起点 1.389 米，沿用早期工程布置。实际球位由仿真设定。本片从空手直到第一次反弹，未使用视觉定位。')
+     test('动作仍在调整','首次触球时双膝约 '+degree(a.contactKnee[0])+'，躯干前倾 '+degree(a.contactPitch)+'。持球阶段脚底位移小于 '+mm(a.driftM+.000005)+'。模型腰部只可转向，仍在试验侧身取球。')
    }else if(walkingTap()){
      const c=data.carry,a=data.walkDribble.proof
      points=data.walkDribble.trace
@@ -239,7 +248,7 @@
      const blind=data.rackRobust.blind[key].summary.checked
      if(revision!=='first'){
        const result=data.pairedShots.independent[key].summary,pre=result.preflight01
-       const label=revision==='flow'?'这里的偏移组使用先前的接近动作，当前舒展版单独核验首球。':key==='shot'&&revision==='quick'?'本片采用更快的走近方案，仅验证标称单球。下列测试采用前版走近方案。':'本片为标称单球。'
+       const label=revision==='flow'?'这里的偏移组使用先前的接近动作。舒展版已另外完成 180 秒整场，见下方赛项回放。':key==='shot'&&revision==='quick'?'本片采用更快的走近方案，仅验证标称单球。下列测试采用前版走近方案。':'本片为标称单球。'
        test('另批偏移测试 · 空手至命中并站稳 '+pre.passed+' / '+pre.total+' 组',
             label+'单测取球 '+blind.passed+' / '+blind.total+' 组通过。再用 '+pre.total+' 个新起点测试完整首球，加入出手预演后严格通过数从 '+result.frozen.passed+' 增至 '+pre.passed+'。'+(pre.passed<pre.total?'有一球虽投进，但蓄力时脚底曾短暂失去承重。':'')+'另用备用补偿方案测试 '+data.reserveShots[key].summary.total+' 个新起点，通过 '+data.reserveShots[key].summary.passed+' 个，单独计数。未计入预演计算时间。')
      }else{
@@ -253,7 +262,15 @@
    }else if(key==='layup'){
      const run=data.routes[activeChoice.layup],a=data.layup,r=run.drive,p=r.phases
      points=run.trace
-     if(r.deep){
+     if(r.newEntry){
+       const a=r.newEntry,c=a.reference,s=run.loads
+       cues=[['走近',1.32],['屈髋',p.contact-.56],['双手触球',p.contact],['松手',r.floorRelease],['首拍',r.taps[0].contact],['首次抬脚',a.firstStepS],['过第一桶',p.passed_1],['过第二桶',p.passed_2],['收球',r.gather],['入筐',r.timing]]
+       title('避障上篮 · 第 '+(1+['athletic','second','third'].indexOf(activeChoice.layup))+' 轮命中',fm(r.timing,3),'秒',
+         [['折算用时',secs(r.corrected)],['脚距',fm(a.stanceWidthM*100)+' 厘米','51.0'],['走近中段屈膝',degree(c.kneeWalk)],['运球中段屈膝',degree(s.knee),'51.2°'],['左右交替',r.pushCount+' 拍'],['收球后换步',r.extraSteps[0]+r.extraSteps[1]+' 次'],['落地反力峰值',fm(s.landingN,0)+' N']],
+         '走 '+c.stepsWalk+' 步直接到球前。'+secs(p.contact)+' 双手触球，'+secs(r.taps[0].contact)+' 完成首拍，'+secs(a.firstStepS)+' 才迈步。收球后原地起跳投篮。',
+         '同场地三套已筛选的控制器复测。取球位置按取球区中心建模，距起点 1.389 米，比宽站对照远 9.4 厘米。球由仿真放置，未使用视觉定位。')
+       test('支撑与力矩检查','推进反力峰值 '+fm(s.driveSupportN,0)+' N。推进中双脚同时无载最长 '+fm(s.longestAirTicks*data.dt*1000,1)+' 毫秒，全程有 '+r.torqueLimitSteps+' 个积分步触及力矩上限。两套几何各检查 '+r.steps.toLocaleString('en-US')+' 步，未发现干涉。尚未做实机验证。')
+     }else if(r.deep){
        const d=r.deep,b=data.rapidRouteTest.summary,c=b.all
        cues=[['迈开',3.44],['深蹲捡球',d.firstTouch],['松手',r.floorRelease],['球触地',r.firstBounce],['首拍',r.taps[0].contact],['首次抬脚',d.firstUnloaded],['过障碍',p.passed_2],['收球',r.gather],['入筐',r.timing]]
        title('深蹲开场 · 标称单轮命中',fm(r.timing,3),'秒',
@@ -461,7 +478,7 @@
      if(key==='pair')data.media.pair=opt==='relaxed'?data.relaxedClips.pair:data.speedPair
      if(key==='tall')data.media.tall=data.relaxedClips[opt]
      if(key==='layup')data.media.layup=data.routes[opt].media
-     if(key==='carry')data.media.carry=walkingTap()?data.walkDribble.media:opt==='camera'?data.eyeTest.media:opt==='pov'?data.eyeTest.pov:data.balanceMedia
+     if(key==='carry')data.media.carry=opt==='direct'?data.narrow.media:walkingTap()?data.walkDribble.media:opt==='camera'?data.eyeTest.media:opt==='pov'?data.eyeTest.pov:data.balanceMedia
      if(key.startsWith('raise'))data.media[key]=opt==='optical'?data.opticalMedia[key]:data.takeoff[opt].variants[key].media
    }
    get('startPattern').hidden=key!=='dribble'
@@ -485,6 +502,7 @@
      get('startRevisions').querySelector('[data-revision="quick"]').textContent=key==='shot'?'快速走近':'预压取球'
      const option=revision==='flow'?data.flowShot:revision==='guarded'?data.guardedShot:(revision==='quick'?fast:first)[key]
      data.shots[key]=option.shot;data.rack[key]=option.rack;data.media[key]=option.media;data.traces[key]=option.trace
+     get('startMatch').hidden=key!=='shot'
      for(const b of get('startRevisions').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.revision===revision))
      get('startTimeGain').textContent=revision==='flow'?'与步态对照一致 · '+secs(option.rack.approach.time)+' 走近':revision==='first'?'原始记录':'比原方案缩短 '+secs(first[key].shot.score_s-option.shot.score_s)
    }

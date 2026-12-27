@@ -186,3 +186,14 @@
 #raceReplay button[aria-pressed="true"]{background:#153247;color:white;border-color:#153247}
 #raceInfo{font-size:.91em;color:#006e69;padding:.35em .18em}
 @media(max-width:500px){#raceReplay{gap:6px;font-size:14px}}
+
+#startMatch{font-weight:650;color:#006b65}
+#match{scroll-margin-top:12px}
+#shotMoments{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:7px}
+#shotMoments button{background:#ecf3f5;border-radius:7px;height:40px;color:#274352;font-weight:600;cursor:pointer}
+#shotMoments button[aria-pressed=true]{background:#006e69;color:#fff}
+#shotFocus{color:#006e69;font-weight:600}
+@media(max-width:640px){#shotMoments{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}}
+
+.raceSummary{color:#00685f;background:#e8f6f3;border-radius:8px;padding:.7em .88em;font-weight:600;line-height:1.6;margin-bottom:8px;font-size:15px}
+#raceReplay button[hidden]{display:none}
