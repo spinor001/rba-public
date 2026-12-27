@@ -418,14 +418,16 @@ function show(i){
  const series=entry?.rounds&&entry.version===d?.[keys[i]]?.sourceVersion?entry.rounds:null
  liveMotion=entry&&(raceModes[i]||(isRound?'history':'latest'))==='latest'?entry:null
  eventMovie=isRound&&!liveMotion?{media:entry.round,lite:entry.roundLite}:null
+ $('#runComparison').hidden=!series
  if(series){
+    if(!raceModes[i])raceModes[i]=['latest','history','third'][entry.default||0]
     liveMotion=null
     eventMovie=series[({latest:0,history:1,third:2})[raceModes[i]]??0]
  }
  shotsTimeline(eventMovie&&current===1?d.shot:null)
  racePanel.querySelector('[data-race="third"]').hidden=!series
- racePanel.querySelector('[data-race="latest"]').textContent=series?'第一轮':isRound?'首球分解':'最新动作'
- racePanel.querySelector('[data-race="history"]').textContent=series?'第二轮':isRound?'180 秒整场':'历史整场'
+ racePanel.querySelector('[data-race="latest"]').textContent=series?'第一轮 · 最快':isRound?'首球分解':'最新动作'
+ racePanel.querySelector('[data-race="history"]').textContent=series?'第二轮 · 减冲':isRound?'180 秒整场':'历史整场'
  if(entry){
    $('#raceInfo').href='?start='+keys[i]+(series?'&variant='+eventMovie.variant:'')+'#startup'
    for(const b of racePanel.querySelectorAll('button'))b.setAttribute('aria-pressed',String(series?b.dataset.race===(raceModes[i]||'latest'):(b.dataset.race==='latest')===!!liveMotion))
@@ -481,6 +483,19 @@ function show(i){
     lead.className='raceSummary'
     lead.textContent=['第一轮','第二轮','第三轮'][series.indexOf(eventMovie)]+' · '+seconds(eventMovie.time)+' 命中 · '+eventMovie.taps+' 拍 · 折算 '+seconds(eventMovie.adjusted)
     $('.metrics').prepend(lead)
+    const controls=$('#runChoices')
+    controls.replaceChildren()
+    for(const [j,row]of series.entries()){
+        const b=document.createElement('button')
+        b.type='button';b.className='trialCols';b.setAttribute('aria-pressed',String(row===eventMovie))
+        b.setAttribute('aria-label','第 '+(j+1)+' 轮，'+seconds(row.time)+'，推进峰值 '+Math.round(row.peak)+' 牛，手球峰值 '+Math.round(row.hand)+' 牛，落地峰值 '+Math.round(row.landing)+' 牛')
+        for(const v of ['第'+(j+1)+'轮',String(Math.round((row.time+1.e-9)*1000)/1000),Math.round(row.peak),Math.round(row.hand),Math.round(row.landing)]){
+            const cell=document.createElement('span');cell.textContent=v;b.append(cell)
+        }
+        b.onclick=()=>{raceModes[i]=['latest','history','third'][j];chosen=true;show(i);video.scrollIntoView({block:'center'})}
+        controls.append(b)
+    }
+    $('#runExplain').textContent='表中力值均为峰值。默认回放第二轮，较最快一轮多用 '+Math.round((series[1].time-series[0].time)*1000)+' 毫秒，推进峰值降低 '+Math.round(series[0].peak-series[1].peak)+' N。当前轮有 '+eventMovie.capped+' 个 0.5 毫秒积分步触及力矩上限，未在实机验证。'
     $('#hint').textContent='同场地、同一初始球位，三个筛选方案各跑一轮。下表按三轮中最快修正时间比较。'
  }
  $('#relay').hidden=i!==0||!full

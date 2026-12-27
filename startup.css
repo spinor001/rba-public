@@ -197,3 +197,11 @@
 
 .raceSummary{color:#00685f;background:#e8f6f3;border-radius:8px;padding:.7em .88em;font-weight:600;line-height:1.6;margin-bottom:8px;font-size:15px}
 #raceReplay button[hidden]{display:none}
+
+#runComparison .trialCols{display:grid;grid-template-columns:.84fr repeat(4,1fr);align-items:center;text-align:right;gap:4px;width:100%;line-height:1.5;font-size:15px;font-variant-numeric:tabular-nums;color:#254256;padding:10px 12px}
+#runComparison .trialCols>span:first-child{text-align:left}
+#runComparison div.trialCols{color:#637586;font-size:14px}
+#runChoices button{border:1px solid #e6edf0;background:#fafcfd;margin:0 0 6px;border-radius:8px;cursor:pointer}
+#runChoices button[aria-pressed=true]{background:#e2f4ef;color:#006b61;border-color:#529f94;font-weight:600}
+#runComparison #runExplain{margin:12px 0 0;line-height:1.64}
+@media(max-width:580px){#runComparison .trialCols{font-size:13px;padding:9px 5px;gap:2px}#runComparison div.trialCols{font-size:12px}}
