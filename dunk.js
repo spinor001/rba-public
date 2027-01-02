@@ -40,6 +40,15 @@
    #dunk #dkPoints{display:flex;gap:6px;margin-top:8px}
    #dunk #dkPoints button,#dunk #dkPoints a{flex:1;min-height:39px;text-align:center;display:flex;align-items:center;justify-content:center;color:#17524d;background:#eff6f4;border:1px solid #cfe3df;border-radius:7px;padding:6px 2px;font-size:14px;font-weight:600}
    #dunk #dkPoints button:hover,#dunk #dkPoints button[aria-pressed=true]{background:#d3eee8;color:#06473e}
+   #dkProof{margin-top:12px;padding:12px 14px;border:1px solid #d8e3e8;border-radius:10px;font-size:14px}
+   #dkProof .rimHeading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:15px}
+   #dkProof .rimHeading strong{color:#a23a12}
+   #dkProof .rimHeading strong.dkOk{color:#00675d}
+   #dkProof .tests{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 0 7px;gap:6px}
+   #dkProof .tests span{border-top:3px solid #d8e3e8;padding-top:6px;color:#40556b;font-size:13px}
+   #dkProof .tests span.ok{border-color:#008378}
+   #dkProof .tests b{display:block;margin-top:4px;color:#14283d}
+   #dkProof p{line-height:1.55;margin:6px 0 0;color:#42566c;font-size:14px}
    #dunk #dkPoints.carried{display:grid;grid-template-columns:repeat(3,1fr)}
    #dunk #dkRunStats{background:#eff6f4;border-radius:10px;padding:12px 14px;margin-top:10px;color:#133e3a}
    #dkRunStats div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -121,6 +130,11 @@
     <div><span>末段均速<b id="dkRunMean"></b></span><span>离地前向速度<b id="dkRunVx"></b></span><span>离地竖直速度<b id="dkRunVz"></b></span></div>
     <p id="dkRunText"></p>
    </aside>
+   <aside id="dkProof" hidden>
+    <div class="rimHeading"><b>比赛筐 2.60 m · 独立复算</b><strong id="dkRegResult"></strong></div>
+    <div class="tests" id="dkRegChecks"></div>
+    <p id="dkRegNote"></p>
+   </aside>
    <details id="dkSingle" hidden>
     <summary>换手特写 · 40 倍慢放</summary>
     <div class="dkPlayer"><video id="dkDetailFilm" controls muted playsinline preload="none" aria-label="双手转左手，按原始物理步慢放"></video></div>
@@ -192,6 +206,23 @@
     find('#dkDrills').hidden=!haveRun
     for(const b of section.querySelectorAll('[data-drill]'))b.setAttribute('aria-pressed',String(b.dataset.drill===(running?'run':farHand?'left':'ball')))
     const carried=a.mode==='carried'
+    const official=a.finishChecks?.find(r=>r.height===2.6)
+    find('#dkProof').hidden=!official
+    if(official){
+      const result=find('#dkRegResult')
+      result.textContent=official.dunk?'下扣穿圈':'尚未扣进'
+      result.classList.toggle('dkOk',official.dunk)
+      const checks=[['圈上控球',official.controlledAbove],['手向下压球',official.handPush],['向下穿圈',official.crossed]]
+      find('#dkRegChecks').replaceChildren(...checks.map(([name,ok])=>{
+        const cell=document.createElement('span'),value=document.createElement('b')
+        cell.classList.toggle('ok',ok);cell.textContent=name
+        value.textContent=ok?'已完成':'未完成';cell.append(value);return cell
+      }))
+      const shortfall=official.height-official.bottomPeak
+      const bottom='持球球底最高 '+official.bottomPeak.toFixed(3)+' 米，'+(shortfall>0?'距圈面还差 '+(100*shortfall).toFixed(1)+' 厘米。':'已达到圈面高度。')
+      const direction=official.releaseVz>0?'向上':official.releaseVz<0?'向下':''
+      text('#dkRegNote',bottom+'离手时球的竖直速度为'+direction+' '+Math.abs(official.releaseVz).toFixed(2)+' 米/秒。视频使用 2.70 米训练筐。')
+    }
     find('#dkRunStats').hidden=!carried
     if(carried){
       find('#dkPoints').prepend(...runMarks)
@@ -261,7 +292,7 @@
     for(const b of section.querySelectorAll('[data-mark]'))b.setAttribute('aria-pressed','false')
     const goal=a.goalM??1.5
     text('#dkOther',a.robotRise<goal?'距 '+goal.toFixed(1)+' 米升幅还差 '+((goal-a.robotRise)*100).toFixed(1)+' cm':'')
-    text('#dkCriteria',(a.criteria||'依据同一轮完整动作判定。起跳后需手控球到达篮圈上方、向下压球穿过篮圈，并在落地后站稳。')+(a.bodyClearance?' 本次持球净空 '+precise(a.bodyClearance)+'，含收腿动作。':''))
+    text('#dkCriteria',(a.criteria||'依据同一轮完整动作判定。起跳后需手控球到达篮圈上方、向下压球穿过篮圈，并在落地后站稳。')+(a.bodyClearance?' 本次持球时机身离地净空 '+precise(a.bodyClearance)+'，含收腿动作。':''))
     const stem=a.src||'dunk-'+id
     const small=!!a.src&&matchMedia('(max-width:860px)').matches
     const path=(remote||mediaBase)+stem
