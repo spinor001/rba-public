@@ -2,7 +2,7 @@
 const at=id=>document.getElementById(id), all=sel=>Array.from(document.querySelectorAll(sel))
 const v=at('vid'),plot=at('chart'),rate=at('rate'),bar=at('slider')
 const m=(n,d=3)=>Number(n).toFixed(d)
-const names={reach:'持球起跳'}
+const names={reach:'原地持球起跳',long:'远距持球起跳'}
 const qs=new URLSearchParams(location.search)
 const mediaRoot=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':'../'
 let data,key,x,kind='z',cursor=0,marks=[],source='',blob='',job=null,version=0,seq=0,loop=0,lastVal='',didPlay=true
@@ -125,9 +125,9 @@ function choose(next,auto=true){
  at('value').textContent=m(x.ballPeak)
  const gap=x.rims[0]+x.radius-x.ballPeak
  at('lead').textContent=gap>0?'球底距篮圈还差 '+m(100*gap,1)+' 厘米':'球底已越过篮圈高度'
- const stats=[['机器人质心升幅',m(x.robotRise)+' 米'],['机器人质心最高点',m(x.robotApex)+' 米'],['身体最高时的球心',m(x.ballAtRobotApex)+' 米'],['离地竖直速度',m(x.robotVz,2)+' m/s'],['腾空时间',m(x.flight*1000,1)+' 毫秒'],['落地竖向峰值',m(x.force/1000,2)+' kN']]
+ const stats=[['起跳距圈心',m(x.standoffM)+' 米'],['腾空前移',m(x.travelM)+' 米'],['机器人质心升幅',m(x.robotRise)+' 米'],['机器人质心最高点',m(x.robotApex)+' 米'],['身体最高时的球心',m(x.ballAtRobotApex)+' 米'],['离地竖直速度',m(x.robotVz,2)+' m/s'],['腾空时间',m(x.flight*1000,1)+' 毫秒'],['落地竖向峰值',m(x.force/1000,2)+' kN']]
  at('stats').innerHTML=stats.map(([k,n])=>'<div><dt>'+k+'</dt><dd>'+n+'</dd></div>').join('')
- at('notice').textContent='落地后再次腾空 '+x.after+' 步。全程有 '+x.saturated+' 个采样达到力矩上限，峰值正机械功率 '+m(x.powerW/1000,2)+' kW。'
+ at('notice').textContent=(x.after?'落地后再次腾空。':'触地后未再腾空。')+'全程有 '+x.saturated+' 个采样达到力矩上限，峰值正机械功率 '+m(x.powerW/1000,2)+' kW。'
  at('sampling').textContent='曲线按 10 毫秒取点，地面反力取区间峰值。回放每秒 '+x.media.fps+' 帧。关键时刻取自完整轨迹，与最近的视频帧有毫秒级时差。'
  at('sha').textContent='关节力矩 SHA-256　'+x.tauSHA256
  plot.setAttribute('aria-valuemin',x.fromS);plot.setAttribute('aria-valuemax',endTime())
@@ -151,7 +151,11 @@ async function main(){
  const response=await fetch('measure.json',{cache:'no-cache'})
  if(!response.ok)throw Error('data')
  data=await response.json()
- const p=data.modes.reach
+ const selection=qs.get('takeoff')==='long'?'long':'reach'
+ const p=data.modes[selection]
+ document.querySelector('h1').textContent=names[selection]+'与落地'
+ document.title=names[selection]+' · Linxai 灵锶篮球队'
+ at('returnDunk').href=selection==='long'?'../?takeoff=long#dunk':'../#dunk'
  at('analysis').textContent='质心从离地时的 '+m(p.robotAtTakeoff)+' 米升到 '+m(p.robotApex)+' 米。身体到达最高点时，'+(p.holdingAtRobotApex?'双手仍在托球，':'球已离手，')+'球心高 '+m(p.ballAtRobotApex)+' 米。身体与持球峰值相隔 '+m(Math.abs(p.apex-p.robotApexS)*1000,1)+' 毫秒。'
  at('attempts').textContent='球心最低目标为 '+m(p.minimumHeldM,2)+' 米，挑战 '+m(p.challengeHeldM,2)+' 米。双手同时受力才能计入持球高度。以机器人自身的质心升幅衡量跳高。'
  at('gap').textContent='球半径为 11 厘米。整球越过圈高需要球心超过 '+m(p.rims[0]+p.radius,2)+' 米。放球时球心距篮圈中心的水平距离为 '+m(p.releaseGapM*100,1)+' 厘米。'+(p.passed?'完成灌篮。':'尚未完成控球下压入筐。')
@@ -179,6 +183,6 @@ async function main(){
  plot.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();frame(e.key==='ArrowRight'?1:-1)}}
  at('fs').onclick=()=>{if(v.requestFullscreen)v.requestFullscreen().catch(()=>{});else v.webkitEnterFullscreen?.()}
  new ResizeObserver(graph).observe(plot)
- choose('reach',!qs.has('pause'))
+ choose(selection,!qs.has('pause'))
 }
 main().catch(e=>{console.error(e);say('读取轨迹失败，请刷新重试。')})

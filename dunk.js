@@ -28,7 +28,8 @@
    #dunk .dkResult.dkOk{color:#096459}
    #dunk #dkReason,#dunk #dkNotes{overflow-wrap:anywhere;font-size:15px}
    #dunk #dkReason{color:#263c50;margin-top:5px}
-   #dunk .dkReadings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:13px 0;border:solid #dce2e7;border-width:1px 0}
+   #dunk .dkReadings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 6px;padding:13px 0;border:solid #dce2e7;border-width:1px 0}
+   #dunk .dkReadings .lane strong{color:#335066;font-size:17px}
    #dunk .dkReadings strong{font:700 clamp(18px,2vw,24px) Arial;display:block;letter-spacing:-.4px;white-space:nowrap}
    #dunk .dkReadings small{font:14px system-ui;color:#4c6074;display:block;margin-bottom:4px}
    #dunk .dkMeter{border-bottom:1px solid #dce2e7;padding-bottom:12px}
@@ -97,6 +98,9 @@
       <div><small id="dkBallName">持球球心峰值</small><strong id="dkBall"></strong></div>
       <div><small>质心上升</small><strong id="dkHand"></strong></div>
       <div><small>质心最高点</small><strong id="dkJump"></strong></div>
+      <div class="lane"><small>起跳距圈心</small><strong id="dkStandoff"></strong></div>
+      <div class="lane"><small>腾空前移</small><strong id="dkTravel"></strong></div>
+      <div class="lane"><small>落地竖向峰值</small><strong id="dkImpact"></strong></div>
     </div>
     <div id="dkBody"></div>
     <div class="dkMeter" id="dkMeter" hidden>
@@ -125,8 +129,7 @@
   const meters = x => Number.isFinite(x)? x.toFixed(2)+' m':'—'
   const key=k=>k+'-train'
   const label=a=>'训练筐 '+meters(a.height)
-  const status = a => a.passed===true?'通过':a.passed===false?'尚未扣进':'待验证'
-  let data={}, kind='stand', mediaBase='', signature='', tag='',current=null,activeSrc='',clipJob=null,clipURL='',seek=0
+  let data={}, kind=new URLSearchParams(location.search).get('takeoff')==='long'?'long':'stand', mediaBase='', signature='', tag='',current=null,activeSrc='',clipJob=null,clipURL='',seek=0
   const available=k=>data[key(k)]?.height===2.70
   function setSpeed(){v.defaultPlaybackRate=v.playbackRate=Number(find('#dkRate').value)}
   find('#dkRate').onchange=setSpeed
@@ -140,7 +143,8 @@
   function show(play=false){
     if(!available(kind)) kind=Object.keys(names).find(available)
     const id=key(kind),a=data[id]
-    find('#dkCurve').hidden=kind!=='stand'
+    find('#dkCurve').hidden=kind==='approach'
+    find('#dkCurve').href=kind==='long'?'jump/?takeoff=long':'jump/'
     current=a
     seek++
     if(clipJob)clipJob.abort()
@@ -163,6 +167,9 @@
     text('#dkBall',precise(a.ball))
     text('#dkHand',precise(a.robotRise))
     text('#dkJump',precise(a.robotApex))
+    text('#dkStandoff',precise(a.standoffM))
+    text('#dkTravel',precise(a.travelM))
+    text('#dkImpact',(a.forceN/1000).toFixed(2)+' kN')
     text('#dkBody',a.robotAtTakeoff!=null?'离地时机器人质心高 '+precise(a.robotAtTakeoff)+'。'+(a.ballAtRobotApex!=null?'身体最高时，'+(a.holdingAtRobotApex?'双手托球，':'球已离手，')+'球心高 '+precise(a.ballAtRobotApex)+'。':''):'')
     find('#dkMeter').hidden=!hasGrip
     if(hasGrip){
@@ -178,7 +185,7 @@
         el.append(val);return el
       }))
     }
-    text('#dkNotes',a.details||'')
+    text('#dkNotes',a.laneM?'离地竖直速度 '+a.robotVz.toFixed(2)+' 米/秒，腾空 '+a.flightS.toFixed(3)+' 秒。落地后双脚持续承重。':a.details||'')
     find('#dkPoints').hidden=!a.version
     for(const b of section.querySelectorAll('[data-mark]'))b.setAttribute('aria-pressed','false')
     text('#dkOther',a.robotRise<1?'质心升幅距 1 米还差 '+((1-a.robotRise)*100).toFixed(1)+' cm':'')
@@ -223,7 +230,12 @@
   v.addEventListener('play',()=>{for(const k of section.querySelectorAll('[data-mark]'))k.setAttribute('aria-pressed','false')})
   for(const btn of kinds)btn.onclick=()=>{
     if(kind===btn.dataset.kind&&v.src===new URL(activeSrc,location.href).href&&activeSrc.includes('lite/')===matchMedia('(max-width:860px)').matches)return
-    kind=btn.dataset.kind;show(true)
+    kind=btn.dataset.kind
+    const url=new URL(location.href)
+    if(kind==='long')url.searchParams.set('takeoff','long')
+    else url.searchParams.delete('takeoff')
+    url.hash='dunk';history.replaceState(null,'',url)
+    show(true)
   }
   const remote=/\.(chatgpt\.site|github\.io)$/.test(location.hostname)?'https://rba.spinor4d.com/':''
   async function refresh(src){
