@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b2132">
+<title>启发式步态实验 · 灵锶篮球队</title>
+<link rel="stylesheet" href="walk.css?v=2">
+</head>
+<body>
+<header><div class="shell">
+ <a href="../" class="brand"><strong>Linxai</strong><span>灵锶智能</span></a>
+ <a href="../" class="home"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="1.5"/><path d="M12 5v14M2 9h4v6H2M22 9h-4v6h4"/><circle cx="12" cy="12" r="2.6"/></svg>篮球训练场</a>
+</div></header>
+<main class="shell">
+ <section class="heading">
+  <div><div class="rubric">CASBOT 02 <i></i> 全身运动控制</div>
+   <h1>启发式步态实验</h1></div>
+  <div class="meta"><span>52 kg · 27 个关节</span><span>MuJoCo · 2,000 Hz</span></div>
+ </section>
+ <div class="mode" id="modes" role="group" aria-label="选择实验"></div>
+ <div class="bench">
+  <div class="playbox" id="box">
+   <div class="media" id="media">
+    <video id="film" muted playsinline preload="auto" poster="shot.jpg" aria-label="机器人全身仿真回放"></video>
+    <div id="labels"><span id="lName" class="old"></span><span id="rName" class="fresh"></span></div>
+    <div id="frozen" hidden><strong id="fellTitle">原版已停止</strong><span id="fellInfo"></span></div>
+    <div id="push" hidden>侧推</div>
+    <div id="dist"><span id="lDist"></span><span id="rDist"></span></div>
+    <p id="failure" hidden role="alert"></p>
+   </div>
+   <div class="controls">
+    <input type="range" value="0" step=".001" min="0" max="20" id="scrub" aria-label="回放进度">
+    <div class="controlrow">
+     <button id="play" aria-label="播放">
+      <svg id="playSvg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>
+      <svg id="pauseSvg" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+     </button>
+     <button id="back" aria-label="上一帧" title="上一帧"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h2v16H4zm15 0L7 12l12 8z"/></svg></button>
+     <button id="forward" aria-label="下一帧" title="下一帧"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 4h2v16h-2zM5 4l12 8-12 8z"/></svg></button>
+     <time id="time"></time>
+     <label class="picker"><select id="rate" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select>
+     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></label>
+     <button id="full" aria-label="全屏" title="全屏"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    </div>
+   </div>
+  </div>
+  <aside>
+   <div class="topline"><h2 id="name">直行动作对照</h2><small class="status" id="status" hidden></small></div>
+   <div class="number"><strong id="highlight">—</strong> <span id="unit"></span></div>
+   <p id="intro"></p>
+   <div class="compare" id="metrics"></div>
+   <p class="footnote" id="note"></p>
+  </aside>
+ </div>
+ <div class="timeline" id="moments" role="group" aria-label="关键时刻"></div>
+ <section class="card readings">
+  <div class="secthead"><h2>运动曲线</h2><div class="mode small" role="group" aria-label="切换测量值" id="lines"></div></div>
+  <div class="legend" id="legend"></div>
+  <canvas id="plot" role="slider" tabindex="0" aria-label="定位到曲线所示时刻，方向键可逐帧移动" aria-valuemin="0"></canvas>
+  <p class="muted" id="axisNote"></p>
+ </section>
+ <section class="card" id="series" hidden>
+  <div class="secthead"><h2>整场罚球时间表</h2><div class="badge" id="seriesTop"></div></div>
+  <p class="explain" id="seriesExpl"></p>
+  <div class="matrix" id="shots" aria-label="逐球查看入筐时间" role="group"></div>
+  <p id="shotDetail" aria-live="polite"></p>
+  <p class="muted" id="seriesBound"></p>
+ </section>
+ <section class="card" id="sample" hidden>
+  <div class="secthead"><h2 id="sampleTitle">未参与调参的测试</h2><div id="sampleModes" class="mode small" role="group" aria-label="测试批次"></div></div>
+  <p id="conditions" class="explain"></p>
+  <div id="summaries"></div>
+  <div class="matrix" id="matrix"></div>
+  <p id="trial" aria-live="polite"></p><p class="muted" id="trialNote"></p>
+  <p id="capacity" class="muted"></p>
+ </section>
+ <section class="card method">
+  <h2>控制器怎样学走路</h2>
+  <div class="notes">
+   <div><h3>观察支撑</h3><p>用机器人各部件的位置、速度和质量计算质心。根据脚的位置和接触状态，区分承重的脚和向前摆动的脚。</p></div>
+   <div><h3>计算力矩</h3><p>用加权最小二乘法同时求关节加速度和脚底受力。仿真只向关节下发力矩，脚与地面的实际接触由 MuJoCo 计算。</p></div>
+   <div><h3>从失败中调参</h3><p>RTX 5070 生成和比较候选参数，CPU 做物理积分。先看落点、足底受力和力矩余量，再用未参与调参的样本复测。</p></div>
+  </div>
+  <details id="constants">
+   <summary>查看直行程序的九个参数</summary>
+   <p class="muted">符号沿用原程序。参数有不同的量纲，复算文件保留完整精度。</p>
+   <div class="table"><table><thead><tr><th>作用</th><th>原参数</th><th>优化后</th></tr></thead><tbody id="gainRows"></tbody></table></div>
+  </details>
+  <details open>
+   <summary>判定口径与适用范围</summary>
+   <p>直行实验按上游方式从双脚接触地面开始，行走 20 秒或在质心降到初值 60% 以下时提前停止。计时采用 0.5 毫秒步长，原循环可能多执行一步。完整跑完后，还要检查双脚是否同时失去承重、力矩有无触限、关节有无越界及是否发生非预期碰撞。</p>
+   <p>直行实验移植了 Optimax14 的 977 字节程序。罚球取球提速单独调整步长、节拍和协调力矩。侧推测试在原姿态反馈上增加全身纠偏和短时受力预判。“快步侧推”再把同一套纠偏参数用到两套快步上。</p>
+   <p>外力只作用于骨盆，等效速度变化等于冲量除以 52 公斤。预判基于上一步估计的外力。50 组初次侧推的对照中，机器人都在受力后的下一步才改变指令。这里的 0.5 毫秒是仿真步长，实机计算延迟未经验证。</p>
+   <p>走近段从静止出发，检查落脚数量、支撑、关节限制、碰撞、球位和停稳。要求停位误差小于 14 毫米，末段速度小于 0.065 m/s。支撑阶段任一采样两脚同时无载都算未通过。投篮允许出手后的短暂离地，另查落地、踩线与入筐。走近时的单脚峰值 900 N 是高效步态的附加目标。</p>
+   <p>这里采用双臂各 7 轴的自由基座模型，简化了惯量、掌指接触和驱动性能。鞋底由物理接触盒表示，回放显示外壳。控制器知道仿真状态，部分决策需要预演。结果仅限仿真，不代表实机安全或正式比赛成绩。</p>
+  </details>
+ </section>
+ <footer><div>灵锶篮球队 · RBA 训练场</div><a id="reference" href="https://github.com/Optimax14/robotics-in-977-bytes" target="_blank" rel="noopener">Optimax14 · 977 字节控制器</a><a download="linxai-heuristic-trials.json" href="results.json">下载实验数据</a></footer>
+</main>
+<script src="walk.js?v=2"></script>
+</body></html>
