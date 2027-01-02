@@ -79,7 +79,7 @@
     #dunk .dkResult{font-size:20px}
     #dunk .dkReadings small{font-size:14px}
    }
-   @media(max-width:360px){#dunk .dkSwitch button{font-size:13px}#dunk .dkReadings strong{font-size:17px}}
+   @media(max-width:360px){#dunk #dkDrills button{padding:7px 8px;font-size:13px}#dunk .dkSwitch button{font-size:13px}#dunk .dkReadings strong{font-size:17px}}
   </style>
   <div class="dkLine"><h2 id="dkTitle">灌篮训练</h2><span class="tag">队内仿真 · 不计赛分</span></div>
   <p style="margin:12px 0">目标是持球越过篮圈、向下扣入，再缓冲落地站稳。<a id="dkCurve" style="color:#006d62;font-weight:650" href="jump/?mode=reach">查看起跳曲线 ↗</a></p>
@@ -91,7 +91,8 @@
    </div>
   </div>
   <div id="dkDrills" role="group" aria-label="远距训练项目" hidden>
-    <button type="button" data-drill="ball">持球起跳</button>
+    <button type="button" data-drill="ball">双手举球</button>
+    <button type="button" data-drill="left" hidden>单手试扣</button>
     <button type="button" data-drill="run">无球助跑</button>
   </div>
   <div class="grid">
@@ -169,12 +170,15 @@
     if(!available(kind)) kind=Object.keys(names).find(available)
     const id=key(kind),entry=data[id]
     const haveRun=kind==='long'&&entry.runup?.mode==='unloaded'
-    const running=haveRun&&new URLSearchParams(location.search).get('drill')==='run'
-    const a=running?entry.runup:entry
+    const drill=new URLSearchParams(location.search).get('drill')
+    const running=haveRun&&drill==='run'
+    const farHand=kind==='long'&&entry.left?.mode==='far-left'&&drill==='left'
+    const a=running?entry.runup:farHand?entry.left:entry
+    find('[data-drill="left"]').hidden=!entry.left
     find('#dkDrills').hidden=!haveRun
-    for(const b of section.querySelectorAll('[data-drill]'))b.setAttribute('aria-pressed',String((b.dataset.drill==='run')===running))
+    for(const b of section.querySelectorAll('[data-drill]'))b.setAttribute('aria-pressed',String(b.dataset.drill===(running?'run':farHand?'left':'ball')))
     find('[data-mark="ballPeakS"]').hidden=running
-    find('#dkCurve').hidden=running||kind==='approach'||kind==='single'
+    find('#dkCurve').hidden=running||farHand||kind==='approach'||kind==='single'
     find('#dkCurve').href=kind==='long'?'jump/?takeoff=long':'jump/'
     current=a
     detail.pause()
@@ -192,8 +196,8 @@
       btn.setAttribute('aria-pressed',kind===btn.dataset.kind)
     }
     text('#dkLabel',label(a))
-    text('#dkEvent',running?'远距起跳 · 无球助跑':names[kind])
-    text('#dkPhase',running?'无球助跑':kind==='stand'?'双臂举球':names[kind])
+    text('#dkEvent',running?'远距起跳 · 无球助跑':farHand?'远距起跳 · 单手试扣':names[kind])
+    text('#dkPhase',running?'无球助跑':farHand?'远距单手':kind==='stand'?'双臂举球':names[kind])
     text('#dkCount',a.version?'MuJoCo · 50 帧/秒':'')
     text('#dkPassed',running?'助跑起跳，落地站稳':a.passed?'控球灌篮成功':'尚未扣进')
     find('#dkPassed').classList.toggle('dkOk',a.passed===true)
@@ -234,7 +238,7 @@
     const path=(remote||mediaBase)+stem
     v.pause()
     find('#dkVideoError').hidden=true
-    v.setAttribute('aria-label',(running?'无球助跑':names[kind])+' · '+label(a)+'仿真回放')
+    v.setAttribute('aria-label',(running?'无球助跑':farHand?'远距单手':names[kind])+' · '+label(a)+'仿真回放')
     v.poster=path+'.jpg?v='+(a.media?.poster.slice(0,12)||tag)
     activeSrc=(remote||mediaBase)+(small?'lite/':'')+stem+'.mp4?v='+(a.media?.[small?'lite':'hd'].slice(0,12)||tag)
     v.src=activeSrc
@@ -270,7 +274,7 @@
   for(const btn of section.querySelectorAll('[data-drill]'))btn.onclick=()=>{
     if(kind!=='long'||btn.getAttribute('aria-pressed')==='true')return
     const url=new URL(location.href)
-    if(btn.dataset.drill==='run')url.searchParams.set('drill','run')
+    if(btn.dataset.drill!=='ball')url.searchParams.set('drill',btn.dataset.drill)
     else url.searchParams.delete('drill')
     url.hash='dunk';history.replaceState(null,'',url)
     show(true)
