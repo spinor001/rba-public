@@ -40,6 +40,15 @@
    #dunk #dkPoints{display:flex;gap:6px;margin-top:8px}
    #dunk #dkPoints button,#dunk #dkPoints a{flex:1;min-height:39px;text-align:center;display:flex;align-items:center;justify-content:center;color:#17524d;background:#eff6f4;border:1px solid #cfe3df;border-radius:7px;padding:6px 2px;font-size:14px;font-weight:600}
    #dunk #dkPoints button:hover,#dunk #dkPoints button[aria-pressed=true]{background:#d3eee8;color:#06473e}
+   #dkSingle{margin-top:12px;background:#f0f6f6;border-radius:10px;padding:10px 12px}
+   #dkSingle summary{color:#075d57;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+   #dkSingle summary:after{content:"展开慢放 ＋";font-size:13px}
+   #dkSingle[open] summary:after{content:"收起 −"}
+   #dkSingle .dkPlayer{margin:9px 0}
+   #dkSingle .measure{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+   #dkSingle output{color:#006b60;font-weight:650}
+   #dkSingle button{background:white;border:1px solid #abcac8;border-radius:6px;padding:6px 9px;color:#075d57;font-size:14px}
+   #dkSingle p{font-size:13px;color:#45566c;margin:6px 0}
    #dunk [hidden]{display:none!important}
    #dunk #dkHand{color:#007365}
    #dunk #dkPhase{position:absolute;top:12px;right:12px;color:white;background:#0e253dda;font:600 13px/1.5 system-ui;padding:5px 9px;border-radius:6px;pointer-events:none}
@@ -75,6 +84,7 @@
    <div class="dkSwitch" role="group" aria-label="灌篮动作">
      <button type="button" data-kind="stand">原地起跳</button>
      <button type="button" data-kind="approach">运球后起跳</button><button type="button" data-kind="long">远距起跳</button>
+     <button type="button" data-kind="single" hidden>单手试扣</button>
    </div>
   </div>
   <div class="grid">
@@ -90,6 +100,13 @@
     <button data-mark="ballPeakS">持球最高</button>
     <button data-mark="touchS">落地</button>
    </div>
+   <details id="dkSingle" hidden>
+    <summary>换手特写 · 40 倍慢放</summary>
+    <div class="dkPlayer"><video id="dkDetailFilm" controls muted playsinline preload="none" aria-label="双手转左手，按原始物理步慢放"></video></div>
+    <div class="measure"><output id="dkSoloState"></output><span id="dkSoloLoads"></span></div>
+    <p>每帧对应 0.5 毫秒。下方按钮可定位到实际受力时刻。</p>
+    <div class="measure"><button data-event="on">右手松开</button><button data-event="peak">左手触球最高</button><button data-event="off">球离手</button></div>
+   </details>
    </div>
    <div class="dkValues" aria-live="polite">
     <div class="dkLine"><h3 id="dkEvent"></h3><span class="meta" id="dkCount"></span></div>
@@ -123,13 +140,14 @@
   anchor.before(section)
   const find = s => section.querySelector(s)
   const v = find('#dkVideo')
-  const names = {stand:'原地起跳',approach:'运球后起跳',long:'远距起跳'}
+  const names = {stand:'原地起跳',approach:'运球后起跳',long:'远距起跳',single:'单手试扣'}
   const kinds = [...section.querySelectorAll('[data-kind]')]
   const text = (s,x) => {find(s).textContent=x}
   const meters = x => Number.isFinite(x)? x.toFixed(2)+' m':'—'
   const key=k=>k+'-train'
   const label=a=>'训练筐 '+meters(a.height)
-  let data={}, kind=new URLSearchParams(location.search).get('takeoff')==='long'?'long':'stand', mediaBase='', signature='', tag='',current=null,activeSrc='',clipJob=null,clipURL='',seek=0
+  const initialKind=new URLSearchParams(location.search).get('takeoff')
+  let data={}, kind=Object.hasOwn(names,initialKind)?initialKind:'stand', mediaBase='', signature='', tag='',current=null,activeSrc='',clipJob=null,clipURL='',seek=0
   const available=k=>data[key(k)]?.height===2.70
   function setSpeed(){v.defaultPlaybackRate=v.playbackRate=Number(find('#dkRate').value)}
   find('#dkRate').onchange=setSpeed
@@ -143,9 +161,15 @@
   function show(play=false){
     if(!available(kind)) kind=Object.keys(names).find(available)
     const id=key(kind),a=data[id]
-    find('#dkCurve').hidden=kind==='approach'
+    find('#dkCurve').hidden=kind==='approach'||kind==='single'
     find('#dkCurve').href=kind==='long'?'jump/?takeoff=long':'jump/'
     current=a
+    detail.pause()
+    if(detailURL)URL.revokeObjectURL(detailURL)
+    detailURL=''
+    drawer.open=false;drawer.hidden=!a.detail
+    detail.removeAttribute('src');detail.load()
+    if(a.detail)detail.poster=(remote||mediaBase)+a.detail.src+'.jpg?v='+a.detail.poster.slice(0,12)
     seek++
     if(clipJob)clipJob.abort()
     if(clipURL)URL.revokeObjectURL(clipURL)
@@ -163,14 +187,15 @@
     text('#dkReason',a.reason||'')
     const hasGrip=Number.isFinite(a.comRise)
     const precise=n=>Number.isFinite(n)?n.toFixed(3)+' m':'—'
-    text('#dkBallName',hasGrip?'持球球心峰值':'自由球峰值')
+    text('#dkBallName',a.detail?'左手触球峰值':hasGrip?'持球球心峰值':'自由球峰值')
+    text('[data-mark="ballPeakS"]',a.detail?'左手最高':'持球最高')
     text('#dkBall',precise(a.ball))
     text('#dkHand',precise(a.robotRise))
     text('#dkJump',precise(a.robotApex))
     text('#dkStandoff',precise(a.standoffM))
     text('#dkTravel',precise(a.travelM))
     text('#dkImpact',(a.forceN/1000).toFixed(2)+' kN')
-    text('#dkBody',a.robotAtTakeoff!=null?'离地时机器人质心高 '+precise(a.robotAtTakeoff)+'。'+(a.ballAtRobotApex!=null?'身体最高时，'+(a.holdingAtRobotApex?'双手托球，':'球已离手，')+'球心高 '+precise(a.ballAtRobotApex)+'。':''):'')
+    text('#dkBody',a.robotAtTakeoff!=null?'离地时机器人质心高 '+precise(a.robotAtTakeoff)+'。'+(a.ballAtRobotApex!=null?'身体最高时，'+(a.holdingAtRobotApex?(a.detail?'左手触球，':'双手托球，'):'球已离手，')+'球心高 '+precise(a.ballAtRobotApex)+'。':''):'')
     find('#dkMeter').hidden=!hasGrip
     if(hasGrip){
       const held=a.heldBallAtContact??a.ball,z=held-.11,delta=a.height-z
@@ -232,12 +257,51 @@
     if(kind===btn.dataset.kind&&v.src===new URL(activeSrc,location.href).href&&activeSrc.includes('lite/')===matchMedia('(max-width:860px)').matches)return
     kind=btn.dataset.kind
     const url=new URL(location.href)
-    if(kind==='long')url.searchParams.set('takeoff','long')
+    if(kind!=='stand')url.searchParams.set('takeoff',kind)
     else url.searchParams.delete('takeoff')
     url.hash='dunk';history.replaceState(null,'',url)
     show(true)
   }
   const remote=/\.(chatgpt\.site|github\.io)$/.test(location.hostname)?'https://rba.spinor4d.com/':''
+  const drawer=find('#dkSingle'),detail=find('#dkDetailFilm')
+  let detailURL=''
+  function displayLoad(t){
+    const d=current?.detail
+    if(!d)return
+    const i=Math.max(0,Math.min(d.frames-1,Math.floor(t*d.fps+1e-5)))
+    const [l,r]=d.pressure[i]
+    text('#dkSoloState',i<d.on?'双手触球':i<d.off?'仅左手触球':'已离手')
+    text('#dkSoloLoads','左 '+l.toFixed(1)+' N　右 '+r.toFixed(1)+' N')
+  }
+  drawer.ontoggle=async()=>{
+    if(!drawer.open){detail.pause();return}
+    v.pause()
+    const shot=current,d=shot.detail
+    try{
+      if(!detailURL){
+        const resp=await fetch((remote||mediaBase)+d.src+'.mp4?v='+d.sha.slice(0,12))
+        if(!resp.ok)throw Error('detail')
+        const file=await resp.blob()
+        if(current!==shot||!drawer.open||detailURL)return
+        detailURL=URL.createObjectURL(file);detail.src=detailURL
+      }
+      detail.playbackRate=1
+      detail.play().catch(()=>{})
+    }catch{if(shot===current)text('#dkSoloState','特写载入失败')}
+  }
+  const drawDetail=(_,info)=>{
+    if(detail.paused)return
+    displayLoad(info.mediaTime)
+    detail.requestVideoFrameCallback(drawDetail)
+  }
+  detail.onplaying=()=>detail.requestVideoFrameCallback?.(drawDetail)
+  detail.ontimeupdate=detail.onseeked=()=>displayLoad(detail.currentTime)
+  for(const b of drawer.querySelectorAll('button'))b.onclick=()=>{
+    const d=current.detail
+    if(detail.readyState<1)return
+    detail.pause();detail.currentTime=d[b.dataset.event]/d.fps
+    displayLoad(detail.currentTime)
+  }
   async function refresh(src){
     try{
       const res=await fetch(src+'dunks.json',{cache:'no-store',signal:AbortSignal.timeout(15000)})
