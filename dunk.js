@@ -56,6 +56,12 @@
    #dkRunStats b{font-size:17px;color:#00675d;font-variant-numeric:tabular-nums}
    #dkRunStats p{margin:9px 0 0;line-height:1.6;font-size:14px}
    @media(max-width:440px){#dunk #dkRunStats{padding:11px 9px}#dkRunStats span{font-size:12px}#dkRunStats b{font-size:14px}}
+   #dkUpper{margin-top:12px;padding:12px;background:#eef5f7;border-radius:10px;color:#173248;scroll-margin-top:18px}
+   #dkUpper summary{cursor:pointer;color:#0e635c;font-size:15px;font-weight:650}
+   #dkUpper p{font-size:14px;line-height:1.65;margin:9px 0}
+   #dkUpper .actions{display:flex;gap:5px;margin:8px 0}
+   #dkUpper button{flex:1;font-size:13px;font-weight:600;background:white;color:#135c55;border:1px solid #bdcdce;border-radius:6px;padding:7px 0}
+   #dkUpper .note{color:#465e71;font-size:13px}
    #dkSingle{margin-top:12px;background:#f0f6f6;border-radius:10px;padding:10px 12px}
    #dkSingle summary{color:#075d57;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
    #dkSingle summary:after{content:"展开慢放 ＋";font-size:13px}
@@ -135,6 +141,13 @@
     <div class="tests" id="dkRegChecks"></div>
     <p id="dkRegNote"></p>
    </aside>
+   <details id="dkUpper" hidden>
+    <summary>左掌下压与撤手 · 预置实验 · 20 倍慢放</summary>
+    <p id="dkUpperStart"></p>
+    <div class="dkPlayer"><video id="dkUpperVideo" controls muted playsinline preload="none" aria-label="预置在比赛筐上方的左掌压球局部仿真"></video></div>
+    <div class="actions"><button data-stop="first">触球</button><button data-stop="off">撤手</button><button data-stop="cross">球心过圈</button><button data-stop="through">整球过圈</button></div>
+    <p id="dkUpperResult"></p><p class="note" id="dkUpperLimit"></p>
+   </details>
    <details id="dkSingle" hidden>
     <summary>换手特写 · 40 倍慢放</summary>
     <div class="dkPlayer"><video id="dkDetailFilm" controls muted playsinline preload="none" aria-label="双手转左手，按原始物理步慢放"></video></div>
@@ -205,6 +218,21 @@
     find('[data-drill="left"]').hidden=!entry.left
     find('#dkDrills').hidden=!haveRun
     for(const b of section.querySelectorAll('[data-drill]'))b.setAttribute('aria-pressed',String(b.dataset.drill===(running?'run':farHand?'left':'ball')))
+    const local=a.pressTest
+    upperVideo.pause()
+    if(upperJob)upperJob.abort()
+    if(upperURL)URL.revokeObjectURL(upperURL)
+    upperJob=null;upperURL=''
+    upper.open=false
+    upper.hidden=!local
+    upperVideo.removeAttribute('src')
+    upperVideo.load()
+    if(local){
+      upperVideo.poster=(remote||mediaBase)+local.src+'.jpg?v='+local.poster.slice(0,12)
+      text('#dkUpperStart','球和机器人从 '+local.height.toFixed(2)+' 米篮圈上方开始，球心初始高度 '+local.startM.toFixed(2)+' 米。只测试最后 0.425 秒，不含起跳、落地，不计灌篮。')
+      text('#dkUpperResult','左掌接触 '+local.durationMs.toFixed(1)+' 毫秒，球从向上 '+local.vz0.toFixed(3)+' 米/秒转为向下 '+Math.abs(local.vz1).toFixed(3)+' 米/秒。第 '+local.completionMs.toFixed(1)+' 毫秒整球穿圈。')
+      text('#dkUpperLimit','按同一起点自由下落，球也会穿圈。左掌让球提前转向。手部接触模型与篮圈最小间隙 '+(local.minGap*1000).toFixed(1)+' 毫米。篮网仅作显示。')
+    }
     const carried=a.mode==='carried'
     const official=a.finishChecks?.find(r=>r.height===2.6)
     find('#dkProof').hidden=!official
@@ -334,6 +362,7 @@
   for(const btn of section.querySelectorAll('[data-drill]'))btn.onclick=()=>{
     if(kind!=='long'||btn.getAttribute('aria-pressed')==='true')return
     const url=new URL(location.href)
+    url.searchParams.delete('detail')
     if(btn.dataset.drill!=='ball')url.searchParams.set('drill',btn.dataset.drill)
     else url.searchParams.delete('drill')
     url.hash='dunk';history.replaceState(null,'',url)
@@ -343,6 +372,7 @@
     if(kind===btn.dataset.kind&&v.src===new URL(activeSrc,location.href).href&&activeSrc.includes('lite/')===matchMedia('(max-width:860px)').matches)return
     kind=btn.dataset.kind
     const url=new URL(location.href)
+    url.searchParams.delete('detail')
     if(kind!=='long')url.searchParams.delete('drill')
     if(kind!=='stand')url.searchParams.set('takeoff',kind)
     else url.searchParams.delete('takeoff')
@@ -351,6 +381,41 @@
   }
   const remote=/\.(chatgpt\.site|github\.io)$/.test(location.hostname)?'https://rba.spinor4d.com/':''
   const drawer=find('#dkSingle'),detail=find('#dkDetailFilm')
+  const upper=find('#dkUpper'),upperVideo=find('#dkUpperVideo')
+  let upperJob=null,upperURL=''
+  upper.ontoggle=async()=>{
+    if(!upper.open||!current?.pressTest){upperVideo.pause();return}
+    const e=current.pressTest
+    v.pause()
+    if(!upperURL){
+      if(upperJob)return
+      const task=new AbortController()
+      upperJob=task
+      try{
+        const resp=await fetch((remote||mediaBase)+e.src+'.mp4?v='+e.sha.slice(0,12),{signal:task.signal})
+        if(!resp.ok)throw Error('upper test unavailable')
+        const blob=await resp.blob()
+        if(e!==current?.pressTest||task.signal.aborted)return
+        upperURL=URL.createObjectURL(blob);upperVideo.src=upperURL
+      }catch(err){
+        if(!task.signal.aborted)text('#dkUpperResult','慢放加载失败，请收起后重试。')
+        return
+      }finally{if(task===upperJob)upperJob=null}
+    }
+    if(!upper.open)return
+    upperVideo.playbackRate=1
+    upperVideo.play().catch(()=>{})
+  }
+  for(const b of upper.querySelectorAll('[data-stop]'))b.onclick=()=>{
+    const e=current.pressTest
+    if(!e)return
+    upperVideo.pause()
+    // One frame spans two physics steps. Display the first frame at or after the event.
+    const t=Math.ceil(e[b.dataset.stop]/2)/e.fps
+    const locate=()=>{if(current.pressTest===e&&upper.open)upperVideo.currentTime=t}
+    if(upperVideo.readyState>=1)locate()
+    else upperVideo.addEventListener('loadedmetadata',locate,{once:true})
+  }
   let detailURL=''
   function displayLoad(t){
     const d=current?.detail
@@ -403,7 +468,12 @@
       const initial=section.hidden
       section.hidden=false
       show(!v.paused || (initial&&location.hash==='#dunk'))
-      if(initial&&location.hash==='#dunk')section.scrollIntoView()
+      if(initial&&location.hash==='#dunk'){
+        if(current?.pressTest&&new URLSearchParams(location.search).get('detail')==='press'){
+          upper.open=true
+          upper.scrollIntoView({block:'center'})
+        }else section.scrollIntoView()
+      }
     }catch{}
   }
   refresh('').then(()=>{if(remote)refresh(remote)})
