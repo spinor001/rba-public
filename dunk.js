@@ -102,11 +102,24 @@
     #dunk .dkReadings small{font-size:14px}
    }
    @media(max-width:360px){#dunk #dkDrills button{padding:7px 8px;font-size:13px}#dunk .dkSwitch button{font-size:13px}#dunk .dkReadings strong{font-size:17px}}
+   #dunk #dkShotPanel{padding:14px;background:#edf7f4;border-radius:12px;color:#143e3b}
+   #dkShotPanel .summary{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #c6dfd8;padding:7px 0;font-size:14px}
+   #dkShotPanel .summary strong{color:#006d5c;font:700 19px/1.1 system-ui;white-space:nowrap}
+   #dkShotPanel .shotPanelBody{display:grid;grid-template-columns:minmax(114px,38%) 1fr;align-items:center;gap:13px;margin-top:12px}
+   #dkShotPanel .cells{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;aspect-ratio:1;min-width:0}
+   #dunk #dkShotPanel button{min-width:0;min-height:0;border:0;padding:0;background:#056e62;border-radius:2px}
+   #dunk #dkShotPanel button:hover,#dunk #dkShotPanel button:focus-visible,#dunk #dkShotPanel button[aria-pressed=true]{background:#eb752b;outline:2px solid #613411;outline-offset:0}
+   #dkShotPanel p{font-size:13px;line-height:1.6;margin:6px 0}
+   #dkShotPanel output{font-size:13px;line-height:1.55;font-variant-numeric:tabular-nums}
+   #dkShotPanel output b{display:block;font-size:15px}
+   #dkShotPanel details{margin-top:10px}
+   @media(max-width:440px){#dkShotPanel .shotPanelBody{grid-template-columns:1fr}#dkShotPanel .cells{max-width:228px;width:100%;margin:auto}#dkShotPanel output{text-align:center}}
   </style>
-  <div class="dkLine"><h2 id="dkTitle">灌篮训练</h2><span class="tag">队内仿真 · 不计赛分</span></div>
-  <p style="margin:12px 0">目标是质心上升 1.5 米，持球越过篮圈并下扣，落地站稳。<a id="dkCurve" style="color:#006d62;font-weight:650" href="jump/?mode=reach">查看起跳曲线 ↗</a></p>
+  <div class="dkLine"><h2 id="dkTitle">灌篮与跳投训练</h2><span class="tag">队内仿真 · 不计赛分</span></div>
+  <p style="margin:12px 0"><span id="dkIntro">目标是质心上升 1.5 米，持球越过篮圈并下扣，落地站稳。</span><a id="dkCurve" style="color:#006d62;font-weight:650" href="jump/?mode=reach">查看起跳曲线 ↗</a></p>
   <div class="dkLine dkModes">
    <div class="dkSwitch" role="group" aria-label="灌篮动作">
+     <button type="button" data-kind="shot" hidden>起跳投篮</button>
      <button type="button" data-kind="stand">原地起跳</button>
      <button type="button" data-kind="approach">运球后起跳</button><button type="button" data-kind="long">远距起跳</button>
      <button type="button" data-kind="single" hidden>单手试扣</button>
@@ -174,6 +187,19 @@
       <div><span class="dkLegend" id="dkGap"></span><b id="dkTarget"></b></div>
       <div id="dkStages"></div>
     </div>
+    <div id="dkShotPanel" hidden>
+      <div class="summary">篮架位置变化<strong id="dkRimRate"></strong></div>
+      <div class="summary">双臂力矩变化 · 反馈校正<strong id="dkGainRate"></strong></div>
+      <p>两组均统计无碰撞命中且稳定落地的次数。每组 100 次，结果仅适用于本次仿真条件。</p>
+      <p>点击方格查看篮架偏移。颜色越深，球心过圈时偏离中心越远。</p>
+      <div class="shotPanelBody">
+        <div class="cells" aria-label="篮架偏移 10 × 10 个位置" id="dkSamples"></div>
+        <output id="dkSample" aria-live="polite"></output>
+      </div>
+      <details><summary>测试范围和未校正结果</summary>
+        <p id="dkRawOutcome"></p>
+      </details>
+    </div>
     <p id="dkNotes"></p>
     <div class="dkLine"><span id="dkOther" class="dkLegend"></span>
       <label class="dkLegend">倍速 <select id="dkRate" aria-label="灌篮回放倍速">
@@ -181,7 +207,7 @@
       </select></label></div>
    </div>
   </div>
-  <div class="dkLine dkFooter"><details><summary>灌篮判定与试验说明</summary>
+  <div class="dkLine dkFooter"><details><summary>判定与试验说明</summary>
     <p class="dkFine" id="dkCriteria"></p>
     <p class="dkFine">仅凭峰值超出篮圈高度不能判为灌篮。各动作展示最新完成全程复算的记录。训练筐与标准筐分别复算，结果按各自的实际接触记录判定。</p>
     </details><a id="dkExport" download="dunks.json">下载训练数据</a></div>`
@@ -189,15 +215,39 @@
   const find = s => section.querySelector(s)
   const v = find('#dkVideo')
   const runMarks=['liftS','runS'].map(field=>find('[data-mark="'+field+'"]'))
-  const names = {stand:'原地起跳',approach:'运球后起跳',long:'远距起跳',single:'单手试扣'}
+  const names = {shot:'起跳投篮',stand:'原地起跳',approach:'运球后起跳',long:'远距起跳',single:'单手试扣'}
   const kinds = [...section.querySelectorAll('[data-kind]')]
   const text = (s,x) => {find(s).textContent=x}
   const meters = x => Number.isFinite(x)? x.toFixed(2)+' m':'—'
   const key=k=>k+'-train'
-  const label=a=>'训练筐 '+meters(a.height)
-  const initialKind=new URLSearchParams(location.search).get('takeoff')
+  const label=a=>(a.height===2.6?'比赛筐 ':'训练筐 ')+meters(a.height)
+  const params=new URLSearchParams(location.search)
+  const initialKind=params.get('takeoff')||(params.get('view')==='jump'?'shot':'stand')
   let data={}, kind=Object.hasOwn(names,initialKind)?initialKind:'stand', mediaBase='', signature='', tag='',current=null,activeSrc='',clipJob=null,clipURL='',seek=0
-  const available=k=>data[key(k)]?.height===2.70
+  const available=k=>data[key(k)]?.height===(k==='shot'?2.60:2.70)
+  function renderShots(a){
+    text('#dkRimRate',a.position.cleanShotAndLanding+' / 100')
+    text('#dkGainRate',a.regulated.complete+' / 100')
+    text('#dkRawOutcome','位置组固定同一球路，篮架前后、左右各在 ±2 厘米内取 10 个位置。力矩组固定篮架，在出手前 30 毫秒给左右臂分别施加 ±1% 的前馈增益变化，每臂取 10 个增益。未校正时 '+a.raw.crossed+' 球穿圈，'+a.raw.steady+' 次最终站稳，仅 '+a.raw.complete+' 次通过全部检查。校正使用延迟 0.5 毫秒的无噪声力矩回读。')
+    const grid=find('#dkSamples'),out=find('#dkSample')
+    const signed=x=>(x>0?'+':'')+(x*100).toFixed(2)
+    const choose=(s,b)=>{
+      for(const btn of grid.children)btn.setAttribute('aria-pressed',String(b===btn))
+      const title=document.createElement('b')
+      title.textContent='距圈心 '+(s.radial*100).toFixed(2)+' 厘米'
+      out.replaceChildren(title,document.createTextNode(b.getAttribute('aria-label')))
+    }
+    grid.replaceChildren(...a.shots.map(s=>{
+      const b=document.createElement('button');b.type='button'
+      b.setAttribute('aria-label','前后 '+signed(s.dx)+'、左右 '+signed(s.dy)+' 厘米，'+(s.clean?'命中并站稳':'未通过'))
+      const ratio=s.radial/a.maxOffsetM
+      b.style.opacity=String(.5+.5*ratio)
+      b.onclick=()=>choose(s,b)
+      return b
+    }))
+    const i=a.shots.findIndex(s=>s.radial===a.maxOffsetM)
+    choose(a.shots[i],grid.children[i])
+  }
   function setSpeed(){v.defaultPlaybackRate=v.playbackRate=Number(find('#dkRate').value)}
   find('#dkRate').onchange=setSpeed
   v.onloadedmetadata=setSpeed
@@ -233,7 +283,12 @@
       text('#dkUpperResult','左掌接触 '+local.durationMs.toFixed(1)+' 毫秒，球从向上 '+local.vz0.toFixed(3)+' 米/秒转为向下 '+Math.abs(local.vz1).toFixed(3)+' 米/秒。第 '+local.completionMs.toFixed(1)+' 毫秒整球穿圈。')
       text('#dkUpperLimit','按同一起点自由下落，球也会穿圈。左掌让球提前转向。手部接触模型与篮圈最小间隙 '+(local.minGap*1000).toFixed(1)+' 毫米。篮网仅作显示。')
     }
-    const carried=a.mode==='carried'
+    const shot=a.mode==='jump-shot'
+    const carried=shot||a.mode==='carried'
+    find('#dkShotPanel').hidden=!shot
+    if(shot)renderShots(a)
+    text('#dkIntro',shot?'0.94 米起跳，向上出手，完整回放从自主拾球到落地站稳。':'目标是质心上升 1.5 米，持球越过篮圈并下扣，落地站稳。')
+    text('[data-mark="peakS"]',shot?'出手':'质心最高')
     const official=a.finishChecks?.find(r=>r.height===2.6)
     find('#dkProof').hidden=!official
     if(official){
@@ -262,10 +317,10 @@
       text('#dkRunMean',speed(a.approach.averageForwardMps))
       text('#dkRunVx',speed(a.robotVx))
       text('#dkRunVz',speed(a.robotVz))
-      text('#dkRunText','右脚向前 '+(a.footSteps[0].advanceM*100).toFixed(1)+' 厘米，左脚向前 '+(a.footSteps[1].advanceM*100).toFixed(1)+' 厘米。离地前 0.6 秒持续前进。此段持球未运球，只作起跳练习。')
+      text('#dkRunText','右脚向前 '+(a.footSteps[0].advanceM*100).toFixed(1)+' 厘米，左脚向前 '+(a.footSteps[1].advanceM*100).toFixed(1)+' 厘米。离地前 0.6 秒持续前进。此段持球未运球，未按走步规则判分。')
     }
     find('[data-mark="ballPeakS"]').hidden=running
-    find('#dkCurve').hidden=running||farHand||kind==='approach'||kind==='single'
+    find('#dkCurve').hidden=shot||running||farHand||kind==='approach'||kind==='single'
     find('#dkCurve').href=kind==='long'?'jump/?takeoff=long':'jump/'
     current=a
     detail.pause()
@@ -283,16 +338,16 @@
       btn.setAttribute('aria-pressed',kind===btn.dataset.kind)
     }
     text('#dkLabel',label(a))
-    text('#dkEvent',running?'远距起跳 · 无球助跑':farHand?'远距起跳 · 单手试扣':carried?'远距起跳 · 持球助跑':names[kind])
-    text('#dkPhase',running?'无球助跑':farHand?'远距单手':carried?'持球助跑':kind==='stand'?'双臂举球':names[kind])
+    text('#dkEvent',shot?'0.94 米 · 助跑跳投':running?'远距起跳 · 无球助跑':farHand?'远距起跳 · 单手试扣':carried?'远距起跳 · 持球助跑':names[kind])
+    text('#dkPhase',shot?'起跳投篮':running?'无球助跑':farHand?'远距单手':carried?'持球助跑':kind==='stand'?'双臂举球':names[kind])
     text('#dkCount',a.version?'MuJoCo · 50 帧/秒':'')
-    text('#dkPassed',running?'助跑起跳，落地站稳':a.passed?'控球灌篮成功':'尚未扣进')
-    find('#dkPassed').classList.toggle('dkOk',a.passed===true)
+    text('#dkPassed',shot?'空心命中 · 落地站稳':running?'助跑起跳，落地站稳':a.passed?'控球灌篮成功':'尚未扣进')
+    find('#dkPassed').classList.toggle('dkOk',a.passed===true||a.shotMade===true)
     text('#dkReason',a.reason||'')
     const hasGrip=Number.isFinite(a.comRise)
     const precise=n=>Number.isFinite(n)?n.toFixed(3)+' m':'—'
-    text('#dkBallName',running?'离地前向速度':a.detail?'左手触球峰值':hasGrip?'持球球心峰值':'自由球峰值')
-    text('[data-mark="ballPeakS"]',a.detail?'左手最高':'持球最高')
+    text('#dkBallName',shot?'球心最高点':running?'离地前向速度':a.detail?'左手触球峰值':hasGrip?'持球球心峰值':'自由球峰值')
+    text('[data-mark="ballPeakS"]',shot?'进球':a.detail?'左手最高':'持球最高')
     text('#dkBall',running?a.robotVx.toFixed(2)+' m/s':precise(a.ball))
     text('#dkHand',precise(a.robotRise))
     text('#dkJump',precise(a.robotApex))
@@ -300,8 +355,9 @@
     text('#dkTravel',precise(a.travelM))
     find('#dkTravel').previousElementSibling.textContent=running||carried?'质心前移':'腾空前移'
     text('#dkImpact',(a.forceN/1000).toFixed(2)+' kN')
-    text('#dkBody',a.robotAtTakeoff!=null?'离地时机器人质心高 '+precise(a.robotAtTakeoff)+'。'+(a.ballAtRobotApex!=null?'身体最高时，'+(a.holdingAtRobotApex?(a.detail?'左手触球，':'双手托球，'):'球已离手，')+'球心高 '+precise(a.ballAtRobotApex)+'。':''):'')
+    text('#dkBody',shot?'出手时球心高 '+precise(a.releaseHeight)+'，竖直速度向上 '+a.releaseVelocity.toFixed(2)+' 米/秒。':a.robotAtTakeoff!=null?'离地时机器人质心高 '+precise(a.robotAtTakeoff)+'。'+(a.ballAtRobotApex!=null?'身体最高时，'+(a.holdingAtRobotApex?(a.detail?'左手触球，':'双手托球，'):'球已离手，')+'球心高 '+precise(a.ballAtRobotApex)+'。':''):'')
     find('#dkMeter').hidden=!hasGrip
+    find('#dkCriteria').nextElementSibling.hidden=shot
     if(hasGrip){
       const held=a.heldBallAtContact??a.ball,z=held-.11,delta=a.height-z
       text('#dkPair',precise(held)+' / '+meters(a.challengeHeldM))
@@ -315,7 +371,7 @@
         el.append(val);return el
       }))
     }
-    text('#dkNotes',carried?'双手持球经过质心最高点。落地后双脚持续承重，未碰到篮架。':!running&&a.laneM?'离地竖直速度 '+a.robotVz.toFixed(2)+' 米/秒，腾空 '+a.flightS.toFixed(3)+' 秒。落地后双脚持续承重。':a.details||'')
+    text('#dkNotes',shot?a.details:carried?'双手持球经过质心最高点。落地后双脚持续承重，未碰到篮架。':!running&&a.laneM?'离地竖直速度 '+a.robotVz.toFixed(2)+' 米/秒，腾空 '+a.flightS.toFixed(3)+' 秒。落地后双脚持续承重。':a.details||'')
     find('#dkPoints').hidden=!a.version
     for(const b of section.querySelectorAll('[data-mark]'))b.setAttribute('aria-pressed','false')
     const goal=a.goalM??1.5
@@ -335,7 +391,9 @@
   }
   for(const b of section.querySelectorAll('[data-mark]'))b.onclick=async()=>{
     const a=current,request=++seek
-    const t=Math.round((a[b.dataset.mark]-a.offsetS)*50)/50
+    const mark=b.dataset.mark
+    const field=a.mode==='jump-shot'?({peakS:'releaseS',ballPeakS:'crossS'}[mark]||mark):mark
+    const t=Math.round((a[field]-a.offsetS)*50)/50
     if(!Number.isFinite(t))return
     v.pause()
     const showFrame=()=>{
@@ -374,7 +432,7 @@
     const url=new URL(location.href)
     url.searchParams.delete('detail')
     if(kind!=='long')url.searchParams.delete('drill')
-    if(kind!=='stand')url.searchParams.set('takeoff',kind)
+    if(kind!=='stand'||url.searchParams.get('view')==='jump')url.searchParams.set('takeoff',kind)
     else url.searchParams.delete('takeoff')
     url.hash='dunk';history.replaceState(null,'',url)
     show(true)
