@@ -4,6 +4,7 @@ const v=el('film'),bar=el('scrub'),rate=el('rate'),canvas=el('plot'),ctx=canvas.
 const remote=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/heuristic/':''
 const fmt=(a,n=2)=>Number(a).toFixed(n),int=n=>Math.round(n).toLocaleString('en-US')
 const config={
+ reserve:{caption:'撤力预演',lead:'撤力后恢复支撑'},
  fast:{caption:'快步抗扰',lead:'快步走近与首球'},
  shot:{caption:'取球提速',lead:'从起步到首球'},
  eco:{caption:'省力取球',lead:'省力步态对照'},
@@ -86,6 +87,22 @@ function courtStats(){
  badge.hidden=false;badge.classList.toggle('fail',!b.passed)
  set('status',fast?'无外力':'同一侧推')
  el('constants').hidden=true
+ if(mode==='reserve'){
+   set('status','第 15 组复测')
+   set('highlight',fmt(b.scoreSeconds,3));set('unit','秒 · 首球入筐')
+   set('intro','两边都投中了。撤去 '+fmt(meta.force,1)+' 牛的推力后，右侧预演接下来 300 毫秒，发现失稳风险后换用备选参数。')
+   stats([
+     ['测量项',...labels],
+     ['走近用时',...records.map(x=>fmt(x.walkSeconds,3)+' s')],
+     ['双脚无载',...records.map(x=>fmt(x.airSteps*.5,1)+' ms')],
+     ['触限采样',...records.map(x=>x.capSteps+' 次')],
+     ['最大力矩占比',...records.map(x=>fmt(x.peakTorque*100,3)+'%')],
+     ['单脚峰值',...records.map(x=>int(x.footPeak)+' N')],
+     ['停位误差',...records.map(x=>fmt(x.stopMM,2)+' mm')]
+   ])
+   set('note','本组参与了预演调试。失载只持续了两个采样点，视频难以分辨，详见下方 2,000 Hz 支撑力曲线。')
+   return
+ }
  set('highlight',react?fmt(b.scoreSeconds,3):fast?fmt(a.scoreSeconds-b.scoreSeconds,3):fmt(b.stopMM,2))
  set('unit',react?'秒 · 首球入筐':fast?'秒 · 首球提前':'毫米 · 停位误差')
  set('intro',react?'两侧同时受推 '+fmt(meta.force,1)+' 牛，持续 0.10 秒。右侧在外力改变后重新计算支撑，走稳后从球台取球、转身投中。':eco?'走近时正机械功降低 '+fmt((1-b.positiveJ/a.positiveJ)*100,1)+'%，但停位距 14 毫米上限仅剩 '+fmt(14-b.stopMM,2)+' 毫米。':fast?'同一段 5.45 米直道，调整步长和节拍。两版都从静止起步，转身取球后投中。':
@@ -159,7 +176,7 @@ function graph(){
  ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,W,H)
  ctx.font='12px system-ui';ctx.lineWidth=1
  for(const t of meta.shoves||[]){
-    ctx.fillStyle='#e1eeff';ctx.fillRect(X(t),top,Math.max(3,X(.1)-l),b-top)
+    ctx.fillStyle='#e1eeff';ctx.fillRect(X(t),top,Math.max(3,X(meta.shoveSpan||.1)-l),b-top)
  }
  ctx.fillStyle='#526679';ctx.textAlign='right'
  for(let i=0;i<=Math.round((hi-lo)/step);i++){
@@ -217,7 +234,7 @@ function paint(t){
    set('fellTitle',fell?'原版已停止':'首球完成')
    set('fellInfo',fell?fmt(records[0].duration,3)+' s 触发跌倒判据':fmt(records[1].scoreSeconds,3)+' s 入筐')
  }
- const push=(meta.shoves||[]).find(t=>t<=cursor&&t+.1>cursor)
+ const push=(meta.shoves||[]).find(t=>t<=cursor&&t+(meta.shoveSpan||.1)>cursor)
  el('push').hidden=push===undefined
  for(const [i,num]of ['lDist','rDist'].entries()){
     const r=records[i]
@@ -287,8 +304,9 @@ function select(id,autoplay=true,resume=null){
  el('legend').replaceChildren(...labels.map((label,i)=>{const node=document.createElement('span');node.style.setProperty('--dot',colors[i]);return node}))
  el('series').hidden=!data.series?.[id]
  if(!el('series').hidden)series()
- el('micro').hidden=!(data.pressure&&['fast','court'].includes(id))
- if(!el('micro').hidden)micro(id==='fast'?'fast':'regular')
+ el('micro').hidden=!(data.pressure&&['fast','court','reserve'].includes(id))
+ el('latest').hidden=id!=='reserve'
+ if(!el('micro').hidden)micro(id==='court'?'regular':id)
  if(meta.court)courtStats();else bench()
  let cues=meta.moments||[['起步',.6],['落脚',2.76],['中段',8.12],['末段',16.85],['结束',19.92]]
  if(id==='pace')cues=[['提速',1.3],['失衡',3.68],['跌倒判据',5.65],['继续直行',11.86],['结束',19.92]]
@@ -312,7 +330,7 @@ function select(id,autoplay=true,resume=null){
  v.load()
  cursor=0;showLine(kind);paint(0)
  if(resume===null&&data.panels&&Object.keys(data.panels).length){
-    const key=id==='fast'&&data.panels.fastFresh?'fastFresh':(id==='shot'||id==='eco')?'transfer':meta.court?data.preferredPanel||'light':'literal'
+    const key=id==='reserve'?'rescue':id==='fast'&&data.panels.fastFresh?'fastFresh':(id==='shot'||id==='eco')?'transfer':meta.court?data.preferredPanel||'light':'literal'
     sample(data.panels[key]?key:'literal')
  }
 }
@@ -323,6 +341,25 @@ function flags(){
 }
 function sample(id){
  const current=data.panels[id]
+ const strengths=el('strengths')
+ strengths.hidden=!current.forces
+ strengths.replaceChildren()
+ if(current.forces){
+    const t=document.createElement('table')
+    const line=(cells,heading=false)=>{
+       const row=t.insertRow()
+       for(const name of cells){
+          const cell=document.createElement(heading?'th':'td')
+          cell.textContent=name
+          row.append(cell)
+       }
+    }
+    line(['施力水平',...current.names],true)
+    for(const x of current.forces)line([x.newtons+' N',...x.passed.map(v=>v+' / '+x.count)])
+    line(['通过组单脚峰值',...current.totals.map(v=>int(v.maxPeakPassed)+' N')])
+    line(['全部单脚峰值',...current.worstN.map(v=>int(v)+' N')])
+    strengths.append(t)
+ }
  sampleMode=id
  el('sample').hidden=false
  if(!el('samplePicker').options.length){
@@ -366,7 +403,7 @@ function sample(id){
     return b
  }))
  const first=current.rows.findIndex(row=>!row.scores.at(-1).passed)
- trial(first<0?0:first)
+ trial(id==='rescue'?14:id==='repair'?33:id==='impact'?3:first<0?0:first)
 }
 async function start(){
  const resp=await fetch('player.json',{cache:'no-cache'})
@@ -423,10 +460,10 @@ start().catch(e=>{console.error(e);message('实验数据暂时无法读取，请
 
 function overview(){
  const links=el('resultsNav'),defs=[
-   ['fastFresh','固定时长 · 快步','重调参数后首球全程通过'],
-   ['fastVar','变时长侧推 · 快步','重调参数后首球全程通过'],
-   ['random','随机侧推 · 常规','只改撤力处理后首球通过'],
-   ['stress','强侧推复测','走近并停稳'],
+   ['confirm','快步 · 独立确认','两版均全程通过'],
+   ['rescue','快步 · 失败复测','预演后修复 1 组'],
+   ['impact','强推 · 新场景','原方案 2 组通过'],
+   ['impactPrior','强推 · 原场景','原方案 7 组通过']
  ]
  links.replaceChildren()
  for(const [key,title,caption] of defs){
@@ -447,8 +484,19 @@ function overview(){
 function micro(id){
  const trace=data.pressure[id],rows=trace.readings
  const axis=el('zoomChart'),range=el('zoomStep')
- tabs('micros',{'fast':'快步复测','regular':'常规步态'},id,micro)
- set('microIntro',trace.name+'。撤力 '+trace.firstDeltaMS+' 毫秒后，两个版本的关节指令首次出现差异。第 '+trace.lossMS+' 毫秒，原版支撑力降到零，重算后仍有 '+fmt(trace.atLossN,1)+' 牛。')
+ const reserve=id==='reserve',zero=rows.findIndex(r=>r[0]===0)
+ tabs('micros',{'reserve':'撤力预演','fast':'快步复测','regular':'常规步态'},id,micro)
+ const titles=reserve?['只调参数','加预演']:['原支撑预判','卸力后重算']
+ titles.forEach((t,i)=>{el('microKey').children[i].textContent=t})
+ const stamps=el('zoomTicks').children
+ stamps[0].textContent=rows[0][0]+' ms'
+ stamps[1].style.left=100*zero/(rows.length-1)+'%'
+ stamps[2].textContent='+'+rows.at(-1)[0]+' ms'
+ set('microIntro',trace.name+'。撤力 '+trace.firstDeltaMS+' 毫秒后，两个版本的关节指令首次出现差异。'+(reserve?'只调参数的一侧在撤力后 '+trace.allGapsMS.join(' 和 ')+' 毫秒各失载一次。加预演的一侧始终有支撑。':'第 '+trace.lossMS+' 毫秒，原版支撑力降到零，重算后仍有 '+fmt(trace.atLossN,1)+' 牛。'))
+ el('gapTimes').replaceChildren(...(trace.allGapsMS||[]).map(t=>button('撤力后 '+t+' ms',()=>{
+   range.value=rows.findIndex(a=>a[0]===t);range.dispatchEvent(new Event('input'))
+ })))
+ el('gapTimes').hidden=!reserve
  axis.replaceChildren()
  const max=Math.ceil(Math.max(...rows.map(a=>Math.max(a[2],a[3])))/100)*100
  const X=i=>760*i/(rows.length-1),Y=y=>154-143*y/max
@@ -457,10 +505,10 @@ function micro(id){
     for(const [k,x]of Object.entries(attrs))node.setAttribute(k,x)
     axis.append(node);return node
  }
- svg('rect',{x:0,y:0,width:X(8),height:155,fill:'#e1eeff'})
+ svg('rect',{x:0,y:0,width:X(zero),height:155,fill:'#e1eeff'})
  for(let y=0;y<=max;y+=max/4)svg('path',{d:'M0 '+Y(y)+'H760',fill:'none',stroke:'#d6e1e7','vector-effect':'non-scaling-stroke'})
  const line=(x,color,width=1)=>svg('path',{d:'M'+X(x)+' 0V155',fill:'none',stroke:color,'stroke-width':width,'vector-effect':'non-scaling-stroke'})
- line(8,'#557099')
+ line(zero,'#557099')
  for(const [i,color] of colors.entries()){
     const pts=rows.map((row,n)=>X(n)+','+Y(row[2+i])).join(' ')
     svg('polyline',{points:pts,'stroke-width':2,fill:'none',stroke:color,'stroke-linejoin':'round','vector-effect':'non-scaling-stroke'})
@@ -473,7 +521,7 @@ function micro(id){
    const i=Number(range.value),r=rows[i]
    bar.setAttribute('d','M'+X(i)+' 0V155')
    marks.forEach((m,k)=>{m.setAttribute('cx',X(i));m.setAttribute('cy',Y(r[k+2]))})
-   const text=[(r[0]>0?'+':'')+fmt(r[0],1)+' ms','原版 '+fmt(r[2],1)+' N','重算 '+fmt(r[3],1)+' N','最大力矩差 '+fmt(r[4],2)+' N·m']
+   const text=[(r[0]>0?'+':'')+fmt(r[0],1)+' ms',(reserve?'只调参数 ':'原版 ')+fmt(r[2],1)+' N',(reserve?'预演 ':'重算 ')+fmt(r[3],1)+' N','最大力矩差 '+fmt(r[4],2)+' N·m']
    range.setAttribute('aria-valuetext',text.join('，'))
    el('zoomValues').replaceChildren(...text.map(t=>{const s=document.createElement('span');s.textContent=t;return s}))
  }

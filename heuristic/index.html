@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b2132">
 <title>启发式步态实验 · 灵锶篮球队</title>
-<link rel="stylesheet" href="walk.css?v=4">
+<link rel="stylesheet" href="walk.css?v=5">
 </head>
 <body>
 <header><div class="shell">
@@ -23,7 +23,7 @@
  <div class="bench">
   <div class="playbox" id="box">
    <div class="media" id="media">
-    <video id="film" muted playsinline preload="auto" poster="fast.jpg" aria-label="机器人全身仿真回放"></video>
+    <video id="film" muted playsinline preload="auto" poster="reserve.jpg" aria-label="机器人全身仿真回放"></video>
     <div id="labels"><span id="lName" class="old"></span><span id="rName" class="fresh"></span></div>
     <div id="frozen" hidden><strong id="fellTitle">原版已停止</strong><span id="fellInfo"></span></div>
     <div id="push" hidden>侧推</div>
@@ -56,6 +56,15 @@
  </div>
  <div class="timeline" id="moments" role="group" aria-label="关键时刻"></div>
  <nav id="resultsNav" hidden aria-label="试验结果"></nav>
+ <section id="latest" class="card" hidden>
+  <div class="secthead"><h2>这轮改进有多大</h2><span class="badge">RTX 5070 · 64 代步态搜索 + 56 代阻尼搜索</span></div>
+  <div class="notes">
+   <div><h3>快步修复了两组失误</h3><p>调整全身反馈参数后，历史组第 34 次通过。第一次新测试仍有 1 次失败，随后用它调试撤力预演，解决了该次失载和触限。视频展示这次复测。</p></div>
+   <div><h3>独立确认没有拉开差距</h3><p>再换 50 组从未用过的侧推，新参数版和预演版都投中并全程通过。预演版没有切换参数，两版关节命令逐条相同。</p></div>
+   <div><h3>强推仍会失稳</h3><p>新的 24 组强推中，完整走稳从 2 次增至 5 次。104 牛和 260 牛两档均未通过。有一次失败在关节越限后出现约 15.7 千牛的异常模拟接触力。</p></div>
+  </div>
+  <p class="muted">这是离线仿真。预演需要额外计算，尚未验证实时性。右侧回放中，右髋距模型力矩上限只差约 0.07 N·m。比赛主成绩与实机控制保持原样。</p>
+ </section>
  <section class="card readings">
   <div class="secthead"><h2>运动曲线</h2><div class="mode small" role="group" aria-label="切换测量值" id="lines"></div></div>
   <div class="legend" id="legend"></div>
@@ -73,6 +82,7 @@
   <input type="range" min="0" max="39" id="zoomStep" step="1" aria-label="每步半毫秒，拖动查看双脚支撑力">
   <div id="zoomTicks"><span>−4 ms</span><span>撤力</span><span>+15.5 ms</span></div>
   <div id="zoomValues" aria-live="polite"></div>
+  <div id="gapTimes" class="timeline" aria-label="查看失载采样" hidden></div>
   <p class="muted">两版均已加入全身反馈。图中只改变撤力时的处理方法。每 0.5 毫秒记录一次双脚法向合力，回放每 20 毫秒显示一帧。拖动滑块可检查每个物理采样。</p>
  </section>
  <section class="card" id="series" hidden>
@@ -87,6 +97,7 @@
   <div id="sampleModes" class="mode small" role="group" aria-label="测试批次"></div>
   <p id="conditions" class="explain"></p>
   <div id="summaries"></div>
+  <div id="strengths" class="table" hidden></div>
   <div class="matrix" id="matrix"></div>
   <p id="trial" aria-live="polite"></p><p class="muted" id="trialNote"></p>
   <p id="capacity" class="muted"></p>
@@ -108,7 +119,7 @@
    <summary>判定口径与适用范围</summary>
    <p>直行实验按上游方式从双脚接触地面开始，行走 20 秒或在质心降到初值 60% 以下时提前停止。计时采用 0.5 毫秒步长，原循环可能多执行一步。完整跑完后，还要检查双脚是否同时失去承重、力矩有无触限、关节有无越界及是否发生非预期碰撞。</p>
    <p>直行实验移植了 Optimax14 的 977 字节程序。罚球取球提速单独调整步长、节拍和协调力矩。侧推测试在原姿态反馈上增加全身纠偏和短时受力预判。“快步侧推”再把同一套纠偏参数用到两套快步上。视频上显示的偏移量是骨盆相对无扰动计划的水平距离。</p>
-   <p>常规步态复测共 150 个场景，包含 2 个与历史记录重合的固定侧推。去重后，上一版通过 146/148，撤力后重算及另行调参的版本均通过 148/148。把侧推增至 78、104 或 260 N 时，表现最好的方案也只通过 7/24。较强的冲击会引起关节触限和跌倒。</p>
+   <p>上轮常规步态复测共 150 个场景，包含 2 个与历史记录重合的固定侧推。去重后，上一版通过 146/148，撤力后重算及另行调参的版本均通过 148/148。上轮强推最好为 7/24。本轮在原 24 组上通过 9 组，在 24 个新场景中通过 5 组。较强的冲击会引起关节触限和跌倒。</p>
    <p>外力只作用于骨盆，等效速度变化等于冲量除以 52 公斤。预判基于上一步估计的外力。50 组初次侧推的对照中，机器人都在受力后的下一步才改变指令。这里的 0.5 毫秒是仿真步长，实机计算延迟未经验证。</p>
    <p>走近段从静止出发，检查落脚数量、支撑、关节限制、碰撞、球位和停稳。要求停位误差小于 14 毫米，末段速度小于 0.065 m/s。支撑阶段任一采样两脚同时无载都算未通过。投篮允许出手后的短暂离地，另查落地、踩线与入筐。走近时的单脚峰值 900 N 是高效步态的附加目标。</p>
    <p>这里采用双臂各 7 轴的自由基座模型，简化了惯量、掌指接触和驱动性能。鞋底由物理接触盒表示，回放显示外壳。控制器知道仿真状态，部分决策需要预演。结果仅限仿真，不代表实机安全或正式比赛成绩。</p>
@@ -116,5 +127,5 @@
  </section>
  <footer><div id="stamp">灵锶篮球队 · RBA 训练场</div><a id="reference" href="https://github.com/Optimax14/robotics-in-977-bytes" target="_blank" rel="noopener">Optimax14 · 977 字节控制器</a><a download="linxai-heuristic-trials.json" href="results.json">下载完整数据 JSON</a></footer>
 </main>
-<script src="walk.js?v=4"></script>
+<script src="walk.js?v=5"></script>
 </body></html>
