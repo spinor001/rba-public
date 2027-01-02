@@ -2,7 +2,7 @@
 const at=id=>document.getElementById(id), all=sel=>Array.from(document.querySelectorAll(sel))
 const v=at('vid'),plot=at('chart'),rate=at('rate'),bar=at('slider')
 const m=(n,d=3)=>Number(n).toFixed(d)
-const names={base:'前版空手',carry:'持球起跳',tuck:'空手收腿'}
+const names={base:'前版空手',carry:'持球收腿',reach:'持球摸高',tuck:'空手收腿'}
 const qs=new URLSearchParams(location.search)
 const mediaRoot=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':'../'
 let data,key,x,kind='z',cursor=0,marks=[],source='',blob='',job=null,version=0,seq=0,loop=0,lastVal='',didPlay=true
@@ -61,9 +61,9 @@ function graph(){
    plot.width=Math.round(w*rate);plot.height=Math.round(h*rate)
  }
  ctx.setTransform(rate,0,0,rate,0,0);ctx.clearRect(0,0,w,h)
- const S=series[kind].filter(a=>a[0]!==4||key==='carry')
+ const S=series[kind].filter(a=>a[0]!==4||!!x.ballPeak)
  const unit=kind==='z'?' m':kind==='k'?'°':' N'
- const peak=kind==='z'?(key==='carry'?3:2):kind==='k'?160:Math.ceil(Math.max(x.force,x.loading)/1000)*1000
+ const peak=kind==='z'?(!!x.ballPeak?3:2):kind==='k'?160:Math.ceil(Math.max(x.force,x.loading)/1000)*1000
  const X=t=>l+(t-x.fromS)*(r-l)/span,Y=a=>b-a/peak*(b-y0)
  ctx.fillStyle='#e9f7f3'
  ctx.fillRect(X(x.take),y0,X(x.touch)-X(x.take),b-y0)
@@ -115,7 +115,7 @@ function choose(next,auto=true){
  history.replaceState(null,'',url)
  for(const el of all('[data-mode]'))el.setAttribute('aria-pressed',String(el.dataset.mode===key))
  for(const tr of all('tr[data-row]'))tr.setAttribute('aria-current',String(tr.dataset.row===key))
- const held=key==='carry'
+ const held=!!x.ballPeak
  at('statTitle').textContent=held?'双手持球时的球心最高点':'身体最低点的最高净空'
  at('value').textContent=m(held?x.ballPeak:x.height)
  at('lead').textContent=held?'球底距 2.70 米篮圈还差 '+m(100*(2.7+x.radius-x.ballPeak),1)+' 厘米':key==='tuck'?'比前版高 '+m(100*(x.height-data.modes.base.height),1)+' 厘米':'同一模型的较早控制器'
@@ -127,6 +127,7 @@ function choose(next,auto=true){
  at('sha').textContent='关节力矩 SHA-256　'+x.tauSHA256
  plot.setAttribute('aria-valuemin',x.fromS);plot.setAttribute('aria-valuemax',x.media.duration)
  marks=[['蓄力',x.take-.225],['离地',x.take],[held?'球最高':'净空最高',x.apex],['触地',x.touch],['回稳',x.media.duration-.115]]
+ if(key==='carry')marks.push(['净空最高',x.bodyPeakTime])
  at('moments').replaceChildren(...marks.map(([s,t])=>{
     const b=document.createElement('button');b.innerHTML=s+'<span>'+m(t,3)+' s</span>';b.dataset.time=t;b.onclick=()=>locate(t);return b
  }))
@@ -150,7 +151,7 @@ async function main(){
  at('analysis').textContent='双脚离地后，摆臂和收腿改变身体姿势。空手收腿时，质心上升 '+m(tuck.comRise,3)+' 米，身体最低点最高离地 '+m(tuck.height)+' 米。灌篮还需要双手把球送到足够高的位置。'
  at('attempts').textContent='按三套预先选定的动作，完整复算的净空分别为 '+data.trials.map(t=>m(t.result,4)).join('、')+' 米。三次均落稳。它们使用相同的初态，不能推断其他起点的成功率。'
  at('gap').textContent='球半径 11 厘米，球心至少需要高出篮圈这么多。'+carry.rims.map(r=>m(r,2)+' 米筐还差 '+m((r+carry.radius-carry.ballPeak)*100,1)+' 厘米').join('，')+'。达到高度后还要控制前移、放球和指端避让。'
- at('table').innerHTML=['tuck','base','carry'].map(k=>{
+ at('table').innerHTML=['carry','reach','tuck','base'].map(k=>{
     const p=data.modes[k]
     return '<tr data-row="'+k+'"><td>'+names[k]+'</td><td>'+m(p.height)+' m</td><td>'+m(p.comRise)+' m</td><td>'+(p.ballPeak?m(p.ballPeak)+' m':'—')+'</td><td>'+m(p.force/1000,2)+' kN</td></tr>'
  }).join('')

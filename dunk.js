@@ -32,6 +32,16 @@
    #dunk .dkReadings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:13px 0;border:solid #dce2e7;border-width:1px 0}
    #dunk .dkReadings strong{font:700 clamp(18px,2vw,24px) Arial;display:block;letter-spacing:-.4px;white-space:nowrap}
    #dunk .dkReadings small{font:14px system-ui;color:#4c6074;display:block;margin-bottom:4px}
+   #dunk .dkMeter{border-bottom:1px solid #dce2e7;padding-bottom:12px}
+   #dunk .dkMeter>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+   #dunk .dkMeter label{font-size:14px;font-weight:600;color:#45566c}
+   #dunk .dkMeter b{font-size:15px;font-variant-numeric:tabular-nums;color:#18384c}
+   #dunk .dkMeter progress{display:block;width:100%;height:10px;accent-color:#008378;margin:7px 0}
+   #dunk #dkPoints{display:flex;gap:6px;margin-top:8px}
+   #dunk #dkPoints button,#dunk #dkPoints a{flex:1;min-height:39px;text-align:center;display:flex;align-items:center;justify-content:center;color:#17524d;background:#eff6f4;border:1px solid #cfe3df;border-radius:7px;padding:6px 2px;font-size:14px;font-weight:600}
+   #dunk #dkPoints button:hover,#dunk #dkPoints button[aria-pressed=true]{background:#d3eee8;color:#06473e}
+   #dunk [hidden]{display:none!important}
+   #dunk #dkJump{color:#007365}
    #dunk .dkFooter{border-top:1px solid #e0e4e8;margin-top:18px;padding-top:12px;gap:6px}
    #dunk summary{font-weight:600;font-size:15px}
    #dunk .dkFine{max-width:92ch;font-size:15px;line-height:1.7;margin-bottom:2px}
@@ -62,8 +72,8 @@
     #impactCompare button{font-size:14px;padding:7px 9px}
     @media(max-width:880px){#impactCompare .impactGrid{grid-template-columns:minmax(0,1fr);gap:18px}}
   </style>
-  <div class="dkLine"><h2 id="dkTitle">灌篮训练 · 早期动作</h2><span class="tag">队内仿真 · 不计赛分</span></div>
-  <p style="margin:12px 0">此处保留早期原地、助跑和远距版本。最新起跳成绩与传感器曲线请看 <a style="color:#006d62;font-weight:650" href="jump/">空手跳高</a> 和 <a style="color:#006d62;font-weight:650" href="jump/?mode=carry">持球起跳 ↗</a>。</p>
+  <div class="dkLine"><h2 id="dkTitle">灌篮训练</h2><span class="tag">队内仿真 · 不计赛分</span></div>
+  <p style="margin:12px 0">训练目标为持球起跳至少 1 米，控球越过篮圈后向下扣入，双脚落稳。<a style="color:#006d62;font-weight:650" href="jump/?mode=carry">查看起跳曲线 ↗</a></p>
   <div class="dkLine dkModes">
    <div class="dkSwitch" role="group" aria-label="灌篮动作">
      <button type="button" data-kind="stand">原地起跳</button>
@@ -75,18 +85,30 @@
    </div>
   </div>
   <div class="grid">
-   <div class="dkPlayer">
+   <div><div class="dkPlayer">
     <video id="dkVideo" controls playsinline muted loop preload="metadata"></video>
     <span id="dkLabel"></span>
     <span id="dkVideoError" hidden>回放暂不可用，成绩见测试记录。</span>
+   </div>
+   <div id="dkPoints" hidden>
+    <button data-mark="takeS">离地</button>
+    <button data-mark="peakS">净空最高</button>
+    <button data-mark="ballPeakS">球最高</button>
+    <button data-mark="touchS">落地</button>
+   </div>
    </div>
    <div class="dkValues" aria-live="polite">
     <div class="dkLine"><h3 id="dkEvent"></h3><span class="meta" id="dkCount"></span></div>
     <div><strong class="dkResult" id="dkPassed"></strong><p id="dkReason"></p></div>
     <div class="dkReadings">
-      <div><small>球心峰值</small><strong id="dkBall"></strong></div>
-      <div><small>手部峰值</small><strong id="dkHand"></strong></div>
-      <div><small>起跳高度</small><strong id="dkJump"></strong></div>
+      <div><small id="dkBallName">持球球心峰值</small><strong id="dkBall"></strong></div>
+      <div><small>质心上升</small><strong id="dkHand"></strong></div>
+      <div><small>持球净空</small><strong id="dkJump"></strong></div>
+    </div>
+    <div class="dkMeter" id="dkMeter" hidden>
+      <div><label for="dkGoal">球底高度 / 篮圈高度</label><b id="dkPair"></b></div>
+      <progress id="dkGoal" max="1" value="0"></progress>
+      <div><span class="dkLegend" id="dkGap"></span><b id="dkTarget"></b></div>
     </div>
     <p id="dkNotes"></p>
     <div class="dkLine"><span id="dkOther" class="dkLegend"></span>
@@ -96,7 +118,7 @@
    </div>
   </div>
   <section id="impactCompare" hidden>
-    <div class="dkLine"><h3>原地起跳 · 落地缓冲对照</h3><a download href="footwork.json" id="impactFile">下载接触记录</a></div>
+    <div class="dkLine"><h3>早期原地动作 · 落地缓冲对照</h3><a download href="footwork.json" id="impactFile">下载历史接触记录</a></div>
     <p class="dkFine" id="impactDesc"></p>
     <div class="impactGrid">
       <div>
@@ -134,10 +156,10 @@
     (t==='standard'? Math.abs(a.height-2.6)<1e-5 : Math.abs(a.height-2.7)<1e-5)
   const label = (a,t) => (t==='low'?'加高训练筐 ':'标准筐 ')+meters(a.height)
   const status = a => a.passed===true?'通过':a.passed===false?'尚未扣进':'待验证'
-  let data={}, kind='stand', tier='low', mediaBase='', signature='', tag=''
+  let data={}, kind='stand', tier='low', mediaBase='', signature='', tag='',current=null,activeSrc='',clipJob=null,clipURL='',seek=0
   const has = (k,t) => valid(data[key(k,t)],t)
   const available = k => has(k,'standard')||has(k,'low')
-  function setSpeed(){v.playbackRate=Number(find('#dkRate').value)}
+  function setSpeed(){v.defaultPlaybackRate=v.playbackRate=Number(find('#dkRate').value)}
   find('#dkRate').onchange=setSpeed
   v.onloadedmetadata=setSpeed
   v.onerror=()=>{find('#dkVideoError').hidden=false}
@@ -278,7 +300,7 @@
     seekFoot(idx*t.step/t.playback)
   }
   async function showImpact(){
-    if(kind!=='stand'){film.pause();compare.hidden=true;return}
+    if(kind!=='stand'||current?.version){film.pause();compare.hidden=true;return}
     const base=remote||mediaBase,ver=tag
     if(!landing||latest!==ver){
       const res=await fetch(base+'footwork.json?v='+ver,{cache:'no-store'})
@@ -301,6 +323,11 @@
     if(!available(kind)) kind=Object.keys(names).find(available)
     if(!has(kind,tier)) tier=has(kind,'standard')?'standard':'low'
     const id=key(kind,tier),a=data[id],isLow=tier==='low'
+    current=a
+    seek++
+    if(clipJob)clipJob.abort()
+    if(clipURL)URL.revokeObjectURL(clipURL)
+    clipJob=null;clipURL=''
     for(const btn of kinds){
       btn.hidden=!available(btn.dataset.kind)
       btn.setAttribute('aria-pressed',kind===btn.dataset.kind)
@@ -315,27 +342,69 @@
     text('#dkLabel',label(a,tier))
     find('#dkLabel').classList.toggle('dkTest',isLow)
     text('#dkEvent',names[kind])
-    text('#dkCount',Number.isInteger(a.attempts)?'测试 '+a.attempts+' 次':'')
+    text('#dkCount',a.version?'持球收腿 · 50 帧/秒':Number.isInteger(a.attempts)?'测试 '+a.attempts+' 次':'')
     text('#dkPassed',(isLow?'加高训练筐':'标准筐')+' · '+status(a))
     find('#dkPassed').classList.toggle('dkOk',a.passed===true)
     text('#dkReason',a.reason||'')
-    text('#dkBall',meters(a.ball))
-    text('#dkHand',meters(a.hand))
-    text('#dkJump',meters(a.jump))
-    text('#dkNotes',a.details||'')
+    const hasGrip=Number.isFinite(a.comRise)
+    const precise=n=>Number.isFinite(n)?n.toFixed(3)+' m':'—'
+    text('#dkBallName',hasGrip?'持球球心峰值':'自由球峰值')
+    text('#dkBall',precise(a.ball))
+    text('#dkHand',precise(a.comRise))
+    text('#dkJump',precise(a.bodyClearance))
+    find('#dkMeter').hidden=!hasGrip
+    if(hasGrip){
+      const z=a.ball-.11,delta=a.height-z
+      text('#dkPair',precise(z)+' / '+meters(a.height))
+      find('#dkGoal').max=a.height;find('#dkGoal').value=z
+      text('#dkGap',delta>0?'球底还差 '+(100*delta).toFixed(1)+' 厘米':'球底已过筐高')
+      text('#dkTarget','目标球心 > '+meters(a.height+.11))
+    }
+    text('#dkNotes',(a.details||'')+(a.version?' 质心上升距 1 米还差 '+((1-a.comRise)*100).toFixed(1)+' 厘米，手部峰值 '+meters(a.hand)+'。':''))
+    find('#dkPoints').hidden=!a.version
+    for(const b of section.querySelectorAll('[data-mark]'))b.setAttribute('aria-pressed','false')
     const other=isLow?'standard':'low'
     text('#dkOther',has(kind,other)?label(data[key(kind,other)],other)+' · '+status(data[key(kind,other)]):'')
     text('#dkCriteria',a.criteria||'依据同一轮完整动作判定。起跳后需手控球到达篮圈上方、向下压球穿过篮圈，并在落地后站稳。')
     showImpact().catch(()=>{compare.hidden=true})
-    const path=(remote||mediaBase)+'dunk-'+id
+    const stem=a.src||'dunk-'+id
+    const small=!!a.src&&matchMedia('(max-width:860px)').matches
+    const path=(remote||mediaBase)+stem
     v.pause()
     find('#dkVideoError').hidden=true
     v.setAttribute('aria-label',names[kind]+' · '+label(a,tier)+'仿真回放')
-    v.poster=path+'.jpg?v='+tag
-    v.src=path+'.mp4?v='+tag
+    v.poster=path+'.jpg?v='+(a.media?.poster.slice(0,12)||tag)
+    activeSrc=(remote||mediaBase)+(small?'lite/':'')+stem+'.mp4?v='+(a.media?.[small?'lite':'hd'].slice(0,12)||tag)
+    v.src=activeSrc
     setSpeed()
     if(play)v.play().catch(()=>{})
   }
+  for(const b of section.querySelectorAll('[data-mark]'))b.onclick=async()=>{
+    const a=current,request=++seek
+    const t=Math.round((a[b.dataset.mark]-a.offsetS)*50)/50
+    if(!Number.isFinite(t))return
+    v.pause()
+    const showFrame=()=>{
+      if(request!==seek)return
+      v.currentTime=t
+      for(const k of section.querySelectorAll('[data-mark]'))k.setAttribute('aria-pressed',String(k===b))
+    }
+    if(!clipURL&&(!v.seekable.length||v.seekable.end(v.seekable.length-1)<t)){
+      if(clipJob)clipJob.abort()
+      clipJob=new AbortController()
+      try{
+        const response=await fetch(activeSrc,{signal:clipJob.signal})
+        if(!response.ok)throw Error('video')
+        const body=await response.blob()
+        if(request!==seek)return
+        clipURL=URL.createObjectURL(body)
+        v.src=clipURL;v.load()
+      }catch(e){if(e.name!=='AbortError'&&request===seek)find('#dkVideoError').hidden=false;return}
+    }
+    if(v.readyState>=1)showFrame()
+    else v.addEventListener('loadedmetadata',showFrame,{once:true})
+  }
+  v.addEventListener('play',()=>{for(const k of section.querySelectorAll('[data-mark]'))k.setAttribute('aria-pressed','false')})
   for(const btn of kinds)btn.onclick=()=>{
     if(kind===btn.dataset.kind)return
     kind=btn.dataset.kind;show(true)

@@ -14,7 +14,7 @@
  <div><small><i></i> 灵锶篮球队　/　动作分析</small><h1>起跳与落地</h1></div>
  <p>CASBOT 02　·　52 kg 近似模型<br>MuJoCo　/　2,000 Hz 复算</p>
 </div>
-<div class="tabs" role="group" aria-label="切换跳跃动作"><button data-mode="tuck" aria-pressed="true">空手跳高</button><button data-mode="carry">持球起跳</button><button data-mode="base">前版对照</button></div>
+<div class="tabs" role="group" aria-label="切换跳跃动作"><button data-mode="tuck" aria-pressed="true">空手跳高</button><button data-mode="carry">持球收腿</button><button data-mode="reach">持球摸高</button><button data-mode="base">前版对照</button></div>
 <section class="panel stage">
  <div class="picture">
   <div class="film"><video id="vid" muted playsinline preload="auto" aria-label="机器人跳跃测量回放"></video><b id="flag">读取轨迹</b><span id="counter"></span><p id="warning" hidden role="alert"></p></div>
@@ -43,7 +43,7 @@
  <p id="analysis"></p>
  <div class="table"><table><thead><tr><th>动作</th><th>身体净空</th><th>质心上升</th><th>持球峰值</th><th>着地竖向峰值</th></tr></thead><tbody id="table"></tbody></table></div>
  <div class="notes"><div><h3>三次空手试跳</h3><p id="attempts"></p></div>
- <div><h3>离灌篮还有多远</h3><p id="gap"></p><a href="../?start=raise270&amp;variant=firm8#startup">从捡球开始看 ↗</a></div></div>
+ <div><h3>离灌篮还有多远</h3><p id="gap"></p><a href="../#dunk">回到灌篮训练 ↗</a></div></div>
 </section>
 <details class="panel"><summary>测量方法、动作参考和仿真边界</summary>
  <p>空手跳高参考 <a href="https://www.whrgoc.com/resources/uploads/20260421/1776757128600097573.pdf#page=27" rel="noopener" target="_blank">世界人形机器人运动会跳高规则</a>。固定相机拍摄，脚下白线为 3 米见方的区域。旁边的标尺每格 10 厘米，透视会影响目测。成绩按每 0.5 毫秒采样的三维模型坐标计算。</p>
@@ -54,6 +54,6 @@
 </details>
 <footer>仿真练习　·　未经实机验证　 /　不计入 RBA 六项成绩</footer>
 </main>
-<script src="jump.js?v=2"></script>
+<script src="jump.js?v=3"></script>
 </body>
 </html>
