@@ -49,6 +49,9 @@
    #dkSingle output{color:#006b60;font-weight:650}
    #dkSingle button{background:white;border:1px solid #abcac8;border-radius:6px;padding:6px 9px;color:#075d57;font-size:14px}
    #dkSingle p{font-size:13px;color:#45566c;margin:6px 0}
+   #dunk #dkDrills{display:flex;gap:6px;margin:0 0 12px}
+   #dunk #dkDrills button{border:1px solid #a9cac6;background:white;color:#155e57;padding:7px 14px;font-weight:600;border-radius:16px;font-size:14px}
+   #dunk #dkDrills button[aria-pressed=true]{background:#006b60;border-color:#006b60;color:white}
    #dunk [hidden]{display:none!important}
    #dunk #dkHand{color:#007365}
    #dunk #dkPhase{position:absolute;top:12px;right:12px;color:white;background:#0e253dda;font:600 13px/1.5 system-ui;padding:5px 9px;border-radius:6px;pointer-events:none}
@@ -79,13 +82,17 @@
    @media(max-width:360px){#dunk .dkSwitch button{font-size:13px}#dunk .dkReadings strong{font-size:17px}}
   </style>
   <div class="dkLine"><h2 id="dkTitle">灌篮训练</h2><span class="tag">队内仿真 · 不计赛分</span></div>
-  <p style="margin:12px 0">双手控球上举，越过篮圈后下压扣入，双脚缓冲落地。<a id="dkCurve" style="color:#006d62;font-weight:650" href="jump/?mode=reach">查看起跳曲线 ↗</a></p>
+  <p style="margin:12px 0">目标是持球越过篮圈、向下扣入，再缓冲落地站稳。<a id="dkCurve" style="color:#006d62;font-weight:650" href="jump/?mode=reach">查看起跳曲线 ↗</a></p>
   <div class="dkLine dkModes">
    <div class="dkSwitch" role="group" aria-label="灌篮动作">
      <button type="button" data-kind="stand">原地起跳</button>
      <button type="button" data-kind="approach">运球后起跳</button><button type="button" data-kind="long">远距起跳</button>
      <button type="button" data-kind="single" hidden>单手试扣</button>
    </div>
+  </div>
+  <div id="dkDrills" role="group" aria-label="远距训练项目" hidden>
+    <button type="button" data-drill="ball">持球起跳</button>
+    <button type="button" data-drill="run">无球助跑</button>
   </div>
   <div class="grid">
    <div><div class="dkPlayer">
@@ -160,8 +167,14 @@
   },true)
   function show(play=false){
     if(!available(kind)) kind=Object.keys(names).find(available)
-    const id=key(kind),a=data[id]
-    find('#dkCurve').hidden=kind==='approach'||kind==='single'
+    const id=key(kind),entry=data[id]
+    const haveRun=kind==='long'&&entry.runup?.mode==='unloaded'
+    const running=haveRun&&new URLSearchParams(location.search).get('drill')==='run'
+    const a=running?entry.runup:entry
+    find('#dkDrills').hidden=!haveRun
+    for(const b of section.querySelectorAll('[data-drill]'))b.setAttribute('aria-pressed',String((b.dataset.drill==='run')===running))
+    find('[data-mark="ballPeakS"]').hidden=running
+    find('#dkCurve').hidden=running||kind==='approach'||kind==='single'
     find('#dkCurve').href=kind==='long'?'jump/?takeoff=long':'jump/'
     current=a
     detail.pause()
@@ -179,21 +192,22 @@
       btn.setAttribute('aria-pressed',kind===btn.dataset.kind)
     }
     text('#dkLabel',label(a))
-    text('#dkEvent',names[kind])
-    text('#dkPhase',kind==='stand'?'双臂举球':names[kind])
+    text('#dkEvent',running?'远距起跳 · 无球助跑':names[kind])
+    text('#dkPhase',running?'无球助跑':kind==='stand'?'双臂举球':names[kind])
     text('#dkCount',a.version?'MuJoCo · 50 帧/秒':'')
-    text('#dkPassed',a.passed?'控球灌篮成功':'尚未扣进')
+    text('#dkPassed',running?'助跑起跳，落地站稳':a.passed?'控球灌篮成功':'尚未扣进')
     find('#dkPassed').classList.toggle('dkOk',a.passed===true)
     text('#dkReason',a.reason||'')
     const hasGrip=Number.isFinite(a.comRise)
     const precise=n=>Number.isFinite(n)?n.toFixed(3)+' m':'—'
-    text('#dkBallName',a.detail?'左手触球峰值':hasGrip?'持球球心峰值':'自由球峰值')
+    text('#dkBallName',running?'离地前向速度':a.detail?'左手触球峰值':hasGrip?'持球球心峰值':'自由球峰值')
     text('[data-mark="ballPeakS"]',a.detail?'左手最高':'持球最高')
-    text('#dkBall',precise(a.ball))
+    text('#dkBall',running?a.robotVx.toFixed(2)+' m/s':precise(a.ball))
     text('#dkHand',precise(a.robotRise))
     text('#dkJump',precise(a.robotApex))
     text('#dkStandoff',precise(a.standoffM))
     text('#dkTravel',precise(a.travelM))
+    find('#dkTravel').previousElementSibling.textContent=running?'质心前移':'腾空前移'
     text('#dkImpact',(a.forceN/1000).toFixed(2)+' kN')
     text('#dkBody',a.robotAtTakeoff!=null?'离地时机器人质心高 '+precise(a.robotAtTakeoff)+'。'+(a.ballAtRobotApex!=null?'身体最高时，'+(a.holdingAtRobotApex?(a.detail?'左手触球，':'双手托球，'):'球已离手，')+'球心高 '+precise(a.ballAtRobotApex)+'。':''):'')
     find('#dkMeter').hidden=!hasGrip
@@ -210,7 +224,7 @@
         el.append(val);return el
       }))
     }
-    text('#dkNotes',a.laneM?'离地竖直速度 '+a.robotVz.toFixed(2)+' 米/秒，腾空 '+a.flightS.toFixed(3)+' 秒。落地后双脚持续承重。':a.details||'')
+    text('#dkNotes',!running&&a.laneM?'离地竖直速度 '+a.robotVz.toFixed(2)+' 米/秒，腾空 '+a.flightS.toFixed(3)+' 秒。落地后双脚持续承重。':a.details||'')
     find('#dkPoints').hidden=!a.version
     for(const b of section.querySelectorAll('[data-mark]'))b.setAttribute('aria-pressed','false')
     text('#dkOther',a.robotRise<1?'质心升幅距 1 米还差 '+((1-a.robotRise)*100).toFixed(1)+' cm':'')
@@ -220,7 +234,7 @@
     const path=(remote||mediaBase)+stem
     v.pause()
     find('#dkVideoError').hidden=true
-    v.setAttribute('aria-label',names[kind]+' · '+label(a)+'仿真回放')
+    v.setAttribute('aria-label',(running?'无球助跑':names[kind])+' · '+label(a)+'仿真回放')
     v.poster=path+'.jpg?v='+(a.media?.poster.slice(0,12)||tag)
     activeSrc=(remote||mediaBase)+(small?'lite/':'')+stem+'.mp4?v='+(a.media?.[small?'lite':'hd'].slice(0,12)||tag)
     v.src=activeSrc
@@ -253,10 +267,19 @@
     else v.addEventListener('loadedmetadata',showFrame,{once:true})
   }
   v.addEventListener('play',()=>{for(const k of section.querySelectorAll('[data-mark]'))k.setAttribute('aria-pressed','false')})
+  for(const btn of section.querySelectorAll('[data-drill]'))btn.onclick=()=>{
+    if(kind!=='long'||btn.getAttribute('aria-pressed')==='true')return
+    const url=new URL(location.href)
+    if(btn.dataset.drill==='run')url.searchParams.set('drill','run')
+    else url.searchParams.delete('drill')
+    url.hash='dunk';history.replaceState(null,'',url)
+    show(true)
+  }
   for(const btn of kinds)btn.onclick=()=>{
     if(kind===btn.dataset.kind&&v.src===new URL(activeSrc,location.href).href&&activeSrc.includes('lite/')===matchMedia('(max-width:860px)').matches)return
     kind=btn.dataset.kind
     const url=new URL(location.href)
+    if(kind!=='long')url.searchParams.delete('drill')
     if(kind!=='stand')url.searchParams.set('takeoff',kind)
     else url.searchParams.delete('takeoff')
     url.hash='dunk';history.replaceState(null,'',url)
