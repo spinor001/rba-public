@@ -2,7 +2,7 @@
 const at=id=>document.getElementById(id), all=sel=>Array.from(document.querySelectorAll(sel))
 const v=at('vid'),plot=at('chart'),rate=at('rate'),bar=at('slider')
 const m=(n,d=3)=>Number(n).toFixed(d)
-const names={reach:'原地持球起跳',long:'远距持球起跳'}
+const names={reach:'原地持球起跳',long:'远距持球助跑起跳'}
 const qs=new URLSearchParams(location.search)
 const mediaRoot=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/':'../'
 let data,key,x,kind='z',cursor=0,marks=[],source='',blob='',job=null,version=0,seq=0,loop=0,lastVal='',didPlay=true
@@ -23,7 +23,7 @@ function render(time){
  bar.value=cursor
  at('times').textContent=m(sec,2)+' / '+m(duration,2)
  at('counter').textContent=m(cursor,2)+' s'
- at('flag').textContent=cursor<x.take-.18?'屈膝蓄力':cursor<x.take?'蹬地':cursor<x.touch?(x.release&&cursor>=x.release?'离手后':cursor<x.robotApexS?'腾空上升':'空中调整'):cursor<x.touch+.32?'屈膝缓冲':'落地回稳'
+ at('flag').textContent=x.liftS&&cursor<x.liftS?'接近取球':x.runS&&cursor<x.runS?'持球调整':x.runS&&cursor<x.take-.25?'持球助跑':cursor<x.take-.18?'屈膝蓄力':cursor<x.take?'蹬地':cursor<x.touch?(x.release&&cursor>=x.release?'离手后':cursor<x.robotApexS?'腾空上升':'空中调整'):cursor<x.touch+.32?'屈膝缓冲':'落地回稳'
  for(const b of at('moments').children)b.setAttribute('aria-pressed',String(Math.abs(cursor-Number(b.dataset.time))<.025))
  graph()
 }
@@ -125,13 +125,14 @@ function choose(next,auto=true){
  at('value').textContent=m(x.ballPeak)
  const gap=x.rims[0]+x.radius-x.ballPeak
  at('lead').textContent=gap>0?'球底距篮圈还差 '+m(100*gap,1)+' 厘米':'球底已越过篮圈高度'
- const stats=[['起跳距圈心',m(x.standoffM)+' 米'],['腾空前移',m(x.travelM)+' 米'],['机器人质心升幅',m(x.robotRise)+' 米'],['机器人质心最高点',m(x.robotApex)+' 米'],['身体最高时的球心',m(x.ballAtRobotApex)+' 米'],['离地竖直速度',m(x.robotVz,2)+' m/s'],['腾空时间',m(x.flight*1000,1)+' 毫秒'],['落地竖向峰值',m(x.force/1000,2)+' kN']]
+ const stats=[['起跳距圈心',m(x.standoffM)+' 米'],[x.approach?'质心前移':'腾空前移',m(x.travelM)+' 米'],['机器人质心升幅',m(x.robotRise)+' 米'],['机器人质心最高点',m(x.robotApex)+' 米'],['身体最高时的球心',m(x.ballAtRobotApex)+' 米'],['离地竖直速度',m(x.robotVz,2)+' m/s'],['腾空时间',m(x.flight*1000,1)+' 毫秒'],['落地竖向峰值',m(x.force/1000,2)+' kN']]
+ if(x.approach)stats.push(['离地前向速度',m(x.robotVx,2)+' m/s'],['最后 0.6 秒均速',m(x.approach.averageForwardMps,2)+' m/s'])
  at('stats').innerHTML=stats.map(([k,n])=>'<div><dt>'+k+'</dt><dd>'+n+'</dd></div>').join('')
  at('notice').textContent=(x.after?'落地后再次腾空。':'触地后未再腾空。')+'全程有 '+x.saturated+' 个采样达到力矩上限，峰值正机械功率 '+m(x.powerW/1000,2)+' kW。'
  at('sampling').textContent='曲线按 10 毫秒取点，地面反力取区间峰值。回放每秒 '+x.media.fps+' 帧。关键时刻取自完整轨迹，与最近的视频帧有毫秒级时差。'
  at('sha').textContent='关节力矩 SHA-256　'+x.tauSHA256
  plot.setAttribute('aria-valuemin',x.fromS);plot.setAttribute('aria-valuemax',endTime())
- marks=[['蓄力',x.take-.225],['离地',x.take],['身体最高',x.robotApexS],['持球最高',x.apex],['触地',x.touch],['回稳',endTime()-.115]]
+ marks=[x.runS?['助跑',x.runS]:['蓄力',x.take-.225],['离地',x.take],['身体最高',x.robotApexS],['持球最高',x.apex],['触地',x.touch],['回稳',endTime()-.115]]
  at('moments').replaceChildren(...marks.map(([s,t])=>{
     const b=document.createElement('button');b.innerHTML=s+'<span>'+m(t,3)+' s</span>';b.dataset.time=t;b.onclick=()=>locate(t);return b
  }))
@@ -155,9 +156,9 @@ async function main(){
  const p=data.modes[selection]
  document.querySelector('h1').textContent=names[selection]+'与落地'
  document.title=names[selection]+' · Linxai 灵锶篮球队'
- at('returnDunk').href=selection==='long'?'../?takeoff=long#dunk':'../#dunk'
+ at('returnDunk').href=selection==='long'?'../?view=jump&takeoff=long#dunk':'../#dunk'
  at('analysis').textContent='质心从离地时的 '+m(p.robotAtTakeoff)+' 米升到 '+m(p.robotApex)+' 米。身体到达最高点时，'+(p.holdingAtRobotApex?'双手仍在托球，':'球已离手，')+'球心高 '+m(p.ballAtRobotApex)+' 米。身体与持球峰值相隔 '+m(Math.abs(p.apex-p.robotApexS)*1000,1)+' 毫秒。'
- at('attempts').textContent='球心最低目标为 '+m(p.minimumHeldM,2)+' 米，挑战 '+m(p.challengeHeldM,2)+' 米。双手同时受力才能计入持球高度。以机器人自身的质心升幅衡量跳高。'
+ at('attempts').textContent='球心最低目标为 '+m(p.minimumHeldM,2)+' 米，挑战 '+m(p.challengeHeldM,2)+' 米。双手同时受力才能计入持球高度。机器人的质心升幅目标为 1.5 米。'
  at('gap').textContent='球半径为 11 厘米。整球越过圈高需要球心超过 '+m(p.rims[0]+p.radius,2)+' 米。放球时球心距篮圈中心的水平距离为 '+m(p.releaseGapM*100,1)+' 厘米。'+(p.passed?'完成灌篮。':'尚未完成控球下压入筐。')
  for(const b of all('[data-line]'))b.onclick=()=>{
     kind=b.dataset.line
