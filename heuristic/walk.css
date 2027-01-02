@@ -104,6 +104,8 @@ footer{margin:1.2rem auto 2.4rem;font-size:.895rem;gap:.6rem 1.4rem;justify-cont
 #resultsNav [data-key=impact] b,#resultsNav [data-key=impactPrior] b{color:#9e431b}
 #latest .notes{margin:1.08rem 0}
 #latest .notes>div:last-child{border-top-color:#f2b292}
+.timing{border-left:3px solid #c8753b;margin:.3rem 0 .8rem;padding:.72rem 1rem;background:#fff6ee}
+.timing strong{color:#903e16;display:block;margin-bottom:.18rem}.timing p{color:var(--fg)}
 #strengths{margin-bottom:1.2rem}#strengths tr:last-child{background:#fff5ee;color:#893812}
 #gapTimes{margin:.13rem 0 .6rem}#gapTimes button{font-size:.88rem}
 #sampleModes{grid-template-columns:repeat(7,minmax(0,1fr))}
