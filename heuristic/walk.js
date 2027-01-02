@@ -4,6 +4,7 @@ const v=el('film'),bar=el('scrub'),rate=el('rate'),canvas=el('plot'),ctx=canvas.
 const remote=location.hostname.endsWith('.chatgpt.site')?'https://rba.spinor4d.com/heuristic/':''
 const fmt=(a,n=2)=>Number(a).toFixed(n),int=n=>Math.round(n).toLocaleString('en-US')
 const config={
+ fast:{caption:'快步抗扰',lead:'快步走近与首球'},
  shot:{caption:'取球提速',lead:'从起步到首球'},
  eco:{caption:'省力取球',lead:'省力步态对照'},
  court:{caption:'侧推后投篮',lead:'走近时受侧推'},
@@ -79,15 +80,15 @@ function bench(){
  el('constants').hidden=false
 }
 function courtStats(){
- const [a,b]=records,fast=mode!=='court',eco=mode==='eco'
+ const [a,b]=records,fast=!!data.series[mode],eco=mode==='eco',react=mode==='fast'
  set('name',config[mode].lead)
  const badge=el('status')
  badge.hidden=false;badge.classList.toggle('fail',!b.passed)
  set('status',fast?'无外力':'同一侧推')
  el('constants').hidden=true
- set('highlight',fast?fmt(a.scoreSeconds-b.scoreSeconds,3):fmt(b.stopMM,2))
- set('unit',fast?'秒 · 首球提前':'毫米 · 纠偏后停位误差')
- set('intro',eco?'走近时正机械功降低 '+fmt((1-b.positiveJ/a.positiveJ)*100,1)+'%，但停位距 14 毫米上限仅剩 '+fmt(14-b.stopMM,2)+' 毫米。':fast?'同一段 5.45 米直道，调整步长和节拍。两版都从静止起步，转身取球后投中。':
+ set('highlight',react?fmt(b.scoreSeconds,3):fast?fmt(a.scoreSeconds-b.scoreSeconds,3):fmt(b.stopMM,2))
+ set('unit',react?'秒 · 首球入筐':fast?'秒 · 首球提前':'毫米 · 停位误差')
+ set('intro',react?'两侧同时受推 '+fmt(meta.force,1)+' 牛，持续 0.10 秒。右侧在外力改变后重新计算支撑，走稳后从球台取球、转身投中。':eco?'走近时正机械功降低 '+fmt((1-b.positiveJ/a.positiveJ)*100,1)+'%，但停位距 14 毫米上限仅剩 '+fmt(14-b.stopMM,2)+' 毫米。':fast?'同一段 5.45 米直道，调整步长和节拍。两版都从静止起步，转身取球后投中。':
     '第 3 秒向骨盆侧推 52 牛，持续 0.10 秒。两边均进球，原步态在走近时失载并触及力矩上限。')
  const common=[
     ['测量项',...labels],
@@ -99,7 +100,7 @@ function courtStats(){
  else common.push(['无载采样',...records.map(x=>x.airSteps+' 次')],['最大力矩占比',...records.map(x=>fmt(x.peakTorque*100,2)+'%')])
  common.push(['首球入筐',...records.map(x=>fmt(x.scoreSeconds,4)+' s')])
  stats(common)
- set('note',fast?(eco?'正机械功只统计关节做功，未测电池能耗。':'走近段正机械功增加 '+fmt(100*(b.positiveJ/a.positiveJ-1),1)+'%。')+'两版在 180 秒内均为 26 投 26 中、77 分。右侧完成首球后停帧。':
+ set('note',react?'视频选自快步复测第 4 组。左侧也进球了，但走近时失载并触及力矩上限。下方可查看全部试次。':fast?(eco?'正机械功只统计关节做功，未测电池能耗。':'走近段正机械功增加 '+fmt(100*(b.positiveJ/a.positiveJ-1),1)+'%。')+'两版在 180 秒内均为 26 投 26 中、77 分。右侧完成首球后停帧。':
     '演示用固定侧推。画面下方显示骨盆偏离原计划的水平距离。下方另有 50 组随机侧推的完整结果。')
 }
 function series(){
@@ -208,7 +209,7 @@ function paint(t){
  cursor=Math.min(Math.max(0,t),meta.seconds)
  bar.value=cursor;set('time',fmt(cursor,2)+' / '+fmt(meta.seconds,2)+' s')
  const fell=mode==='pace'&&cursor>records[0].duration+.001
- const finished=meta.court&&mode!=='court'&&cursor>=records[1].duration
+ const finished=!!data.series[mode]&&cursor>=records[1].duration
  const freeze=el('frozen')
  freeze.hidden=!fell&&!finished
  freeze.classList.toggle('right',finished)
@@ -267,7 +268,7 @@ async function jump(t,keep=false){
  if(v.readyState>=1)step()
  else v.addEventListener('loadedmetadata',step,{once:true})
 }
-function select(id,autoplay=true){
+function select(id,autoplay=true,resume=null){
  const example=data.bench.clips[id]
  if(!example)return
  v.pause();sequence++;seekID++
@@ -286,6 +287,8 @@ function select(id,autoplay=true){
  el('legend').replaceChildren(...labels.map((label,i)=>{const node=document.createElement('span');node.style.setProperty('--dot',colors[i]);return node}))
  el('series').hidden=!data.series?.[id]
  if(!el('series').hidden)series()
+ el('micro').hidden=!(data.pressure&&['fast','court'].includes(id))
+ if(!el('micro').hidden)micro(id==='fast'?'fast':'regular')
  if(meta.court)courtStats();else bench()
  let cues=meta.moments||[['起步',.6],['落脚',2.76],['中段',8.12],['末段',16.85],['结束',19.92]]
  if(id==='pace')cues=[['提速',1.3],['失衡',3.68],['跌倒判据',5.65],['继续直行',11.86],['结束',19.92]]
@@ -295,19 +298,21 @@ function select(id,autoplay=true){
  }))
  bar.max=meta.seconds;bar.value=0;canvas.setAttribute('aria-valuemax',meta.seconds)
  ready=false
- const stem=meta.stem
- src=remote+stem+'.mp4?v='+meta.sha.slice(0,12)
- v.poster=stem+'.jpg'
+ const lite=el('quality').value==='lite'&&meta.lite
+ const asset=lite||meta
+ src=(lite?'':remote)+asset.stem+'.mp4?v='+asset.sha.slice(0,12)
+ v.poster=meta.stem+'.jpg'
  v.src=src;v.muted=true;v.defaultPlaybackRate=v.playbackRate=Number(rate.value)
  v.addEventListener('loadedmetadata',()=>{
     if(start!==sequence)return
     ready=true
-    if(autoplay)play()
+    if(resume!==null)jump(resume,autoplay)
+    else if(autoplay)play()
  },{once:true})
  v.load()
  cursor=0;showLine(kind);paint(0)
- if(data.panels&&Object.keys(data.panels).length){
-    const key=meta.court?data.preferredPanel||'light':'literal'
+ if(resume===null&&data.panels&&Object.keys(data.panels).length){
+    const key=id==='fast'&&data.panels.fastFresh?'fastFresh':(id==='shot'||id==='eco')?'transfer':meta.court?data.preferredPanel||'light':'literal'
     sample(data.panels[key]?key:'literal')
  }
 }
@@ -320,7 +325,13 @@ function sample(id){
  const current=data.panels[id]
  sampleMode=id
  el('sample').hidden=false
- tabs('sampleModes',Object.fromEntries(Object.entries(data.panels).map(([k,p])=>[k,p.label])),id,sample)
+ if(!el('samplePicker').options.length){
+   for(const [k,p]of Object.entries(data.panels))el('samplePicker').add(new Option(p.label,k))
+   el('samplePicker').onchange=e=>sample(e.target.value)
+ }
+ el('samplePicker').value=id
+ highlight('sampleModes',id)
+ highlight('resultsNav',id)
  set('sampleTitle',current.title)
  set('conditions',current.before)
  set('trialNote',current.note)
@@ -330,7 +341,10 @@ function sample(id){
     const n=document.createElement('section'),h=document.createElement('span'),v=document.createElement('strong'),note=document.createElement('p')
     h.textContent=current.names[i]
     v.textContent=group.passed+' / '+group.n
-    note.textContent=group.note||('单脚峰值中位数 '+int(group.peak)+' N')
+    const caption=document.createElement('small')
+    caption.textContent=group.made!=null?'全程通过':'通过'
+    v.append(caption)
+    note.textContent=group.made!=null?'入筐 '+group.made+' / '+group.n:group.note||('单脚峰值中位数 '+int(group.peak)+' N')
     n.append(h,v,note)
     return n
  }))
@@ -355,13 +369,19 @@ function sample(id){
  trial(first<0?0:first)
 }
 async function start(){
- const resp=await fetch('results.json',{cache:'no-cache'})
+ const resp=await fetch('player.json',{cache:'no-cache'})
  if(!resp.ok)throw Error('read')
  data=await resp.json()
+ set('stamp','更新于 '+new Date(data.timestamp).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'（北京时间）')
  const menu=Object.fromEntries(Object.keys(config).filter(k=>data.bench.clips[k]).map(k=>[k,config[k].caption]))
+ tabs('sampleModes',Object.fromEntries(Object.entries(data.panels).map(([k,p])=>[k,p.label])),'',sample)
+ overview()
  tabs('modes',menu,'',select)
  tabs('lines',Object.fromEntries(Object.entries(plots).map(([k,o])=>[k,o.caption])),kind,showLine)
  el('reference').href=data.bench.source.repository+'/tree/'+data.bench.source.commit
+ const liteDefault=matchMedia('(max-width:760px)').matches||navigator.connection?.saveData||remote
+ el('quality').value=liteDefault?'lite':'hd'
+ el('quality').onchange=()=>select(mode,!v.paused,v.currentTime)
  el('play').onclick=v.onclick=toggle
  el('back').onclick=()=>jump(v.currentTime-1/meta.fps)
  el('forward').onclick=()=>jump(v.currentTime+1/meta.fps)
@@ -400,3 +420,69 @@ async function start(){
  if(Object.hasOwn(data.panels,batch))sample(batch)
 }
 start().catch(e=>{console.error(e);message('实验数据暂时无法读取，请刷新页面。')})
+
+function overview(){
+ const links=el('resultsNav'),defs=[
+   ['fastFresh','固定时长 · 快步','重调参数后首球全程通过'],
+   ['fastVar','变时长侧推 · 快步','重调参数后首球全程通过'],
+   ['random','随机侧推 · 常规','只改撤力处理后首球通过'],
+   ['stress','强侧推复测','走近并停稳'],
+ ]
+ links.replaceChildren()
+ for(const [key,title,caption] of defs){
+   const group=data.panels[key]?.totals.at(-1)
+   if(!group)continue
+   const b=button('',()=>{
+     sample(key)
+     el('sample').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+     el('sampleTitle').tabIndex=-1;el('sampleTitle').focus({preventScroll:true})
+   })
+   b.dataset.key=key
+   const h=document.createElement('span'),num=document.createElement('b'),small=document.createElement('small')
+   h.textContent=title;num.textContent=group.passed+' / '+group.n;small.textContent=caption
+   b.append(h,num,small);links.append(b)
+ }
+ links.hidden=links.children.length<2
+}
+function micro(id){
+ const trace=data.pressure[id],rows=trace.readings
+ const axis=el('zoomChart'),range=el('zoomStep')
+ tabs('micros',{'fast':'快步复测','regular':'常规步态'},id,micro)
+ set('microIntro',trace.name+'。撤力 '+trace.firstDeltaMS+' 毫秒后，两个版本的关节指令首次出现差异。第 '+trace.lossMS+' 毫秒，原版支撑力降到零，重算后仍有 '+fmt(trace.atLossN,1)+' 牛。')
+ axis.replaceChildren()
+ const max=Math.ceil(Math.max(...rows.map(a=>Math.max(a[2],a[3])))/100)*100
+ const X=i=>760*i/(rows.length-1),Y=y=>154-143*y/max
+ const svg=(name,attrs)=>{
+    const node=document.createElementNS('http://www.w3.org/2000/svg',name)
+    for(const [k,x]of Object.entries(attrs))node.setAttribute(k,x)
+    axis.append(node);return node
+ }
+ svg('rect',{x:0,y:0,width:X(8),height:155,fill:'#e1eeff'})
+ for(let y=0;y<=max;y+=max/4)svg('path',{d:'M0 '+Y(y)+'H760',fill:'none',stroke:'#d6e1e7','vector-effect':'non-scaling-stroke'})
+ const line=(x,color,width=1)=>svg('path',{d:'M'+X(x)+' 0V155',fill:'none',stroke:color,'stroke-width':width,'vector-effect':'non-scaling-stroke'})
+ line(8,'#557099')
+ for(const [i,color] of colors.entries()){
+    const pts=rows.map((row,n)=>X(n)+','+Y(row[2+i])).join(' ')
+    svg('polyline',{points:pts,'stroke-width':2,fill:'none',stroke:color,'stroke-linejoin':'round','vector-effect':'non-scaling-stroke'})
+ }
+ const bar=line(0,'#122a3f',1.5)
+ const marks=colors.map(c=>svg('circle',{cx:0,cy:0,r:4.7,fill:c,stroke:'#fff','stroke-width':1,'vector-effect':'non-scaling-stroke'}))
+ set('zoomUnit',max+' N')
+ range.max=rows.length-1;range.value=rows.findIndex(a=>a[0]===trace.lossMS)
+ const render=()=>{
+   const i=Number(range.value),r=rows[i]
+   bar.setAttribute('d','M'+X(i)+' 0V155')
+   marks.forEach((m,k)=>{m.setAttribute('cx',X(i));m.setAttribute('cy',Y(r[k+2]))})
+   const text=[(r[0]>0?'+':'')+fmt(r[0],1)+' ms','原版 '+fmt(r[2],1)+' N','重算 '+fmt(r[3],1)+' N','最大力矩差 '+fmt(r[4],2)+' N·m']
+   range.setAttribute('aria-valuetext',text.join('，'))
+   el('zoomValues').replaceChildren(...text.map(t=>{const s=document.createElement('span');s.textContent=t;return s}))
+ }
+ const pointer=e=>{
+    const rect=axis.getBoundingClientRect()
+    range.value=Math.round((e.clientX-rect.left)/rect.width*(rows.length-1));render()
+ }
+ range.oninput=render
+ axis.onpointerdown=e=>{axis.setPointerCapture(e.pointerId);pointer(e)}
+ axis.onpointermove=e=>{if(axis.hasPointerCapture(e.pointerId))pointer(e)}
+ render()
+}
