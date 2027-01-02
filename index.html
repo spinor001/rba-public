@@ -192,21 +192,21 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <div id="scoreOverview" hidden aria-label="六项全身赛程导航"></div>
 <div class="quickCourt" role="navigation" aria-label="训练场快捷入口">
 <a class="playGame" href="3v3/"><span>3×3</span> 半场对抗 <b aria-hidden="true">↗</b></a>
-<a href="jump/">起跳与落地 ↗</a>
-<a href="heuristic/">启发式步态实验 ↗</a>
-<a href="?start=pair#startup">步态对照</a>
-<a href="?start=layup&amp;variant=second#startup">避障三轮</a>
-<a href="?start=carry&amp;variant=roll#startup">自主取球</a>
+<a href="jump/">持球起跳 ↗</a>
+<a href="heuristic/">大步跑动 ↗</a>
+<a href="?start=tall#startup">走近球台</a>
+<a href="?start=layup#startup">避障上篮</a>
+<a href="?start=carry#startup">自主取球</a>
 </div>
 <section class="panel" id="startup" hidden aria-label="步态与自主取球"></section>
 <div class="row switches" id="match"><nav role="tablist" aria-label="比赛项目"><button role="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="5"/><path d="M2 10v5l5 6m15-11v5l-5 6M3 12l6 4m12-4-6 4"/></svg>人机协同传接球</button><button role="tab"><svg viewBox="0 0 24 24"><path d="M2 9h20M4 10l3 11h10l3-11M6 10l10 11m2-11L8 21"/><circle cx="12" cy="5" r="3"/></svg>定点罚球投篮</button><button role="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="7"/><path d="M5 9h14M12 2q-5 7 0 14M4 21h16"/></svg>原地运球耐力赛</button>
 <button role="tab" hidden><svg viewBox="0 0 24 24"><circle cx="5" cy="5" r="3"/><path d="M11 4q10-1 8 8m-6 2h10m-8 0 2 7h3l2-7M3 21V10"/></svg>移动三分球投篮</button>
 <button role="tab" hidden><svg viewBox="0 0 24 24"><path d="M1 21h10M3 20l2-9h2l2 9M4 16h4M12 20q5-2 6-7M15 11h8m-7 0 2 5h2l2-5"/><circle cx="15" cy="5" r="3"/></svg>运球避障上篮</button>
 <button role="tab" hidden><svg viewBox="0 0 24 24"><path d="M10 4Q11 13 20 13 11 14 10 23 9 14 0 13 9 12 10 4ZM19 1v7m-3.5-3.5h7"/></svg>花式篮球表演赛</button></nav><div class="mode" role="group" aria-label="测试模式"><button id="full" aria-pressed="true">全身赛程</button><button id="legacy" disabled aria-pressed="false">固定脚位</button></div></div>
-<div style="margin:0 0 12px"><a id="startShortcut" href="?start=pair#startup">开场训练与步态对照</a>　<a style="font-weight:600;color:#006e69" href="dex.html">掌内魔方与手指训练 →</a>　<a style="font-weight:600;color:#006e69" href="dex.html#touch">63 种拍球组合 →</a>　<a style="font-weight:600;color:#006e69" href="dex.html#palmGpuSeries">掌面 10 万次复测 →</a>　<a style="font-weight:600;color:#006e69" href="dex.html#continuous">连续控球 →</a>　<a style="font-weight:600;color:#006e69" href="dex.html#passBench">传球落点 →</a></div><div id="handPicks" hidden style="margin:0 0 15px;display:flex;gap:6px;flex-wrap:wrap" aria-label="拍球方式"><button data-side="both" aria-pressed="true">左右交替</button><button data-side="left" aria-pressed="false">左手单拍</button><button data-side="right" aria-pressed="false">右手单拍</button><button data-side="leftHeld" aria-pressed="false" hidden>左手持球起步</button><button data-side="rightHeld" aria-pressed="false" hidden>右手持球起步</button><button data-side="fastLeft" aria-pressed="false">左手提速</button><button data-side="fastBoth" aria-pressed="false">交替提速</button></div><div id="notice" role="status" hidden></div>
+<div style="margin:0 0 12px"><a id="startShortcut" href="?start=tall#startup">步态与自主取球</a>　<a style="font-weight:600;color:#006e69" href="dex.html">掌内魔方与手指训练 →</a>　<a style="font-weight:600;color:#006e69" href="dex.html#touch">63 种拍球组合 →</a>　<a style="font-weight:600;color:#006e69" href="dex.html#palmGpuSeries">掌面 10 万次复测 →</a>　<a style="font-weight:600;color:#006e69" href="dex.html#continuous">连续控球 →</a>　<a style="font-weight:600;color:#006e69" href="dex.html#passBench">传球落点 →</a></div><div id="handPicks" hidden style="margin:0 0 15px;display:flex;gap:6px;flex-wrap:wrap" aria-label="拍球方式"><button data-side="both" aria-pressed="true">左右交替</button><button data-side="left" aria-pressed="false">左手单拍</button><button data-side="right" aria-pressed="false">右手单拍</button><button data-side="leftHeld" aria-pressed="false" hidden>左手持球起步</button><button data-side="rightHeld" aria-pressed="false" hidden>右手持球起步</button><button data-side="fastLeft" aria-pressed="false">左手提速</button><button data-side="fastBoth" aria-pressed="false">交替提速</button></div><div id="notice" role="status" hidden></div>
 <div id="raceReplay" role="group" aria-label="赛项回放" hidden>
 <button data-race="latest" aria-pressed="true">最新动作</button>
-<button data-race="history" aria-pressed="false">历史整场</button>
+<button style="display:none" data-race="history" aria-pressed="false">历史整场</button>
 <button data-race="third" hidden>第三轮</button>
 <a id="raceInfo" href="?start=shot#startup">查看动作分解 ↗</a>
 </div>
@@ -223,7 +223,7 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <div id="pieceRows" role="group" aria-label="选择回放位置"></div>
 <div id="pieceStats"></div>
 </section>
-<section class="panel" id="runComparison" hidden>
+<section class="panel" id="runComparison" style="display:none" hidden>
 <div class="row" style="gap:8px;flex-wrap:wrap"><h2>三轮动作对比</h2><span class="meta">点选行切换回放</span></div>
 <div class="trialCols" aria-hidden="true"><span>轮次</span><span>用时 / 秒</span><span>推进 / N</span><span>手球 / N</span><span>落地 / N</span></div>
 <div id="runChoices" role="group" aria-label="各轮时间与接触力"></div>
@@ -310,7 +310,7 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <p class="meta">相机为 640 × 480，下视角距竖直方向 10°，垂直视场角 63°。轻微与较大偏差的相机位置误差每轴分别不超过 1 和 2 毫米，俯仰与横滚分别不超过 0.18° 和 0.45°，偏航不超过对应的两倍。各组都加入亮度、颜色、噪声、球面旋转和模糊变化。训练、校验与测试分开。三种条件采用同样的球位序列，不能合并视作 300 个独立位置。</p>
 <p class="meta">为仿真设置的安装位姿，未确认原机相机的安装范围。未测试不同场地、物体遮挡或实机。双脚事先就位，俯身约 103°。</p></details>
 </div>
-<details style="margin-top:15px"><summary>宽站距复核与早期对照</summary>
+<details hidden style="margin-top:15px"><summary>复核记录</summary>
 <p class="meta">对同一初始状态只重放 17,420 步关节力矩，最大位置状态差为 0。独立复测检查双脚承重、双手持续接触、关节限位及力矩截断。完整上篮还需验证步态衔接。</p>
 <a href="ground.json" download>早期指定姿态的取球测试</a></details></section>
 <section class="panel" id="training" hidden>
@@ -351,7 +351,7 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 <div class="row" style="flex-wrap:wrap"><span id="num50"></span><select id="speed50" aria-label="三分集锦倍速"><option value="0.5">0.5×</option><option value="1">1×</option><option selected value="2">2×</option><option value="4">4×</option></select></div></div></div>
 <p id="splitNote" style="margin:12px 0"></p><div id="slots"></div>
 <p class="meta" style="margin-top:14px">点编号回看一次出手。每批左侧 3 组、正中 4 组、右侧 3 组，组间重置起点。球位扰动标准差 1 毫米。每段自出手前约半秒起播，画面使用同一台机器人的局部坐标。此处命中数与 3 分钟比赛得分分开统计。</p>
-<details style="margin-top:14px"><summary>决策计时与第 43 球对照</summary>
+<details hidden style="margin-top:14px"><summary>复核记录</summary>
 <p>预先加载动作库后，同一出手前状态做了 3 组配对计时。旧策略依次试算 192 个候选，决策中位耗时 26.85 秒。新策略用模型排序和短时物理预测，只评估 2 个候选，决策中位耗时 45.7 毫秒。两种方法都命中。该对照只测决策，不含初始化、感知和动作执行时间。</p>
 <p>原独立复测中第 43 球未中。随后将该批纳入校准，重跑整个五球组。在第 43 球上，原 191 个候选都没命中，第 192 个候选加入向右约 1.62° 的腰部调整后命中。实际动作增加 0.35 秒，前瞻计算另耗约 47 秒。</p>
 <div style="display:flex;gap:12px;flex-wrap:wrap;margin:10px 0"><button type="button" data-compare="check" style="background:#255071;color:white;padding:8px;border-radius:6px">看修正前</button><button type="button" data-compare="calibration" style="background:#006e69;color:white;padding:8px;border-radius:6px">看修正后</button></div>
@@ -450,4 +450,4 @@ header .partners em{font:700 17px system-ui,sans-serif;letter-spacing:1px}
 
 
 
-<script src="return.js?v=19.1"></script><script src="dunk.js?v=21.1"></script><script src="monitor.js?v=13.5"></script><script src="startup.js?v=20.22"></script></html>
+<script src="return.js?v=19.1"></script><script src="dunk.js?v=22.0"></script><script src="monitor.js?v=13.5"></script><script src="startup.js?v=22.1"></script></html>

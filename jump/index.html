@@ -4,17 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10253a">
-<title>起跳与落地 · Linxai 灵锶篮球队</title>
-<link rel="stylesheet" href="jump.css?v=1">
+<title>持球起跳与落地 · Linxai 灵锶篮球队</title>
+<link rel="stylesheet" href="jump.css?v=2">
 </head>
 <body>
 <header><div class="wrap"><a class="brand" href="../"><b>Linxai</b>灵锶智能</a><a href="../">返回训练场 ↗</a></div></header>
 <main class="wrap">
 <div class="heading">
- <div><small><i></i> 灵锶篮球队　/　动作分析</small><h1>起跳与落地</h1></div>
+ <div><small><i></i> 灵锶篮球队　/　动作分析</small><h1>持球起跳与落地</h1></div>
  <p>CASBOT 02　·　52 kg 近似模型<br>MuJoCo　/　2,000 Hz 复算</p>
 </div>
-<div class="tabs" role="group" aria-label="切换跳跃动作"><button data-mode="tuck" aria-pressed="true">空手跳高</button><button data-mode="carry">持球收腿</button><button data-mode="reach">持球摸高</button><button data-mode="base">前版对照</button></div>
 <section class="panel stage">
  <div class="picture">
   <div class="film"><video id="vid" muted playsinline preload="auto" aria-label="机器人跳跃测量回放"></video><b id="flag">读取轨迹</b><span id="counter"></span><p id="warning" hidden role="alert"></p></div>
@@ -25,7 +24,7 @@
   <div id="moments" role="group" aria-label="按动作阶段定位"></div>
  </div>
  <div class="stats">
-  <small id="statTitle">身体最低点的最高净空</small>
+  <small id="statTitle">持球球心峰值</small>
   <div class="headline"><strong id="value">—</strong> 米</div>
   <div id="lead"></div>
   <dl id="stats"></dl>
@@ -39,21 +38,19 @@
  <p class="hint" id="sampling"></p>
 </section>
 <section class="panel findings">
- <h2>为什么净空和持球高度不同</h2>
+ <h2>举球与腾空是否同步</h2>
  <p id="analysis"></p>
- <div class="table"><table><thead><tr><th>动作</th><th>身体净空</th><th>质心上升</th><th>持球峰值</th><th>着地竖向峰值</th></tr></thead><tbody id="table"></tbody></table></div>
- <div class="notes"><div><h3>三次空手试跳</h3><p id="attempts"></p></div>
+ <div class="notes"><div><h3>持球目标</h3><p id="attempts"></p></div>
  <div><h3>离灌篮还有多远</h3><p id="gap"></p><a href="../#dunk">回到灌篮训练 ↗</a></div></div>
 </section>
 <details class="panel"><summary>测量方法、动作参考和仿真边界</summary>
- <p>空手跳高参考 <a href="https://www.whrgoc.com/resources/uploads/20260421/1776757128600097573.pdf#page=27" rel="noopener" target="_blank">世界人形机器人运动会跳高规则</a>。固定相机拍摄，脚下白线为 3 米见方的区域。旁边的标尺每格 10 厘米，透视会影响目测。成绩按每 0.5 毫秒采样的三维模型坐标计算。</p>
- <p>参考<a href="https://www.x-humanoid.com/news-view-297.html" rel="noopener" target="_blank">天工 Ultra 的演示</a>和<a href="https://xinwen.bjd.com.cn/content/s6a8a6a65e4b0e45f3fd66093.html" target="_blank" rel="noopener">研发团队访谈</a>，分别练习蓄力、髋膝踝协同蹬伸、摆臂、空中收腿与着地缓冲。仿真中的控制量由本模型求解，模型和驱动规格与天工不同。</p>
- <p>离地后通过碰撞体、骨架网格及效果外壳检查最低点。曲线上的足底高度是足底盒最低点，质心上升从离地到最高点计量。持球版的质心包括篮球。双脚触地后的竖直力为左右脚的竖向分量相加，合力还包含水平力。</p>
+ <p>质心高度按全身各部件的质量加权计算，排除篮球。升幅从双脚离地开始计量。球心高度只计入两手同时受力的采样。落地竖向峰值为双脚地面反力的竖直分量之和。</p>
+ <p>参考 <a href="https://commons.wikimedia.org/wiki/File:Grand_Prix_Sudamericanos_Estrella_Puente_-_Darwin_Pi%C3%B1eyr%C3%BAa_2019_-_Salto_alto_masculino_-_03.webm" target="_blank" rel="noopener">2019 年南美田径大奖赛男子跳高录像</a>中的屈膝、蹬伸和上举时序。仿真保留篮球双手持球与双脚落地的要求。</p>
  <p>原生 MuJoCo 在 CPU 上积分。RTX 5070 Laptop GPU 用于控制参数采样、比较及更新。模型保留自由基座和 27 个受控关节，双臂各 7 轴。外观来自概念造型，手指和接触几何为简化模型。峰值正机械功率只汇总各关节正向机械功，不能用于直接选配电池或判断硬件安全。</p>
  <p id="sha"></p><a href="measure.json" download>下载测量数据 ↓</a>
 </details>
 <footer>仿真练习　·　未经实机验证　 /　不计入 RBA 六项成绩</footer>
 </main>
-<script src="jump.js?v=3"></script>
+<script src="jump.js?v=4"></script>
 </body>
 </html>

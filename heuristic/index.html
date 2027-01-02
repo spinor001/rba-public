@@ -2,131 +2,53 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b2132">
-<title>启发式步态实验 · 灵锶篮球队</title>
-<link rel="stylesheet" href="walk.css?v=5">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10253a">
+<title>大步跑动 · Linxai 灵锶篮球队</title>
+<link rel="stylesheet" href="walk.css?v=6">
 </head>
 <body>
-<header><div class="shell">
- <a href="../" class="brand"><strong>Linxai</strong><span>灵锶智能</span></a>
- <a href="../" class="home"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="1.5"/><path d="M12 5v14M2 9h4v6H2M22 9h-4v6h4"/><circle cx="12" cy="12" r="2.6"/></svg>篮球训练场</a>
-</div></header>
-<main class="shell">
- <section class="heading">
-  <div><div class="rubric">CASBOT 02 <i></i> 全身运动控制</div>
-   <h1>启发式步态实验</h1></div>
-  <div class="filmSettings"><div class="meta"><span>52 kg · 27 个关节</span><span>MuJoCo · 2,000 Hz</span></div>
-  <label class="quality">画质<select id="quality" aria-label="回放画质"><option value="lite">流畅</option><option value="hd">高清</option></select></label></div>
- </section>
- <div class="mode" id="modes" role="group" aria-label="选择实验"></div>
- <div class="bench">
-  <div class="playbox" id="box">
-   <div class="media" id="media">
-    <video id="film" muted playsinline preload="auto" poster="reserve.jpg" aria-label="机器人全身仿真回放"></video>
-    <div id="labels"><span id="lName" class="old"></span><span id="rName" class="fresh"></span></div>
-    <div id="frozen" hidden><strong id="fellTitle">原版已停止</strong><span id="fellInfo"></span></div>
-    <div id="push" hidden>侧推</div>
-    <div id="dist"><span id="lDist"></span><span id="rDist"></span></div>
-    <p id="failure" hidden role="alert"></p>
-   </div>
-   <div class="controls">
-    <input type="range" value="0" step=".001" min="0" max="20" id="scrub" aria-label="回放进度">
-    <div class="controlrow">
-     <button id="play" aria-label="播放">
-      <svg id="playSvg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>
-      <svg id="pauseSvg" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
-     </button>
-     <button id="back" aria-label="上一帧" title="上一帧"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h2v16H4zm15 0L7 12l12 8z"/></svg></button>
-     <button id="forward" aria-label="下一帧" title="下一帧"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 4h2v16h-2zM5 4l12 8-12 8z"/></svg></button>
-     <time id="time"></time>
-     <label class="picker"><select id="rate" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select>
-     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></label>
-     <button id="full" aria-label="全屏" title="全屏"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
-    </div>
-   </div>
+<header><div class="wrap"><a class="brand" href="../"><b>Linxai</b>灵锶智能</a><a href="../">返回训练场 ↗</a></div></header>
+<main class="wrap">
+<div class="heading">
+ <div><small><i></i> 灵锶篮球队　/　启发式步态</small><h1>大步跑动</h1></div>
+ <p>CASBOT 02　·　52 kg 近似模型<br>MuJoCo　/　2,000 Hz 复算</p>
+</div>
+<section class="panel stage">
+ <div class="picture">
+  <div class="film"><video id="vid" muted playsinline preload="auto" aria-label="机器人直线跑动仿真"></video><b id="flag">读取轨迹</b><span id="counter"></span><p id="warning" hidden role="alert"></p></div>
+  <div class="transport"><input type="range" min="0" max="1" step=".001" value="0" id="slider" aria-label="回放进度">
+    <div><button id="play">播放</button><button id="prev" aria-label="上一帧">‹</button><button id="next" aria-label="下一帧">›</button><span id="times">0.00 s</span>
+     <select aria-label="播放速度" id="rate"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select><button id="fs" aria-label="全屏"><svg width="18" height="18" style="vertical-align:middle" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3H3V8 M12 3H17V8 M3 12V17H8 M17 12V17H12"/></svg></button></div>
   </div>
-  <aside>
-   <div class="topline"><h2 id="name">直行动作对照</h2><small class="status" id="status" hidden></small></div>
-   <div class="number"><strong id="highlight">—</strong> <span id="unit"></span></div>
-   <p id="intro"></p>
-   <div class="compare" id="metrics"></div>
-   <p class="footnote" id="note"></p>
-  </aside>
+  <div id="moments" role="group" aria-label="按动作阶段定位"></div>
  </div>
- <div class="timeline" id="moments" role="group" aria-label="关键时刻"></div>
- <nav id="resultsNav" hidden aria-label="试验结果"></nav>
- <section id="latest" class="card" hidden>
-  <div class="secthead"><h2>这轮改进有多大</h2><span class="badge">RTX 5070 · 64 代步态搜索 + 56 代阻尼搜索</span></div>
-  <div class="notes">
-   <div><h3>快步修复了两组失误</h3><p>调整全身反馈参数后，历史组第 34 次通过。第一次新测试仍有 1 次失败，随后用它调试撤力预演，解决了该次失载和触限。视频展示这次复测。</p></div>
-   <div><h3>独立确认没有拉开差距</h3><p>再换 50 组从未用过的侧推，新参数版和预演版都投中并全程通过。预演版没有切换参数，两版关节命令逐条相同。</p></div>
-   <div><h3>强推仍会失稳</h3><p>新的 24 组强推中，完整走稳从 2 次增至 5 次。104 牛和 260 牛两档均未通过。有一次失败在关节越限后出现约 15.7 千牛的异常模拟接触力。</p></div>
-  </div>
-  <div class="timing"><strong>离线预演耗时</strong><p>同机各测 3 次。第 15 组切换参数时，预演耗时中位数 3.39 秒。第 1 组未切换，仍需约 95 毫秒。两者都超过 0.5 毫秒的仿真步长。回放使用仿真时钟，当前策略不能按此频率实时运行。</p></div>
-  <p class="muted">三批共 150 条快步走近记录中，有 98 条通过更严格的高效步态筛选。最接近关节力矩上限时仅剩 0.0066 N·m。以上结果只用于仿真，比赛主成绩与实机控制保持原样。</p>
- </section>
- <section class="card readings">
-  <div class="secthead"><h2>运动曲线</h2><div class="mode small" role="group" aria-label="切换测量值" id="lines"></div></div>
-  <div class="legend" id="legend"></div>
-  <canvas id="plot" role="slider" tabindex="0" aria-label="定位到曲线所示时刻，方向键可逐帧移动" aria-valuemin="0"></canvas>
-  <p class="muted" id="axisNote"></p>
- </section>
- <section class="card" id="micro" hidden>
-  <div class="secthead"><h2>侧推结束后，脚下发生了什么</h2><div class="mode small" id="micros" role="group" aria-label="撤力测量记录"></div></div>
-  <p id="microIntro" class="explain"></p>
-  <div id="microKey" class="legend"><span style="--dot:#cf5a21">原支撑预判</span><span style="--dot:#007568">卸力后重算</span></div>
-  <div id="zoom">
-   <svg viewBox="0 0 760 160" preserveAspectRatio="none" id="zoomChart" role="img" aria-labelledby="microIntro"></svg>
-   <span id="zoomUnit"></span><span id="zoomZero">0 N</span>
-  </div>
-  <input type="range" min="0" max="39" id="zoomStep" step="1" aria-label="每步半毫秒，拖动查看双脚支撑力">
-  <div id="zoomTicks"><span>−4 ms</span><span>撤力</span><span>+15.5 ms</span></div>
-  <div id="zoomValues" aria-live="polite"></div>
-  <div id="gapTimes" class="timeline" aria-label="查看失载采样" hidden></div>
-  <p class="muted">两版均已加入全身反馈。图中只改变撤力时的处理方法。每 0.5 毫秒记录一次双脚法向合力，回放每 20 毫秒显示一帧。拖动滑块可检查每个物理采样。</p>
- </section>
- <section class="card" id="series" hidden>
-  <div class="secthead"><h2>整场罚球时间表</h2><div class="badge" id="seriesTop"></div></div>
-  <p class="explain" id="seriesExpl"></p>
-  <div class="matrix" id="shots" aria-label="逐球查看入筐时间" role="group"></div>
-  <p id="shotDetail" aria-live="polite"></p>
-  <p class="muted" id="seriesBound"></p>
- </section>
- <section class="card" id="sample" hidden>
-  <div class="secthead"><h2 id="sampleTitle">逐组复核</h2><label class="dataset">测试批次<select id="samplePicker" aria-label="选择测试批次"></select></label></div>
-  <div id="sampleModes" class="mode small" role="group" aria-label="测试批次"></div>
-  <p id="conditions" class="explain"></p>
-  <div id="summaries"></div>
-  <div id="strengths" class="table" hidden></div>
-  <div class="matrix" id="matrix"></div>
-  <p id="trial" aria-live="polite"></p><p class="muted" id="trialNote"></p>
-  <p id="capacity" class="muted"></p>
-  <p class="fileNote"><a href="trials.csv" download="linxai-heuristic-trials.csv">下载逐组记录 CSV</a><span>各批次可能复用同一对照，不能把全部行数当成独立试验数。</span></p>
- </section>
- <section class="card method">
-  <h2>控制器怎样学走路</h2>
-  <div class="notes">
-   <div><h3>观察支撑</h3><p>用机器人各部件的位置、速度和质量计算质心。根据脚的位置和接触状态，区分承重的脚和向前摆动的脚。</p></div>
-   <div><h3>计算力矩</h3><p>用加权最小二乘法同时求关节加速度和脚底受力。仿真只向关节下发力矩，脚与地面的实际接触由 MuJoCo 计算。</p></div>
-   <div><h3>从失败中调参</h3><p>RTX 5070 生成和比较候选参数，CPU 做物理积分。先看落点、足底受力和力矩余量，再用未参与调参的样本复测。</p></div>
-  </div>
-  <details id="constants">
-   <summary>查看直行程序的九个参数</summary>
-   <p class="muted">符号沿用原程序。参数有不同的量纲，复算文件保留完整精度。</p>
-   <div class="table"><table><thead><tr><th>作用</th><th>原参数</th><th>优化后</th></tr></thead><tbody id="gainRows"></tbody></table></div>
-  </details>
-  <details open>
-   <summary>判定口径与适用范围</summary>
-   <p>直行实验按上游方式从双脚接触地面开始，行走 20 秒或在质心降到初值 60% 以下时提前停止。计时采用 0.5 毫秒步长，原循环可能多执行一步。完整跑完后，还要检查双脚是否同时失去承重、力矩有无触限、关节有无越界及是否发生非预期碰撞。</p>
-   <p>直行实验移植了 Optimax14 的 977 字节程序。罚球取球提速单独调整步长、节拍和协调力矩。侧推测试在原姿态反馈上增加全身纠偏和短时受力预判。“快步侧推”再把同一套纠偏参数用到两套快步上。视频上显示的偏移量是骨盆相对无扰动计划的水平距离。</p>
-   <p>上轮常规步态复测共 150 个场景，包含 2 个与历史记录重合的固定侧推。去重后，上一版通过 146/148，撤力后重算及另行调参的版本均通过 148/148。上轮强推最好为 7/24。本轮在原 24 组上通过 9 组，在 24 个新场景中通过 5 组。较强的冲击会引起关节触限和跌倒。</p>
-   <p>外力只作用于骨盆，等效速度变化等于冲量除以 52 公斤。预判基于上一步估计的外力。50 组初次侧推的对照中，机器人都在受力后的下一步才改变指令。这里的 0.5 毫秒是仿真步长，实机计算延迟未经验证。</p>
-   <p>走近段从静止出发，检查落脚数量、支撑、关节限制、碰撞、球位和停稳。要求停位误差小于 14 毫米，末段速度小于 0.065 m/s。支撑阶段任一采样两脚同时无载都算未通过。投篮允许出手后的短暂离地，另查落地、踩线与入筐。走近时的单脚峰值 900 N 是高效步态的附加目标。</p>
-   <p>这里采用双臂各 7 轴的自由基座模型，简化了惯量、掌指接触和驱动性能。鞋底由物理接触盒表示，回放显示外壳。控制器知道仿真状态，部分决策需要预演。结果仅限仿真，不代表实机安全或正式比赛成绩。</p>
-  </details>
- </section>
- <footer><div id="stamp">灵锶篮球队 · RBA 训练场</div><a id="reference" href="https://github.com/Optimax14/robotics-in-977-bytes" target="_blank" rel="noopener">Optimax14 · 977 字节控制器</a><a download="linxai-heuristic-trials.json" href="results.json">下载完整数据 JSON</a></footer>
+ <div class="stats">
+  <small id="statTitle">稳定跑动速度</small>
+  <div class="headline"><strong id="value">—</strong> 米/秒</div>
+  <div id="lead"></div>
+  <dl id="stats"></dl>
+  <p id="notice"></p>
+ </div>
+</section>
+<section class="panel trace">
+ <div class="row"><h2>跑动曲线</h2><div class="tabs compact" role="group" aria-label="测量曲线">
+ <button data-line="speed" aria-pressed="true">速度</button>
+ <button data-line="distance">距离</button>
+ <button data-line="force">足底力</button>
+ <button data-line="high">质心</button>
+ </div></div>
+ <div id="values"></div>
+ <canvas id="chart" tabindex="0" role="slider" aria-label="点选曲线定位，方向键逐帧查看" aria-valuemin="0"></canvas>
+ <p id="sampling" class="hint">从静止起步。浅绿色区间用于统计步长、步频和稳定跑动速度。可点选曲线，逐帧检查左右脚交替支撑。</p>
+</section>
+<details class="panel"><summary>训练与测量说明</summary>
+ <p id="training"></p><p id="signals"></p>
+ <p>参考 <a href="https://github.com/Optimax14/robotics-in-977-bytes" target="_blank" rel="noopener">Optimax14 的步态控制器</a>，调整触地时序、摆腿和对侧摆臂。控制器按身体状态计算关节力矩，无需神经网络推理。</p>
+ <p>本次是平地无球直线仿真。尚未验证带球变向、急停、抗推和实机耐受性。足底反力为每个 20 毫秒区间的单脚峰值。</p>
+ <a id="download" download="race.json" href="race.json">下载本次跑动数据 ↓</a>
+</details>
+<footer>灵锶智能　·　MuJoCo 仿真　 /　不计赛分</footer>
 </main>
-<script src="walk.js?v=5"></script>
+<script src="walk.js?v=6"></script>
 </body></html>
